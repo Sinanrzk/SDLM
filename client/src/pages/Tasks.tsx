@@ -1,0 +1,401 @@
+import React, { useEffect, useState } from 'react';
+import {
+    Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
+    TextField, Select, MenuItem, FormControl, InputLabel, Card, CardContent,
+    Chip, IconButton, Stack, Paper
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import api from '../services/api';
+
+interface Task {
+    id: string;
+    title: string;
+    description: string | null;
+    status: string;
+    priority: string;
+    taskType: string;
+    projectId: string;
+    dueDate: string | null;
+    estimatedHours: number | null;
+}
+
+interface Project {
+    id: string;
+    name: string;
+}
+
+const statusColumns = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'COMPLETED'];
+
+const statusLabels: Record<string, string> = {
+    TODO: 'To Do',
+    IN_PROGRESS: 'In Progress',
+    IN_REVIEW: 'In Review',
+    COMPLETED: 'Completed',
+};
+
+const statusColors: Record<string, string> = {
+    TODO: '#667eea',
+    IN_PROGRESS: '#f5576c',
+    IN_REVIEW: '#4facfe',
+    COMPLETED: '#11998e',
+};
+
+const priorityColors: Record<string, string> = {
+    LOW: '#11998e',
+    MEDIUM: '#f5576c',
+    HIGH: '#fa709a',
+    CRITICAL: '#ee0979',
+};
+
+const Tasks: React.FC = () => {
+    const [tasks, setTasks] = useState<Task[]>([]);
+    const [projects, setProjects] = useState<Project[]>([]);
+    const [openDialog, setOpenDialog] = useState(false);
+    const [editingTask, setEditingTask] = useState<Task | null>(null);
+    const [formData, setFormData] = useState({
+        title: '',
+        description: '',
+        projectId: '',
+        taskType: 'DEVELOPMENT',
+        priority: 'MEDIUM',
+        status: 'TODO',
+        dueDate: '',
+        estimatedHours: '',
+    });
+
+    useEffect(() => {
+        fetchTasks();
+        fetchProjects();
+    }, []);
+
+    const fetchTasks = async () => {
+        try {
+            const response = await api.get('/tasks');
+            setTasks(response.data);
+        } catch (error) {
+            console.error('Error fetching tasks:', error);
+        }
+    };
+
+    const fetchProjects = async () => {
+        try {
+            const response = await api.get('/projects');
+            setProjects(response.data);
+        } catch (error) {
+            console.error('Error fetching projects:', error);
+        }
+    };
+
+    const handleOpenDialog = (task?: Task) => {
+        if (task) {
+            setEditingTask(task);
+            setFormData({
+                title: task.title,
+                description: task.description || '',
+                projectId: task.projectId,
+                taskType: task.taskType,
+                priority: task.priority,
+                status: task.status,
+                dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
+                estimatedHours: task.estimatedHours?.toString() || '',
+            });
+        } else {
+            setEditingTask(null);
+            setFormData({
+                title: '',
+                description: '',
+                projectId: projects.length > 0 ? projects[0].id : '',
+                taskType: 'DEVELOPMENT',
+                priority: 'MEDIUM',
+                status: 'TODO',
+                dueDate: '',
+                estimatedHours: '',
+            });
+        }
+        setOpenDialog(true);
+    };
+
+    const handleCloseDialog = () => {
+        setOpenDialog(false);
+        setEditingTask(null);
+    };
+
+    const handleSubmit = async () => {
+        if (!formData.title || !formData.projectId) {
+            alert('Please fill in title and select a project');
+            return;
+        }
+
+        try {
+            const submitData = {
+                ...formData,
+                estimatedHours: formData.estimatedHours ? parseFloat(formData.estimatedHours) : null,
+                dueDate: formData.dueDate || null,
+            };
+
+            if (editingTask) {
+                await api.put(`/tasks/${editingTask.id}`, submitData);
+            } else {
+                await api.post('/tasks', submitData);
+            }
+            fetchTasks();
+            handleCloseDialog();
+        } catch (error: any) {
+            console.error('Error saving task:', error);
+            alert(error.response?.data?.message || 'Error saving task');
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        if (window.confirm('Are you sure you want to delete this task?')) {
+            try {
+                await api.delete(`/tasks/${id}`);
+                fetchTasks();
+            } catch (error) {
+                console.error('Error deleting task:', error);
+            }
+        }
+    };
+
+    const getTasksByStatus = (status: string) => tasks.filter((t) => t.status === status);
+    const getProjectName = (projectId: string) => projects.find((p) => p.id === projectId)?.name || 'Unknown';
+
+    return (
+        <Box>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+                <Typography variant="h4" fontWeight="bold" color="primary">
+                    Task Board
+                </Typography>
+                <Button
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    onClick={() => handleOpenDialog()}
+                    disabled={projects.length === 0}
+                >
+                    New Task
+                </Button>
+            </Box>
+
+            {projects.length === 0 ? (
+                <Paper sx={{ p: 4, textAlign: 'center' }}>
+                    <Typography color="text.secondary" variant="h6">
+                        Please create a project first before creating tasks.
+                    </Typography>
+                </Paper>
+            ) : (
+                <Box
+                    display="grid"
+                    gridTemplateColumns="repeat(4, 1fr)"
+                    gap={2}
+                    sx={{
+                        minHeight: 'calc(100vh - 250px)',
+                    }}
+                >
+                    {statusColumns.map((status) => (
+                        <Paper
+                            key={status}
+                            sx={{
+                                p: 2,
+                                borderTop: `4px solid ${statusColors[status]}`,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                maxHeight: 'calc(100vh - 250px)',
+                                overflow: 'hidden',
+                            }}
+                        >
+                            <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
+                                <Typography variant="subtitle1" fontWeight="600">
+                                    {statusLabels[status]}
+                                </Typography>
+                                <Chip
+                                    label={getTasksByStatus(status).length}
+                                    size="small"
+                                    sx={{ bgcolor: statusColors[status], color: 'white', fontWeight: 600 }}
+                                />
+                            </Box>
+                            <Box
+                                sx={{
+                                    flex: 1,
+                                    overflowY: 'auto',
+                                    '&::-webkit-scrollbar': { width: 6 },
+                                    '&::-webkit-scrollbar-thumb': {
+                                        bgcolor: 'rgba(0,0,0,0.2)',
+                                        borderRadius: 3
+                                    },
+                                }}
+                            >
+                                <Stack spacing={2}>
+                                    {getTasksByStatus(status).map((task) => (
+                                        <Card
+                                            key={task.id}
+                                            sx={{
+                                                transition: 'all 0.2s ease',
+                                                '&:hover': {
+                                                    transform: 'translateY(-2px)',
+                                                    boxShadow: 3,
+                                                }
+                                            }}
+                                        >
+                                            <CardContent sx={{ pb: '8px !important' }}>
+                                                <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
+                                                    <Typography variant="body2" fontWeight="600" sx={{ flex: 1, pr: 1 }}>
+                                                        {task.title}
+                                                    </Typography>
+                                                    <Chip
+                                                        label={task.priority}
+                                                        size="small"
+                                                        sx={{
+                                                            bgcolor: priorityColors[task.priority],
+                                                            color: 'white',
+                                                            fontSize: '0.65rem',
+                                                            height: 20,
+                                                        }}
+                                                    />
+                                                </Box>
+                                                <Typography variant="caption" color="primary" display="block" gutterBottom>
+                                                    {getProjectName(task.projectId)}
+                                                </Typography>
+                                                {task.description && (
+                                                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                                                        {task.description.substring(0, 60)}{task.description.length > 60 && '...'}
+                                                    </Typography>
+                                                )}
+                                                <Box display="flex" gap={0.5} flexWrap="wrap" mb={1}>
+                                                    <Chip label={task.taskType} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                                                    {task.estimatedHours && (
+                                                        <Chip
+                                                            icon={<AccessTimeIcon sx={{ fontSize: 12 }} />}
+                                                            label={`${task.estimatedHours}h`}
+                                                            size="small"
+                                                            variant="outlined"
+                                                            sx={{ height: 20, fontSize: '0.65rem' }}
+                                                        />
+                                                    )}
+                                                </Box>
+                                                <Box display="flex" gap={0.5} justifyContent="flex-end">
+                                                    <IconButton size="small" onClick={() => handleOpenDialog(task)} color="primary">
+                                                        <EditIcon sx={{ fontSize: 16 }} />
+                                                    </IconButton>
+                                                    <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
+                                                        <DeleteIcon sx={{ fontSize: 16 }} />
+                                                    </IconButton>
+                                                </Box>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </Stack>
+                            </Box>
+                        </Paper>
+                    ))}
+                </Box>
+            )}
+
+            <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+                <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
+                    {editingTask ? 'Edit Task' : 'New Task'}
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    <Stack spacing={2} sx={{ mt: 1 }}>
+                        <TextField
+                            label="Task Title"
+                            value={formData.title}
+                            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                            fullWidth
+                            required
+                        />
+                        <TextField
+                            label="Description"
+                            multiline
+                            rows={2}
+                            value={formData.description}
+                            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                            fullWidth
+                        />
+                        <FormControl fullWidth required>
+                            <InputLabel>Project</InputLabel>
+                            <Select
+                                value={formData.projectId}
+                                onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+                                label="Project"
+                            >
+                                {projects.map((p) => (
+                                    <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
+                                ))}
+                            </Select>
+                        </FormControl>
+                        <Box display="flex" gap={2}>
+                            <FormControl sx={{ flex: 1 }}>
+                                <InputLabel>Type</InputLabel>
+                                <Select
+                                    value={formData.taskType}
+                                    onChange={(e) => setFormData({ ...formData, taskType: e.target.value })}
+                                    label="Type"
+                                >
+                                    <MenuItem value="DEVELOPMENT">Development</MenuItem>
+                                    <MenuItem value="DESIGN">Design</MenuItem>
+                                    <MenuItem value="TESTING">Testing</MenuItem>
+                                    <MenuItem value="DOCUMENTATION">Documentation</MenuItem>
+                                    <MenuItem value="REVIEW">Review</MenuItem>
+                                </Select>
+                            </FormControl>
+                            <FormControl sx={{ flex: 1 }}>
+                                <InputLabel>Priority</InputLabel>
+                                <Select
+                                    value={formData.priority}
+                                    onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                                    label="Priority"
+                                >
+                                    <MenuItem value="LOW">Low</MenuItem>
+                                    <MenuItem value="MEDIUM">Medium</MenuItem>
+                                    <MenuItem value="HIGH">High</MenuItem>
+                                    <MenuItem value="CRITICAL">Critical</MenuItem>
+                                </Select>
+                            </FormControl>
+                        </Box>
+                        <Box display="flex" gap={2}>
+                            <FormControl sx={{ flex: 1 }}>
+                                <InputLabel>Status</InputLabel>
+                                <Select
+                                    value={formData.status}
+                                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                    label="Status"
+                                >
+                                    <MenuItem value="TODO">To Do</MenuItem>
+                                    <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                                    <MenuItem value="IN_REVIEW">In Review</MenuItem>
+                                    <MenuItem value="COMPLETED">Completed</MenuItem>
+                                </Select>
+                            </FormControl>
+                            <TextField
+                                label="Est. Hours"
+                                type="number"
+                                value={formData.estimatedHours}
+                                onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
+                                sx={{ flex: 1 }}
+                            />
+                        </Box>
+                        <TextField
+                            label="Due Date"
+                            type="date"
+                            value={formData.dueDate}
+                            onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                            InputLabelProps={{ shrink: true }}
+                            fullWidth
+                        />
+                    </Stack>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2 }}>
+                    <Button onClick={handleCloseDialog}>Cancel</Button>
+                    <Button onClick={handleSubmit} variant="contained">
+                        {editingTask ? 'Update' : 'Create'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </Box>
+    );
+};
+
+export default Tasks;

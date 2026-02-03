@@ -1,0 +1,261 @@
+import React, { useEffect, useState } from 'react';
+import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import BugReportIcon from '@mui/icons-material/BugReport';
+import LayersIcon from '@mui/icons-material/Layers';
+import api from '../services/api';
+
+interface Project {
+    id: string;
+    name: string;
+    projectCode: string;
+    status: string;
+    priority: string;
+    progressPercent: number;
+}
+
+interface DashboardStats {
+    totalProjects: number;
+    totalTasks: number;
+    totalBugs: number;
+    activeProjects: number;
+    completedTasks: number;
+    openBugs: number;
+    projects?: Project[];
+    tasksByStatus?: Array<{ status: string; count: number }>;
+}
+
+const STATUS_COLORS: Record<string, string> = {
+    PLANNING: '#3b82f6',
+    ACTIVE: '#60a5fa',
+    ON_HOLD: '#64748b',
+    COMPLETED: '#93c5fd',
+    CANCELLED: '#475569',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+    PLANNING: 'Planning',
+    ACTIVE: 'Active',
+    ON_HOLD: 'On Hold',
+    COMPLETED: 'Completed',
+    CANCELLED: 'Cancelled',
+};
+
+interface StatCardProps {
+    title: string;
+    value: number;
+    icon: React.ReactNode;
+    gradient: string;
+}
+
+const StatCard: React.FC<StatCardProps> = ({ title, value, icon, gradient }) => (
+    <Card
+        sx={{
+            height: '100%',
+            background: gradient,
+            color: 'white',
+            transition: 'all 0.3s ease',
+            '&:hover': {
+                transform: 'translateY(-4px)',
+                boxShadow: '0 12px 20px rgba(0,0,0,0.2)',
+            },
+        }}
+    >
+        <CardContent>
+            <Box display="flex" justifyContent="space-between" alignItems="center">
+                <Box>
+                    <Typography variant="body2" sx={{ opacity: 0.9, fontWeight: 500, mb: 1 }}>
+                        {title}
+                    </Typography>
+                    <Typography variant="h3" fontWeight="bold">
+                        {value}
+                    </Typography>
+                </Box>
+                <Box sx={{ fontSize: 48, opacity: 0.3 }}>
+                    {icon}
+                </Box>
+            </Box>
+        </CardContent>
+    </Card>
+);
+
+const Dashboard: React.FC = () => {
+    const [stats, setStats] = useState<DashboardStats>({
+        totalProjects: 0,
+        totalTasks: 0,
+        totalBugs: 0,
+        activeProjects: 0,
+        completedTasks: 0,
+        openBugs: 0,
+    });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchDashboardData();
+    }, []);
+
+    const fetchDashboardData = async () => {
+        try {
+            const response = await api.get('/dashboard');
+            setStats(response.data);
+        } catch (error) {
+            console.error('Error fetching dashboard data:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <Box>
+                <Typography variant="h4" fontWeight="bold" sx={{ mb: 3 }}>Dashboard</Typography>
+                <Box display="flex" gap={3} flexWrap="wrap" mb={3}>
+                    {[1, 2, 3, 4].map((i) => (
+                        <Box key={i} sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                            <Skeleton variant="rectangular" height={120} sx={{ borderRadius: 2 }} />
+                        </Box>
+                    ))}
+                </Box>
+            </Box>
+        );
+    }
+
+    return (
+        <Box>
+            <Typography variant="h4" fontWeight="bold" color="primary" sx={{ mb: 3 }}>
+                Dashboard Overview
+            </Typography>
+
+            {/* Summary Cards */}
+            <Box display="flex" gap={3} flexWrap="wrap" sx={{ mb: 4 }}>
+                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                    <StatCard
+                        title="Total Projects"
+                        value={stats.totalProjects}
+                        icon={<LayersIcon fontSize="inherit" />}
+                        gradient="linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)"
+                    />
+                </Box>
+                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                    <StatCard
+                        title="Active Projects"
+                        value={stats.activeProjects}
+                        icon={<DashboardIcon fontSize="inherit" />}
+                        gradient="linear-gradient(135deg, #0f2137 0%, #1e40af 100%)"
+                    />
+                </Box>
+                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                    <StatCard
+                        title="Total Tasks"
+                        value={stats.totalTasks}
+                        icon={<AssignmentIcon fontSize="inherit" />}
+                        gradient="linear-gradient(135deg, #334155 0%, #475569 100%)"
+                    />
+                </Box>
+                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                    <StatCard
+                        title="Open Bugs"
+                        value={stats.openBugs}
+                        icon={<BugReportIcon fontSize="inherit" />}
+                        gradient="linear-gradient(135deg, #1e293b 0%, #64748b 100%)"
+                    />
+                </Box>
+            </Box>
+
+            {/* Project Status Overview - Shows each project with name and status */}
+            <Paper sx={{ p: 3, mb: 3 }}>
+                <Typography variant="h6" fontWeight="600" gutterBottom>
+                    Project Status Overview
+                </Typography>
+                {stats.projects && stats.projects.length > 0 ? (
+                    <TableContainer>
+                        <Table size="small">
+                            <TableHead>
+                                <TableRow sx={{ bgcolor: 'primary.main' }}>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project Name</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Code</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Status</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Progress</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {stats.projects.map((project) => (
+                                    <TableRow key={project.id} hover>
+                                        <TableCell>
+                                            <Typography variant="body2" fontWeight="500">
+                                                {project.name}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip
+                                                label={project.projectCode}
+                                                size="small"
+                                                variant="outlined"
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip
+                                                label={STATUS_LABELS[project.status] || project.status}
+                                                size="small"
+                                                sx={{
+                                                    bgcolor: STATUS_COLORS[project.status] || '#667eea',
+                                                    color: 'white',
+                                                    fontWeight: 600,
+                                                }}
+                                            />
+                                        </TableCell>
+                                        <TableCell sx={{ minWidth: 120 }}>
+                                            <Box display="flex" alignItems="center" gap={1}>
+                                                <LinearProgress
+                                                    variant="determinate"
+                                                    value={project.progressPercent}
+                                                    sx={{
+                                                        flex: 1,
+                                                        height: 8,
+                                                        borderRadius: 4,
+                                                        bgcolor: 'rgba(0,0,0,0.1)',
+                                                    }}
+                                                />
+                                                <Typography variant="caption" fontWeight="600">
+                                                    {project.progressPercent}%
+                                                </Typography>
+                                            </Box>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                ) : (
+                    <Box py={4} textAlign="center">
+                        <Typography color="text.secondary">
+                            No projects yet. Create your first project to see it here!
+                        </Typography>
+                    </Box>
+                )}
+            </Paper>
+
+            {/* Tasks by Status */}
+            {stats.tasksByStatus && stats.tasksByStatus.length > 0 && (
+                <Paper sx={{ p: 3 }}>
+                    <Typography variant="h6" fontWeight="600" gutterBottom>
+                        Tasks by Status
+                    </Typography>
+                    <ResponsiveContainer width="100%" height={200}>
+                        <BarChart data={stats.tasksByStatus}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="status" />
+                            <YAxis />
+                            <Tooltip />
+                            <Bar dataKey="count" fill="#667eea" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </Paper>
+            )}
+        </Box>
+    );
+};
+
+export default Dashboard;

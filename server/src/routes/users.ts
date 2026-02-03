@@ -1,0 +1,37 @@
+import { Router } from 'express';
+import {
+    getAllUsers,
+    getProfile,
+    updateUserRole,
+    toggleUserStatus,
+    deleteUser,
+    getProjectMembers,
+    addProjectMember,
+    updateProjectMemberRole,
+    removeProjectMember
+} from '../controllers/userController';
+import { authenticate } from '../middleware/auth';
+import { adminOnly } from '../middleware/rbac';
+
+const router = Router();
+
+router.use(authenticate);
+
+// Current user profile
+router.get('/profile', getProfile);
+
+// All users (for team member selection)
+router.get('/', getAllUsers);
+
+// Admin-only routes
+router.put('/:id/role', adminOnly, updateUserRole);
+router.put('/:id/toggle-status', adminOnly, toggleUserStatus);
+router.delete('/:id', adminOnly, deleteUser);
+
+// Project member management
+router.get('/project/:projectId/members', getProjectMembers);
+router.post('/project/:projectId/members', addProjectMember);
+router.put('/project-member/:memberId/role', updateProjectMemberRole);
+router.delete('/project-member/:memberId', removeProjectMember);
+
+export default router;

@@ -1,0 +1,330 @@
+import React, { useEffect, useState } from 'react';
+import {
+    Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
+    TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
+    TableBody, TableRow, TableCell, Chip, IconButton, Paper, TableContainer, Stack
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
+import BugReportIcon from '@mui/icons-material/BugReport';
+import api from '../services/api';
+
+interface Bug {
+    id: string;
+    title: string;
+    description: string;
+    severity: string;
+    status: string;
+    projectId: string;
+    createdAt: string;
+}
+
+interface Project {
+    id: string;
+    name: string;
+}
+
+const severityColors: Record<string, string> = {
+    LOW: '#11998e',
+    MEDIUM: '#f5576c',
+    HIGH: '#fa709a',
+    CRITICAL: '#ee0979',
+};
+
+const statusColors: Record<string, string> = {
+    OPEN: '#667eea',
+    IN_PROGRESS: '#f5576c',
+    RESOLVED: '#11998e',
+    CLOSED: '#4facfe',
+    WONT_FIX: '#9e9e9e',
+};
+
+const Bugs: React.FC = () => {
+    const [bugs, setBugs] = useState<Bug[]>([]);
+    const [projects, setProjects] = useState<Project[]>([]);
+    const [openDialog, setOpenDialog] = useState(false);
+    const [editingBug, setEditingBug] = useState<Bug | null>(null);
+    const [formData, setFormData] = useState({
+        title: '',
+        description: '',
+        projectId: '',
+        severity: 'MEDIUM',
+        status: 'OPEN',
+        stepsToReproduce: '',
+        expectedBehavior: '',
+        actualBehavior: '',
+    });
+
+    useEffect(() => {
+        fetchBugs();
+        fetchProjects();
+    }, []);
+
+    const fetchBugs = async () => {
+        try {
+            const response = await api.get('/bugs');
+            setBugs(response.data);
+        } catch (error) {
+            console.error('Error fetching bugs:', error);
+        }
+    };
+
+    const fetchProjects = async () => {
+        try {
+            const response = await api.get('/projects');
+            setProjects(response.data);
+        } catch (error) {
+            console.error('Error fetching projects:', error);
+        }
+    };
+
+    const handleOpenDialog = (bug?: Bug) => {
+        if (bug) {
+            setEditingBug(bug);
+            setFormData({
+                title: bug.title,
+                description: bug.description,
+                projectId: bug.projectId,
+                severity: bug.severity,
+                status: bug.status,
+                stepsToReproduce: '',
+                expectedBehavior: '',
+                actualBehavior: '',
+            });
+        } else {
+            setEditingBug(null);
+            setFormData({
+                title: '',
+                description: '',
+                projectId: projects[0]?.id || '',
+                severity: 'MEDIUM',
+                status: 'OPEN',
+                stepsToReproduce: '',
+                expectedBehavior: '',
+                actualBehavior: '',
+            });
+        }
+        setOpenDialog(true);
+    };
+
+    const handleCloseDialog = () => {
+        setOpenDialog(false);
+        setEditingBug(null);
+    };
+
+    const handleSubmit = async () => {
+        try {
+            if (editingBug) {
+                await api.put(`/bugs/${editingBug.id}`, formData);
+            } else {
+                await api.post('/bugs', formData);
+            }
+            fetchBugs();
+            handleCloseDialog();
+        } catch (error: any) {
+            console.error('Error saving bug:', error);
+            alert(error.response?.data?.message || 'Error saving bug');
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        if (window.confirm('Are you sure you want to delete this bug?')) {
+            try {
+                await api.delete(`/bugs/${id}`);
+                fetchBugs();
+            } catch (error) {
+                console.error('Error deleting bug:', error);
+            }
+        }
+    };
+
+    const getProjectName = (projectId: string) => projects.find((p) => p.id === projectId)?.name || 'Unknown';
+
+    return (
+        <Box>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+                <Box display="flex" alignItems="center" gap={1}>
+                    <BugReportIcon sx={{ fontSize: 32 }} color="error" />
+                    <Typography variant="h4" fontWeight="bold" color="primary">
+                        Bug Tracker
+                    </Typography>
+                </Box>
+                <Button
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    onClick={() => handleOpenDialog()}
+                    disabled={projects.length === 0}
+                    color="error"
+                >
+                    Report Bug
+                </Button>
+            </Box>
+
+            {projects.length === 0 ? (
+                <Box textAlign="center" py={8}>
+                    <Typography color="text.secondary" variant="h6">
+                        Please create a project first before reporting bugs.
+                    </Typography>
+                </Box>
+            ) : (
+                <TableContainer component={Paper}>
+                    <Table>
+                        <TableHead sx={{ bgcolor: 'error.main' }}>
+                            <TableRow>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Title</TableCell>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project</TableCell>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Severity</TableCell>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Status</TableCell>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported</TableCell>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
+                            </TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {bugs.map((bug) => (
+                                <TableRow key={bug.id} hover>
+                                    <TableCell>
+                                        <Typography variant="body2" fontWeight="600">{bug.title}</Typography>
+                                        <Typography variant="caption" color="text.secondary">
+                                            {bug.description?.substring(0, 60)}{bug.description?.length > 60 && '...'}
+                                        </Typography>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Chip label={getProjectName(bug.projectId)} size="small" variant="outlined" />
+                                    </TableCell>
+                                    <TableCell>
+                                        <Chip
+                                            label={bug.severity}
+                                            size="small"
+                                            sx={{ bgcolor: severityColors[bug.severity], color: 'white' }}
+                                        />
+                                    </TableCell>
+                                    <TableCell>
+                                        <Chip
+                                            label={bug.status.replace('_', ' ')}
+                                            size="small"
+                                            sx={{ bgcolor: statusColors[bug.status], color: 'white' }}
+                                        />
+                                    </TableCell>
+                                    <TableCell>
+                                        {new Date(bug.createdAt).toLocaleDateString()}
+                                    </TableCell>
+                                    <TableCell align="right">
+                                        <IconButton size="small" onClick={() => handleOpenDialog(bug)} color="primary">
+                                            <EditIcon fontSize="small" />
+                                        </IconButton>
+                                        <IconButton size="small" onClick={() => handleDelete(bug.id)} color="error">
+                                            <DeleteIcon fontSize="small" />
+                                        </IconButton>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            )}
+
+            <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth>
+                <DialogTitle sx={{ bgcolor: 'error.main', color: 'white' }}>
+                    {editingBug ? 'Edit Bug' : 'Report Bug'}
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    <Stack spacing={2} sx={{ mt: 1 }}>
+                        <TextField
+                            label="Bug Title"
+                            value={formData.title}
+                            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                            fullWidth
+                            required
+                        />
+                        <TextField
+                            label="Description"
+                            multiline
+                            rows={3}
+                            value={formData.description}
+                            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                            fullWidth
+                            required
+                        />
+                        <Box display="flex" gap={2} flexWrap="wrap">
+                            <FormControl sx={{ flex: '1 1 200px' }}>
+                                <InputLabel>Project</InputLabel>
+                                <Select
+                                    value={formData.projectId}
+                                    onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+                                    label="Project"
+                                    required
+                                >
+                                    {projects.map((p) => (
+                                        <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
+                            <FormControl sx={{ flex: '1 1 150px' }}>
+                                <InputLabel>Severity</InputLabel>
+                                <Select
+                                    value={formData.severity}
+                                    onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
+                                    label="Severity"
+                                >
+                                    <MenuItem value="LOW">Low</MenuItem>
+                                    <MenuItem value="MEDIUM">Medium</MenuItem>
+                                    <MenuItem value="HIGH">High</MenuItem>
+                                    <MenuItem value="CRITICAL">Critical</MenuItem>
+                                </Select>
+                            </FormControl>
+                            <FormControl sx={{ flex: '1 1 150px' }}>
+                                <InputLabel>Status</InputLabel>
+                                <Select
+                                    value={formData.status}
+                                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                    label="Status"
+                                >
+                                    <MenuItem value="OPEN">Open</MenuItem>
+                                    <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                                    <MenuItem value="RESOLVED">Resolved</MenuItem>
+                                    <MenuItem value="CLOSED">Closed</MenuItem>
+                                    <MenuItem value="WONT_FIX">Won't Fix</MenuItem>
+                                </Select>
+                            </FormControl>
+                        </Box>
+                        <TextField
+                            label="Steps to Reproduce"
+                            multiline
+                            rows={2}
+                            value={formData.stepsToReproduce}
+                            onChange={(e) => setFormData({ ...formData, stepsToReproduce: e.target.value })}
+                            fullWidth
+                        />
+                        <Box display="flex" gap={2} flexWrap="wrap">
+                            <TextField
+                                label="Expected Behavior"
+                                multiline
+                                rows={2}
+                                value={formData.expectedBehavior}
+                                onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
+                                sx={{ flex: '1 1 200px' }}
+                            />
+                            <TextField
+                                label="Actual Behavior"
+                                multiline
+                                rows={2}
+                                value={formData.actualBehavior}
+                                onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
+                                sx={{ flex: '1 1 200px' }}
+                            />
+                        </Box>
+                    </Stack>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2 }}>
+                    <Button onClick={handleCloseDialog}>Cancel</Button>
+                    <Button onClick={handleSubmit} variant="contained" color="error">
+                        {editingBug ? 'Update' : 'Report'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </Box>
+    );
+};
+
+export default Bugs;
