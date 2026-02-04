@@ -4,10 +4,10 @@
   "description": "",
   "main": "dist/server.js",
   "scripts": {
-    "postinstall": "npx prisma generate",
+    "postinstall": "node ./node_modules/prisma/build/index.js generate",
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
-    "build": "prisma generate",
+    "build": "node ./node_modules/prisma/build/index.js generate",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "lint": "eslint src/**/*.ts",
