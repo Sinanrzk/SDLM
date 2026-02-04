@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
-    "build": "npx prisma generate && tsc",
+    "build": "./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "lint": "eslint src/**/*.ts",
