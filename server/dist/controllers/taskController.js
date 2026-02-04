@@ -2,31 +2,42 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteTask = exports.updateTask = exports.getTasks = exports.createTask = void 0;
 const database_1 = require("../config/database");
-const server_1 = require("../server");
+const socket_1 = require("../websocket/socket");
 const createTask = async (req, res) => {
     try {
-        const { projectId, title, description, taskType, priority, assignedToId, estimatedHours, startDate, dueDate, parentTaskId } = req.body;
+        const { projectId, title, description, taskType, priority, status, assignedToId, estimatedHours, startDate, dueDate, parentTaskId } = req.body;
         const userId = req.user.id;
+        if (!projectId || !title) {
+            res.status(400).json({ message: 'Project ID and title are required' });
+            return;
+        }
+        const project = await database_1.prisma.project.findUnique({ where: { id: projectId } });
+        if (!project) {
+            res.status(404).json({ message: 'Project not found' });
+            return;
+        }
         const task = await database_1.prisma.task.create({
             data: {
                 projectId,
                 title,
-                description,
-                taskType,
-                priority,
-                assignedToId,
+                description: description || null,
+                taskType: taskType || 'DEVELOPMENT',
+                priority: priority || 'MEDIUM',
+                status: status || 'TODO',
+                assignedToId: assignedToId || null,
                 createdById: userId,
-                estimatedHours,
-                startDate,
-                dueDate,
-                parentTaskId,
+                estimatedHours: estimatedHours ? parseFloat(estimatedHours) : null,
+                startDate: startDate ? new Date(startDate) : null,
+                dueDate: dueDate ? new Date(dueDate) : null,
+                parentTaskId: parentTaskId || null,
             },
             include: {
                 assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
                 createdBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                project: { select: { id: true, name: true } },
             },
         });
-        server_1.io.emit(`project:${projectId}:task_created`, task);
+        (0, socket_1.getIO)().emit(`project:${projectId}:task_created`, task);
         if (assignedToId) {
             await database_1.prisma.notification.create({
                 data: {
@@ -38,30 +49,32 @@ const createTask = async (req, res) => {
                     referenceId: task.id,
                 },
             });
-            const notification = await database_1.prisma.notification.findFirst({ where: { referenceId: task.id }, orderBy: { createdAt: 'desc' } });
-            server_1.io.to(`user:${assignedToId}`).emit('notification', notification);
         }
         res.status(201).json(task);
     }
     catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
+        console.error('Task creation error:', error);
+        res.status(500).json({ message: error.message || 'Server error' });
     }
 };
 exports.createTask = createTask;
 const getTasks = async (req, res) => {
     try {
         const { projectId } = req.query;
-        if (!projectId) {
-            res.status(400).json({ message: 'Project ID is required' });
-            return;
+        const userId = req.user.id;
+        const userRole = req.user.role;
+        let whereClause = {};
+        if (projectId) {
+            whereClause.projectId = String(projectId);
+        }
+        else if (userRole !== 'ADMIN') {
+            whereClause.project = { members: { some: { userId } } };
         }
         const tasks = await database_1.prisma.task.findMany({
-            where: { projectId: String(projectId) },
+            where: whereClause,
             include: {
                 assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
-                comments: true,
-                project: { select: { projectCode: true } }
+                project: { select: { id: true, name: true, projectCode: true } },
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -77,15 +90,30 @@ const updateTask = async (req, res) => {
     try {
         const id = req.params.id;
         const updateData = req.body;
+        const cleanData = {};
+        if (updateData.title !== undefined)
+            cleanData.title = updateData.title;
+        if (updateData.description !== undefined)
+            cleanData.description = updateData.description;
+        if (updateData.taskType !== undefined)
+            cleanData.taskType = updateData.taskType;
+        if (updateData.status !== undefined)
+            cleanData.status = updateData.status;
+        if (updateData.priority !== undefined)
+            cleanData.priority = updateData.priority;
+        if (updateData.estimatedHours !== undefined)
+            cleanData.estimatedHours = updateData.estimatedHours ? parseFloat(updateData.estimatedHours) : null;
+        if (updateData.dueDate !== undefined)
+            cleanData.dueDate = updateData.dueDate ? new Date(updateData.dueDate) : null;
         const task = await database_1.prisma.task.update({
             where: { id },
-            data: updateData,
+            data: cleanData,
             include: {
                 assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                project: { select: { id: true, name: true } },
             },
         });
-        const projectId = task.projectId;
-        server_1.io.emit(`project:${projectId}:task_updated`, task);
+        (0, socket_1.getIO)().emit(`project:${task.projectId}:task_updated`, task);
         res.json(task);
     }
     catch (error) {
@@ -98,8 +126,7 @@ const deleteTask = async (req, res) => {
     try {
         const id = req.params.id;
         const task = await database_1.prisma.task.delete({ where: { id } });
-        const projectId = task.projectId;
-        server_1.io.emit(`project:${projectId}:task_deleted`, id);
+        (0, socket_1.getIO)().emit(`project:${task.projectId}:task_deleted`, id);
         res.json({ message: 'Task deleted' });
     }
     catch (error) {

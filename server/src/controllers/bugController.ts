@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
-import { io } from '../server';
+import { getIO } from '../websocket/socket';
 
 export const createBug = async (req: AuthRequest, res: Response) => {
     try {
@@ -30,7 +30,7 @@ export const createBug = async (req: AuthRequest, res: Response) => {
             },
         });
 
-        io.emit(`project:${projectId}:bug_created`, bug);
+        getIO().emit(`project:${projectId}:bug_created`, bug);
 
         if (assignedToId) {
             await prisma.notification.create({
@@ -99,7 +99,7 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
             },
         });
 
-        io.emit(`project:${bug.projectId}:bug_updated`, bug);
+        getIO().emit(`project:${bug.projectId}:bug_updated`, bug);
         res.json(bug);
     } catch (error) {
         console.error(error);
@@ -111,7 +111,7 @@ export const deleteBug = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
         const bug = await prisma.bug.delete({ where: { id } });
-        io.emit(`project:${bug.projectId}:bug_deleted`, id);
+        getIO().emit(`project:${bug.projectId}:bug_deleted`, id);
         res.json({ message: 'Bug deleted' });
     } catch (error) {
         console.error(error);

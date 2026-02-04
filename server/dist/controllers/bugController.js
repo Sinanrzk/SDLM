@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteBug = exports.updateBug = exports.getBugs = exports.createBug = void 0;
 const database_1 = require("../config/database");
-const server_1 = require("../server");
+const socket_1 = require("../websocket/socket");
 const createBug = async (req, res) => {
     try {
         const { projectId, taskId, title, description, severity, status, assignedToId, stepsToReproduce, expectedBehavior, actualBehavior, environment } = req.body;
@@ -13,8 +13,8 @@ const createBug = async (req, res) => {
                 taskId,
                 title,
                 description,
-                severity,
-                status,
+                severity: severity || 'MEDIUM',
+                status: status || 'OPEN',
                 reportedById: userId,
                 assignedToId,
                 stepsToReproduce,
@@ -25,10 +25,21 @@ const createBug = async (req, res) => {
             include: {
                 assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
                 reportedBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                project: { select: { id: true, name: true } },
             },
         });
-        server_1.io.emit(`project:${projectId}:bug_created`, bug);
+        (0, socket_1.getIO)().emit(`project:${projectId}:bug_created`, bug);
         if (assignedToId) {
+            await database_1.prisma.notification.create({
+                data: {
+                    userId: assignedToId,
+                    title: 'Bug Assigned',
+                    message: `You have been assigned to bug: ${title}`,
+                    type: 'BUG_ASSIGNED',
+                    referenceType: 'BUG',
+                    referenceId: bug.id,
+                },
+            });
         }
         res.status(201).json(bug);
     }
@@ -41,15 +52,21 @@ exports.createBug = createBug;
 const getBugs = async (req, res) => {
     try {
         const { projectId } = req.query;
-        if (!projectId) {
-            res.status(400).json({ message: 'Project ID is required' });
-            return;
+        const userId = req.user.id;
+        const userRole = req.user.role;
+        let whereClause = {};
+        if (projectId) {
+            whereClause.projectId = String(projectId);
+        }
+        else if (userRole !== 'ADMIN') {
+            whereClause.project = { members: { some: { userId } } };
         }
         const bugs = await database_1.prisma.bug.findMany({
-            where: { projectId: String(projectId) },
+            where: whereClause,
             include: {
                 assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
                 reportedBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                project: { select: { id: true, name: true } },
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -71,10 +88,10 @@ const updateBug = async (req, res) => {
             include: {
                 assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
                 reportedBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                project: { select: { id: true, name: true } },
             },
         });
-        const projectId = bug.projectId;
-        server_1.io.emit(`project:${projectId}:bug_updated`, bug);
+        (0, socket_1.getIO)().emit(`project:${bug.projectId}:bug_updated`, bug);
         res.json(bug);
     }
     catch (error) {
@@ -87,8 +104,7 @@ const deleteBug = async (req, res) => {
     try {
         const id = req.params.id;
         const bug = await database_1.prisma.bug.delete({ where: { id } });
-        const projectId = bug.projectId;
-        server_1.io.emit(`project:${projectId}:bug_deleted`, id);
+        (0, socket_1.getIO)().emit(`project:${bug.projectId}:bug_deleted`, id);
         res.json({ message: 'Bug deleted' });
     }
     catch (error) {

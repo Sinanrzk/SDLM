@@ -1,13 +1,16 @@
 import express from 'express';
 import http from 'http';
-import { Server } from 'socket.io';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { config } from './config/environment';
+import { initializeSocket } from './websocket/socket';
 
 const app = express();
 const server = http.createServer(app);
+
+// Initialize Socket.io BEFORE importing routes
+const io = initializeSocket(server);
 
 // Middleware
 app.use(helmet());
@@ -18,16 +21,7 @@ app.use(cors({
 app.use(express.json());
 app.use(morgan('dev'));
 
-// Socket.io setup
-const io = new Server(server, {
-    cors: {
-        origin: config.frontendUrl,
-        methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-        credentials: true,
-    },
-});
-
-// Routes
+// Routes - imported AFTER socket initialization
 import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import taskRoutes from './routes/tasks';
@@ -47,15 +41,6 @@ app.use('/api/users', userRoutes);
 // Basic route
 app.get('/', (req, res) => {
     res.send('API is running...');
-});
-
-// Socket connection
-io.on('connection', (socket) => {
-    console.log('New client connected:', socket.id);
-
-    socket.on('disconnect', () => {
-        console.log('Client disconnected:', socket.id);
-    });
 });
 
 // Start server

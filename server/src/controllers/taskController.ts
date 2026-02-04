@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
-import { io } from '../server';
+import { getIO } from '../websocket/socket';
 
 export const createTask = async (req: AuthRequest, res: Response) => {
     try {
@@ -43,7 +43,7 @@ export const createTask = async (req: AuthRequest, res: Response) => {
             },
         });
 
-        io.emit(`project:${projectId}:task_created`, task);
+        getIO().emit(`project:${projectId}:task_created`, task);
 
         if (assignedToId) {
             await prisma.notification.create({
@@ -120,7 +120,7 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
             },
         });
 
-        io.emit(`project:${task.projectId}:task_updated`, task);
+        getIO().emit(`project:${task.projectId}:task_updated`, task);
         res.json(task);
     } catch (error) {
         console.error(error);
@@ -132,7 +132,7 @@ export const deleteTask = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
         const task = await prisma.task.delete({ where: { id } });
-        io.emit(`project:${task.projectId}:task_deleted`, id);
+        getIO().emit(`project:${task.projectId}:task_deleted`, id);
         res.json({ message: 'Task deleted' });
     } catch (error) {
         console.error(error);

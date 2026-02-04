@@ -28,16 +28,16 @@ interface Project {
 const statusColors: Record<string, string> = {
     PLANNING: '#667eea',
     ACTIVE: '#11998e',
-    ON_HOLD: '#f5576c',
+    ON_HOLD: '#d53a4fff',
     COMPLETED: '#4facfe',
-    CANCELLED: '#fa709a',
+    CANCELLED: '#423a3aff',
 };
 
 const priorityColors: Record<string, string> = {
     LOW: '#11998e',
-    MEDIUM: '#f5576c',
-    HIGH: '#fa709a',
-    CRITICAL: '#ee0979',
+    MEDIUM: '#d36d7b2b',
+    HIGH: '#9d274bff',
+    CRITICAL: '#c13326ff',
 };
 
 const Projects: React.FC = () => {

@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getComments = exports.createComment = void 0;
 const database_1 = require("../config/database");
-const server_1 = require("../server");
+const socket_1 = require("../websocket/socket");
 const createComment = async (req, res) => {
     try {
         const { commentableType, commentableId, content, mentions } = req.body;
@@ -38,7 +38,7 @@ const createComment = async (req, res) => {
                 user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
             },
         });
-        server_1.io.emit(`${commentableType.toLowerCase()}:${commentableId}:comment_added`, comment);
+        (0, socket_1.getIO)().emit(`${commentableType.toLowerCase()}:${commentableId}:comment_added`, comment);
         res.status(201).json(comment);
     }
     catch (error) {

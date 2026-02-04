@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
-import { io } from '../server';
+import { getIO } from '../websocket/socket';
 
 export const createComment = async (req: AuthRequest, res: Response) => {
     try {
@@ -42,7 +42,7 @@ export const createComment = async (req: AuthRequest, res: Response) => {
             },
         });
 
-        io.emit(`${commentableType.toLowerCase()}:${commentableId}:comment_added`, comment);
+        getIO().emit(`${commentableType.toLowerCase()}:${commentableId}:comment_added`, comment);
 
         res.status(201).json(comment);
     } catch (error) {

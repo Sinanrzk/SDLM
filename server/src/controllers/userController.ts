@@ -150,12 +150,55 @@ export const deleteUser = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// Get project members
+// Get project members with role-based filtering
 export const getProjectMembers = async (req: AuthRequest, res: Response) => {
     try {
         const projectId = String(req.params.projectId);
+        const userId = req.user.id;
+        const globalRole = req.user.role;
 
-        const members = await prisma.projectMember.findMany({
+        // Get the requesting user's project role
+        const userMembership = await prisma.projectMember.findUnique({
+            where: { projectId_userId: { projectId, userId } },
+        });
+
+        // Admin (global role) can see all members
+        if (globalRole === 'ADMIN') {
+            const members = await prisma.projectMember.findMany({
+                where: { projectId },
+                include: {
+                    user: {
+                        select: {
+                            id: true,
+                            email: true,
+                            firstName: true,
+                            lastName: true,
+                            avatarUrl: true,
+                            department: true,
+                        },
+                    },
+                },
+            });
+            res.json(members);
+            return;
+        }
+
+        // User must be a member of the project
+        if (!userMembership) {
+            res.status(403).json({ message: 'Access denied - not a project member' });
+            return;
+        }
+
+        const projectRole = userMembership.role;
+
+        // Client role cannot view team members
+        if (projectRole === 'CLIENT') {
+            res.status(403).json({ message: 'Access denied - clients cannot view team members' });
+            return;
+        }
+
+        // Get all project members
+        let members = await prisma.projectMember.findMany({
             where: { projectId },
             include: {
                 user: {
@@ -171,6 +214,13 @@ export const getProjectMembers = async (req: AuthRequest, res: Response) => {
             },
         });
 
+        // Developer/Designer: filter out clients (they only see PM + devs + designers)
+        if (projectRole === 'DEVELOPER' || projectRole === 'DESIGNER') {
+            members = members.filter(m => m.role !== 'CLIENT');
+        }
+
+        // PROJECT_MANAGER sees all members (no filtering needed)
+
         res.json(members);
     } catch (error) {
         console.error(error);
@@ -178,11 +228,24 @@ export const getProjectMembers = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// Add member to project
+// Add member to project (Admin or PM only)
 export const addProjectMember = async (req: AuthRequest, res: Response) => {
     try {
         const projectId = String(req.params.projectId);
         const { userId, role } = req.body;
+        const requesterId = req.user.id;
+        const globalRole = req.user.role;
+
+        // Check authorization: must be Admin (global) or Project Manager
+        if (globalRole !== 'ADMIN') {
+            const requesterMembership = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId, userId: requesterId } },
+            });
+            if (!requesterMembership || requesterMembership.role !== 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Only Admin or Project Manager can add members' });
+                return;
+            }
+        }
 
         // Check if already a member
         const existing = await prisma.projectMember.findUnique({
@@ -220,11 +283,34 @@ export const addProjectMember = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// Update member role in project
+// Update member role in project (Admin or PM only)
 export const updateProjectMemberRole = async (req: AuthRequest, res: Response) => {
     try {
         const memberId = String(req.params.memberId);
         const { role } = req.body;
+        const requesterId = req.user.id;
+        const globalRole = req.user.role;
+
+        // Get the member to find the project
+        const targetMember = await prisma.projectMember.findUnique({
+            where: { id: memberId },
+        });
+
+        if (!targetMember) {
+            res.status(404).json({ message: 'Member not found' });
+            return;
+        }
+
+        // Check authorization: must be Admin (global) or Project Manager
+        if (globalRole !== 'ADMIN') {
+            const requesterMembership = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId: targetMember.projectId, userId: requesterId } },
+            });
+            if (!requesterMembership || requesterMembership.role !== 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Only Admin or Project Manager can update roles' });
+                return;
+            }
+        }
 
         const member = await prisma.projectMember.update({
             where: { id: memberId },
@@ -249,10 +335,33 @@ export const updateProjectMemberRole = async (req: AuthRequest, res: Response) =
     }
 };
 
-// Remove member from project
+// Remove member from project (Admin or PM only)
 export const removeProjectMember = async (req: AuthRequest, res: Response) => {
     try {
         const memberId = String(req.params.memberId);
+        const requesterId = req.user.id;
+        const globalRole = req.user.role;
+
+        // Get the member to find the project
+        const targetMember = await prisma.projectMember.findUnique({
+            where: { id: memberId },
+        });
+
+        if (!targetMember) {
+            res.status(404).json({ message: 'Member not found' });
+            return;
+        }
+
+        // Check authorization: must be Admin (global) or Project Manager
+        if (globalRole !== 'ADMIN') {
+            const requesterMembership = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId: targetMember.projectId, userId: requesterId } },
+            });
+            if (!requesterMembership || requesterMembership.role !== 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Only Admin or Project Manager can remove members' });
+                return;
+            }
+        }
 
         await prisma.projectMember.delete({ where: { id: memberId } });
         res.json({ message: 'Member removed' });

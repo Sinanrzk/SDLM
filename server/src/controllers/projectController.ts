@@ -97,7 +97,33 @@ export const getProjectById = async (req: AuthRequest, res: Response) => {
 export const updateProject = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
-        const updateData = req.body;
+        const body = req.body;
+
+        // Whitelist of allowed update fields
+        const allowedFields = [
+            'name', 'description', 'status', 'priority',
+            'startDate', 'endDate', 'actualEndDate', 'budget',
+            'spentAmount', 'progressPercent'
+        ];
+
+        // Filter to only allowed fields
+        const updateData: any = {};
+        for (const field of allowedFields) {
+            if (body[field] !== undefined) {
+                updateData[field] = body[field];
+            }
+        }
+
+        // Convert date strings to Date objects if provided
+        if (updateData.startDate) {
+            updateData.startDate = new Date(updateData.startDate);
+        }
+        if (updateData.endDate) {
+            updateData.endDate = new Date(updateData.endDate);
+        }
+        if (updateData.actualEndDate) {
+            updateData.actualEndDate = new Date(updateData.actualEndDate);
+        }
 
         const project = await prisma.project.update({
             where: { id },
@@ -106,16 +132,43 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
 
         res.json(project);
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
+        console.error('Project update error:', error);
+        res.status(500).json({ message: 'Server error', error: String(error) });
     }
 };
 
 export const deleteProject = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
+        const userId = req.user.id;
+        const globalRole = req.user.role;
+
+        // Check if user is Admin (global) or Project Manager of this project
+        if (globalRole !== 'ADMIN') {
+            const userMembership = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId: id, userId } },
+            });
+
+            if (!userMembership || userMembership.role !== 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Only Admin or Project Manager can delete projects' });
+                return;
+            }
+        }
+
+        // Cascade delete all related data
+        // Delete all bugs related to this project
+        await prisma.bug.deleteMany({ where: { projectId: id } });
+
+        // Delete all tasks related to this project
+        await prisma.task.deleteMany({ where: { projectId: id } });
+
+        // Delete all project members
+        await prisma.projectMember.deleteMany({ where: { projectId: id } });
+
+        // Finally delete the project
         await prisma.project.delete({ where: { id } });
-        res.json({ message: 'Project deleted' });
+
+        res.json({ message: 'Project and all related tasks/bugs deleted successfully' });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });

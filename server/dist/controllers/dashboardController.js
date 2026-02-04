@@ -5,32 +5,59 @@ const database_1 = require("../config/database");
 const getDashboardData = async (req, res) => {
     try {
         const userId = req.user.id;
-        const activeProjects = await database_1.prisma.project.findMany({
-            where: {
-                status: 'ACTIVE',
-                members: { some: { userId } }
-            },
-            include: { members: { include: { user: { select: { avatarUrl: true } } } } },
-            take: 5
+        const userRole = req.user.role;
+        const projectWhere = userRole === 'ADMIN'
+            ? {}
+            : { members: { some: { userId } } };
+        const totalProjects = await database_1.prisma.project.count({ where: projectWhere });
+        const activeProjects = await database_1.prisma.project.count({
+            where: { ...projectWhere, status: 'ACTIVE' }
         });
-        const myTasks = await database_1.prisma.task.findMany({
-            where: {
-                assignedToId: userId,
-                status: { not: 'COMPLETED' }
+        const projects = await database_1.prisma.project.findMany({
+            where: projectWhere,
+            select: {
+                id: true,
+                name: true,
+                projectCode: true,
+                status: true,
+                priority: true,
+                progressPercent: true,
             },
-            take: 5,
-            orderBy: { dueDate: 'asc' }
-        });
-        const recentActivity = await database_1.prisma.activityLog.findMany({
-            where: { project: { members: { some: { userId } } } },
+            orderBy: { updatedAt: 'desc' },
             take: 10,
-            orderBy: { createdAt: 'desc' },
-            include: { project: { select: { name: true } } }
         });
+        const taskWhere = userRole === 'ADMIN'
+            ? {}
+            : { OR: [{ assignedToId: userId }, { project: { members: { some: { userId } } } }] };
+        const totalTasks = await database_1.prisma.task.count({ where: taskWhere });
+        const completedTasks = await database_1.prisma.task.count({
+            where: { ...taskWhere, status: 'COMPLETED' }
+        });
+        const bugWhere = userRole === 'ADMIN'
+            ? {}
+            : { project: { members: { some: { userId } } } };
+        const totalBugs = await database_1.prisma.bug.count({ where: bugWhere });
+        const openBugs = await database_1.prisma.bug.count({
+            where: { ...bugWhere, status: { in: ['OPEN', 'IN_PROGRESS'] } }
+        });
+        const tasksByStatusRaw = await database_1.prisma.task.groupBy({
+            by: ['status'],
+            where: taskWhere,
+            _count: { id: true },
+        });
+        const tasksByStatus = tasksByStatusRaw.map(t => ({
+            status: t.status,
+            count: t._count.id,
+        }));
         res.json({
+            totalProjects,
             activeProjects,
-            myTasks,
-            recentActivity
+            totalTasks,
+            completedTasks,
+            totalBugs,
+            openBugs,
+            projects,
+            tasksByStatus,
         });
     }
     catch (error) {

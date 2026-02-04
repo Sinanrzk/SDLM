@@ -32,7 +32,7 @@ const STATUS_COLORS: Record<string, string> = {
     ACTIVE: '#60a5fa',
     ON_HOLD: '#64748b',
     COMPLETED: '#93c5fd',
-    CANCELLED: '#475569',
+    CANCELLED: '#c53945ff',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -151,7 +151,7 @@ const Dashboard: React.FC = () => {
                         title="Total Tasks"
                         value={stats.totalTasks}
                         icon={<AssignmentIcon fontSize="inherit" />}
-                        gradient="linear-gradient(135deg, #334155 0%, #475569 100%)"
+                        gradient="linear-gradient(135deg, #334155 0%, #719eddff 100%)"
                     />
                 </Box>
                 <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
@@ -159,7 +159,7 @@ const Dashboard: React.FC = () => {
                         title="Open Bugs"
                         value={stats.openBugs}
                         icon={<BugReportIcon fontSize="inherit" />}
-                        gradient="linear-gradient(135deg, #1e293b 0%, #64748b 100%)"
+                        gradient="linear-gradient(135deg, #991f1f80 0%, #d55c5cff 100%)"
                     />
                 </Box>
             </Box>

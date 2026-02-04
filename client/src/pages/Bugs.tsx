@@ -18,6 +18,12 @@ interface Bug {
     status: string;
     projectId: string;
     createdAt: string;
+    reportedBy?: {
+        id: string;
+        firstName: string;
+        lastName: string;
+        avatarUrl: string | null;
+    };
 }
 
 interface Project {
@@ -27,9 +33,9 @@ interface Project {
 
 const severityColors: Record<string, string> = {
     LOW: '#11998e',
-    MEDIUM: '#f5576c',
-    HIGH: '#fa709a',
-    CRITICAL: '#ee0979',
+    MEDIUM: '#d36d7bb4',
+    HIGH: '#9d274bff',
+    CRITICAL: '#c13326ff',
 };
 
 const statusColors: Record<string, string> = {
@@ -176,6 +182,7 @@ const Bugs: React.FC = () => {
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Severity</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Status</TableCell>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported By</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
                             </TableRow>
@@ -207,7 +214,14 @@ const Bugs: React.FC = () => {
                                         />
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(bug.createdAt).toLocaleDateString()}
+                                        <Typography variant="body2">
+                                            {bug.reportedBy
+                                                ? `${bug.reportedBy.firstName} ${bug.reportedBy.lastName}`
+                                                : 'Unknown'}
+                                        </Typography>
+                                    </TableCell>
+                                    <TableCell>
+                                        {new Date(bug.createdAt).toLocaleString()}
                                     </TableCell>
                                     <TableCell align="right">
                                         <IconButton size="small" onClick={() => handleOpenDialog(bug)} color="primary">

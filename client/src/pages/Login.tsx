@@ -54,7 +54,7 @@ const Login: React.FC = () => {
                         fontWeight="bold"
                         sx={{ color: '#f1f5f9', mb: 1 }}
                     >
-                        Welcome Back
+                        Welcome
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#94a3b8', mb: 3 }}>
                         Sign in to your account

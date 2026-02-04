@@ -3,7 +3,7 @@ import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
     TableBody, TableRow, TableCell, Chip, IconButton, Paper, TableContainer,
-    Avatar, Stack, Card, CardContent, InputAdornment
+    Avatar, Stack, Card, CardContent, InputAdornment, Alert
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -11,6 +11,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
 import api from '../services/api';
 import { usePermissions } from '../hooks/usePermissions';
+import { useNavigate } from 'react-router-dom';
 
 interface User {
     id: string;
@@ -59,7 +60,11 @@ const Team: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [openDialog, setOpenDialog] = useState(false);
     const [newMember, setNewMember] = useState({ userId: '', role: 'DEVELOPER' });
-    const { canAssignMembers } = usePermissions();
+    const [accessDenied, setAccessDenied] = useState(false);
+    const navigate = useNavigate();
+
+    // Pass selectedProject to usePermissions for project role detection
+    const { canAssignMembers, isClient } = usePermissions(selectedProject);
 
     useEffect(() => {
         fetchUsers();
@@ -97,8 +102,14 @@ const Team: React.FC = () => {
         try {
             const response = await api.get(`/users/project/${projectId}/members`);
             setProjectMembers(response.data);
-        } catch (error) {
-            console.error('Error fetching members:', error);
+            setAccessDenied(false);
+        } catch (error: any) {
+            if (error.response?.status === 403) {
+                setAccessDenied(true);
+                setProjectMembers([]);
+            } else {
+                console.error('Error fetching members:', error);
+            }
         }
     };
 
@@ -155,6 +166,24 @@ const Team: React.FC = () => {
                     </Typography>
                 </Box>
             </Box>
+
+            {/* Access Denied Message for Clients */}
+            {accessDenied && (
+                <Alert
+                    severity="warning"
+                    sx={{ mb: 3 }}
+                    action={
+                        <Button color="inherit" size="small" onClick={() => navigate('/')}>
+                            Go to Dashboard
+                        </Button>
+                    }
+                >
+                    {isClient
+                        ? "As a client, you don't have access to view team members. You can view project overview and timeline from the Dashboard."
+                        : "You don't have permission to view team members for this project."
+                    }
+                </Alert>
+            )}
 
             {/* Project Selector and Search */}
             <Paper sx={{ p: 2, mb: 3 }}>
