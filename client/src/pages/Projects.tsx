@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Button, Card, CardContent, CardActions,
     Dialog, DialogTitle, DialogContent, DialogActions, TextField,
-    Select, MenuItem, FormControl, InputLabel, Chip, IconButton, LinearProgress,
+    Select, MenuItem, FormControl, InputLabel, Chip, IconButton,
     InputAdornment, Fade, Stack, Slider
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
