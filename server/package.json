@@ -4,7 +4,7 @@
   "description": "",
   "main": "dist/server.js",
   "scripts": {
-    "postinstall": "prisma generate",
+    "postinstall": "npx prisma generate",
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
     "build": "prisma generate",
