@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && node ./node_modules/vite/bin/vite.js build",
+    "build": "npx tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -25,10 +25,10 @@
     "react-router-dom": "^7.13.0",
     "recharts": "^3.7.0",
     "socket.io-client": "^4.8.3",
-    "yup": "^1.7.1",
-    "vite": "^7.2.4"
+    "yup": "^1.7.1"
   },
   "devDependencies": {
+    "vite": "^7.2.4",
     "@eslint/js": "^9.39.1",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
