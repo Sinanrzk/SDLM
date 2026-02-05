@@ -38,7 +38,14 @@ const Register: React.FC = () => {
             });
             navigate('/login');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Registration failed');
+            console.error('Registration Error:', err);
+            if (err.response?.data?.errors && Array.isArray(err.response.data.errors)) {
+                // Handle express-validator errors
+                const messages = err.response.data.errors.map((e: any) => e.msg).join(', ');
+                setError(messages);
+            } else {
+                setError(err.response?.data?.message || 'Registration failed. Please check your connection.');
+            }
         } finally {
             setLoading(false);
         }
