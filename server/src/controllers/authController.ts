@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../config/database';
 import { config } from '../config/environment';
 
-const generateTokens = (user: any) => {
+export const generateTokens = (user: any) => {
     const accessToken = jwt.sign(
         { id: user.id, email: user.email, role: user.globalRole },
         config.jwtSecret,

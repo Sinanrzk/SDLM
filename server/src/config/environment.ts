@@ -14,4 +14,5 @@ export const config = {
     emailService: process.env.EMAIL_SERVICE,
     emailUser: process.env.EMAIL_USER,
     emailPass: process.env.EMAIL_PASS,
+    googleClientId: process.env.GOOGLE_CLIENT_ID,
 };

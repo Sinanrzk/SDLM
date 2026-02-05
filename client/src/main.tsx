@@ -6,14 +6,21 @@ import { store } from './store/store'
 import App from './App'
 import { AppThemeProvider } from './theme/ThemeProvider'
 
+import { GoogleOAuthProvider } from '@react-oauth/google';
+
+// Access env variable securely
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || 'YOUR_GOOGLE_CLIENT_ID';
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <Provider store={store}>
-      <BrowserRouter>
-        <AppThemeProvider>
-          <App />
-        </AppThemeProvider>
-      </BrowserRouter>
+      <GoogleOAuthProvider clientId={googleClientId}>
+        <BrowserRouter>
+          <AppThemeProvider>
+            <App />
+          </AppThemeProvider>
+        </BrowserRouter>
+      </GoogleOAuthProvider>
     </Provider>
   </React.StrictMode>,
 )
