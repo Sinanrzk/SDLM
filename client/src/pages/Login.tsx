@@ -26,7 +26,7 @@ const Login: React.FC = () => {
                     await api.post('/auth/otp/request', { email });
                     setOtpSent(true);
                     // Reset loading state as we are waiting for user input
-                    dispatch(loginFailure(null)); // Clear any previous errors
+                    dispatch(loginFailure('')); // Clear any previous errors
                 } else {
                     const response = await api.post('/auth/otp/verify', { email, otp });
                     dispatch(loginSuccess(response.data));
@@ -200,7 +200,7 @@ const Login: React.FC = () => {
                         </Button>
 
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                            <Link to="#" onClick={(e) => { e.preventDefault(); setIsOtpLogin(!isOtpLogin); setOtpSent(false); dispatch(loginFailure(null)); }} style={{ textDecoration: 'none' }}>
+                            <Link to="#" onClick={(e) => { e.preventDefault(); setIsOtpLogin(!isOtpLogin); setOtpSent(false); dispatch(loginFailure('')); }} style={{ textDecoration: 'none' }}>
                                 <Typography variant="body2" sx={{ color: '#60a5fa', cursor: 'pointer' }}>
                                     {isOtpLogin ? 'Login with Password' : 'Login with OTP'}
                                 </Typography>
