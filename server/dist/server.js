@@ -17,7 +17,15 @@ const io = (0, socket_1.initializeSocket)(server);
 exports.io = io;
 app.use((0, helmet_1.default)());
 app.use((0, cors_1.default)({
-    origin: environment_1.config.frontendUrl,
+    origin: (origin, callback) => {
+        const allowedOrigins = [environment_1.config.frontendUrl, 'http://localhost:5173', 'https://sdlm-client.vercel.app'];
+        if (!origin || allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+            callback(null, true);
+        }
+        else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
     credentials: true,
 }));
 app.use(express_1.default.json());
