@@ -42,8 +42,8 @@ export const createProject = async (req: AuthRequest, res: Response) => {
 
         res.status(201).json(result);
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
+        console.error('Create Project Error:', error);
+        res.status(500).json({ message: 'Server error', error: error instanceof Error ? error.message : String(error) });
     }
 };
 
