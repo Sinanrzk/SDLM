@@ -1,16 +1,26 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import Projects from './pages/Projects';
-import Tasks from './pages/Tasks';
-import Bugs from './pages/Bugs';
-import Team from './pages/Team';
-import UserManagement from './pages/UserManagement';
 import MainLayout from './components/layout/MainLayout';
 import { useSelector } from 'react-redux';
 import type { RootState } from './store/store';
+import { CircularProgress, Box } from '@mui/material';
+
+// Lazy Load Pages
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Projects = lazy(() => import('./pages/Projects'));
+const Tasks = lazy(() => import('./pages/Tasks'));
+const Bugs = lazy(() => import('./pages/Bugs'));
+const Team = lazy(() => import('./pages/Team'));
+const UserManagement = lazy(() => import('./pages/UserManagement'));
+
+// Loading Spinner
+const LoadingFallback = () => (
+  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+    <CircularProgress />
+  </Box>
+);
 
 // Protected Route Wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
@@ -23,22 +33,24 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
 
 const App: React.FC = () => {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/" element={
-        <ProtectedRoute>
-          <MainLayout />
-        </ProtectedRoute>
-      }>
-        <Route index element={<Dashboard />} />
-        <Route path="projects" element={<Projects />} />
-        <Route path="tasks" element={<Tasks />} />
-        <Route path="bugs" element={<Bugs />} />
-        <Route path="team" element={<Team />} />
-        <Route path="users" element={<UserManagement />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<LoadingFallback />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/" element={
+          <ProtectedRoute>
+            <MainLayout />
+          </ProtectedRoute>
+        }>
+          <Route index element={<Dashboard />} />
+          <Route path="projects" element={<Projects />} />
+          <Route path="tasks" element={<Tasks />} />
+          <Route path="bugs" element={<Bugs />} />
+          <Route path="team" element={<Team />} />
+          <Route path="users" element={<UserManagement />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 };
 
