@@ -24,7 +24,8 @@ router.get('/profile', getProfile);
 router.get('/', getAllUsers);
 
 // Admin-only routes
-router.put('/:id/role', adminOnly, updateUserRole);
+// Role management (Admin or PM - logic handled in controller)
+router.put('/:id/role', updateUserRole);
 router.put('/:id/toggle-status', adminOnly, toggleUserStatus);
 router.delete('/:id', adminOnly, deleteUser);
 

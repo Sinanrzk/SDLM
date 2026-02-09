@@ -124,12 +124,21 @@ const Dashboard: React.FC = () => {
 
     return (
         <Box>
-            <Typography variant="h4" fontWeight="bold" color="primary" sx={{ mb: 3 }}>
+            <Typography
+                variant="h4"
+                fontWeight="bold"
+                color="primary"
+                sx={{
+                    mb: 3,
+                    fontSize: { xs: '1.5rem', md: '2.125rem' }
+                }}
+            >
                 Dashboard Overview
             </Typography>
 
             {/* Summary Cards */}
             <Box display="flex" gap={3} flexWrap="wrap" sx={{ mb: 4 }}>
+                {/* ... cards ... */}
                 <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
                     <StatCard
                         title="Total Projects"
@@ -165,13 +174,13 @@ const Dashboard: React.FC = () => {
             </Box>
 
             {/* Project Status Overview - Shows each project with name and status */}
-            <Paper sx={{ p: 3, mb: 3 }}>
+            <Paper sx={{ p: { xs: 2, md: 3 }, mb: 3, overflow: 'hidden' }}>
                 <Typography variant="h6" fontWeight="600" gutterBottom>
                     Project Status Overview
                 </Typography>
                 {stats.projects && stats.projects.length > 0 ? (
-                    <TableContainer>
-                        <Table size="small">
+                    <TableContainer sx={{ overflowX: 'auto' }}>
+                        <Table size="small" sx={{ minWidth: 600 }}>
                             <TableHead>
                                 <TableRow sx={{ bgcolor: 'primary.main' }}>
                                     <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project Name</TableCell>

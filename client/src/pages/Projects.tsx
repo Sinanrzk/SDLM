@@ -3,7 +3,7 @@ import {
     Box, Typography, Button, Card, CardContent, CardActions,
     Dialog, DialogTitle, DialogContent, DialogActions, TextField,
     Select, MenuItem, FormControl, InputLabel, Chip, IconButton,
-    InputAdornment, Fade, Stack, Slider
+    InputAdornment, Fade, Stack, Slider, useTheme, useMediaQuery
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -57,6 +57,9 @@ const Projects: React.FC = () => {
         budget: '',
         progressPercent: 0,
     });
+
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     useEffect(() => {
         fetchProjects();
@@ -176,10 +179,16 @@ const Projects: React.FC = () => {
     return (
         <Box>
             <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2} mb={3}>
-                <Typography variant="h4" fontWeight="bold" color="primary">
+                <Typography
+                    variant="h4"
+                    fontWeight="bold"
+                    color="primary"
+                    sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
+                >
                     Projects
                 </Typography>
                 <Box display="flex" gap={2} flexWrap="wrap">
+                    {/* ... (search and button remain same) ... */}
                     <TextField
                         placeholder="Search projects..."
                         value={searchQuery}
@@ -205,6 +214,7 @@ const Projects: React.FC = () => {
             </Box>
 
             <Box display="flex" gap={3} flexWrap="wrap">
+                {/* ... (project list remains same) ... */}
                 {filteredProjects.map((project, index) => (
                     <Box key={project.id} sx={{ flex: '1 1 320px', minWidth: 280, maxWidth: 400 }}>
                         <Fade in timeout={300 + index * 100}>
@@ -295,7 +305,13 @@ const Projects: React.FC = () => {
                 ))}
             </Box>
 
-            <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth>
+            <Dialog
+                open={openDialog}
+                onClose={handleCloseDialog}
+                maxWidth="md"
+                fullWidth
+                fullScreen={isMobile}
+            >
                 <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
                     {editingProject ? 'Edit Project' : 'New Project'}
                 </DialogTitle>

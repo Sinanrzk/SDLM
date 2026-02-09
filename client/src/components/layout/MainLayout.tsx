@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { styled, useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import CssBaseline from '@mui/material/CssBaseline';
 import MuiDrawer from '@mui/material/Drawer';
 import Box from '@mui/material/Box';
@@ -24,6 +25,7 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import LayersIcon from '@mui/icons-material/Layers';
 import GroupIcon from '@mui/icons-material/Group';
+import PersonIcon from '@mui/icons-material/Person';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
@@ -105,6 +107,7 @@ const MainLayout: React.FC = () => {
     const theme = useTheme();
     const { mode, toggleTheme } = useThemeMode();
     const { user } = useSelector((state: RootState) => state.auth);
+    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
     // Check if user is a client-only user (only has CLIENT roles in all projects)
     useEffect(() => {
@@ -155,6 +158,13 @@ const MainLayout: React.FC = () => {
         checkClientStatus();
     }, [user?.id, user?.globalRole]);
 
+    useEffect(() => {
+        // Close drawer automatically on mobile when navigating
+        if (isMobile) {
+            setOpen(false);
+        }
+    }, [location.pathname, isMobile]);
+
     // Check if a path is currently active
     const isActive = (path: string) => {
         if (path === '/') {
@@ -192,7 +202,7 @@ const MainLayout: React.FC = () => {
     return (
         <Box sx={{ display: 'flex' }}>
             <CssBaseline />
-            <AppBar position="absolute" open={open}>
+            <AppBar position="absolute" open={open && !isMobile}>
                 <Toolbar
                     sx={{
                         pr: '24px',
@@ -205,7 +215,7 @@ const MainLayout: React.FC = () => {
                         onClick={toggleDrawer}
                         sx={{
                             marginRight: '36px',
-                            ...(open && { display: 'none' }),
+                            ...(open && !isMobile && { display: 'none' }),
                         }}
                     >
                         <MenuIcon />
@@ -219,7 +229,7 @@ const MainLayout: React.FC = () => {
                     >
                         Logistics Management
                     </Typography>
-                    <Typography variant="body1" sx={{ mr: 2 }}>
+                    <Typography variant="body1" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
                         {user?.firstName} {user?.lastName} ({user?.globalRole})
                     </Typography>
                     <IconButton
@@ -234,73 +244,176 @@ const MainLayout: React.FC = () => {
                     </IconButton>
                 </Toolbar>
             </AppBar>
-            <Drawer variant="permanent" open={open}>
-                <Toolbar
+
+            {/* Desktop Drawer */}
+            {!isMobile && (
+                <Drawer variant="permanent" open={open}>
+                    <Toolbar
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'flex-end',
+                            px: [1],
+                        }}
+                    >
+                        <IconButton onClick={toggleDrawer}>
+                            <ChevronLeftIcon />
+                        </IconButton>
+                    </Toolbar>
+                    <Divider />
+                    <List component="nav">
+                        {/* Nav Items (Same as before) */}
+                        <ListItemButton
+                            onClick={() => navigate('/')}
+                            sx={getNavItemSx('/')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/') ? '#3b82f6' : 'inherit' }}>
+                                <DashboardIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Dashboard" />
+                        </ListItemButton>
+                        <ListItemButton
+                            onClick={() => navigate('/projects')}
+                            sx={getNavItemSx('/projects')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/projects') ? '#3b82f6' : 'inherit' }}>
+                                <LayersIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Projects" />
+                        </ListItemButton>
+                        {!isClientOnly && (
+                            <>
+                                <ListItemButton
+                                    onClick={() => navigate('/tasks')}
+                                    sx={getNavItemSx('/tasks')}
+                                >
+                                    <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
+                                        <AssignmentIcon />
+                                    </ListItemIcon>
+                                    <ListItemText primary="Tasks" />
+                                </ListItemButton>
+                                <ListItemButton
+                                    onClick={() => navigate('/bugs')}
+                                    sx={getNavItemSx('/bugs')}
+                                >
+                                    <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
+                                        <BugReportIcon />
+                                    </ListItemIcon>
+                                    <ListItemText primary="Bugs" />
+                                </ListItemButton>
+                                <ListItemButton
+                                    onClick={() => navigate('/team')}
+                                    sx={getNavItemSx('/team')}
+                                >
+                                    <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
+                                        <GroupIcon />
+                                    </ListItemIcon>
+                                    <ListItemText primary="Team" />
+                                </ListItemButton>
+                            </>
+                        )}
+
+                        {(user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER') && (
+                            <ListItemButton
+                                onClick={() => navigate('/users')}
+                                sx={getNavItemSx('/users')}
+                            >
+                                <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
+                                    <PersonIcon />
+                                </ListItemIcon>
+                                <ListItemText primary="Users" />
+                            </ListItemButton>
+                        )}
+                    </List>
+                </Drawer>
+            )}
+
+            {/* Mobile Drawer */}
+            {isMobile && (
+                <MuiDrawer
+                    variant="temporary"
+                    open={open}
+                    onClose={toggleDrawer}
+                    ModalProps={{
+                        keepMounted: true, // Better open performance on mobile.
+                    }}
                     sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'flex-end',
-                        px: [1],
+                        display: { xs: 'block', md: 'none' },
+                        '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
                     }}
                 >
-                    <IconButton onClick={toggleDrawer}>
-                        <ChevronLeftIcon />
-                    </IconButton>
-                </Toolbar>
-                <Divider />
-                <List component="nav">
-                    <ListItemButton
-                        onClick={() => navigate('/')}
-                        sx={getNavItemSx('/')}
-                    >
-                        <ListItemIcon sx={{ color: isActive('/') ? '#3b82f6' : 'inherit' }}>
-                            <DashboardIcon />
-                        </ListItemIcon>
-                        <ListItemText primary="Dashboard" />
-                    </ListItemButton>
-                    <ListItemButton
-                        onClick={() => navigate('/projects')}
-                        sx={getNavItemSx('/projects')}
-                    >
-                        <ListItemIcon sx={{ color: isActive('/projects') ? '#3b82f6' : 'inherit' }}>
-                            <LayersIcon />
-                        </ListItemIcon>
-                        <ListItemText primary="Projects" />
-                    </ListItemButton>
-                    {/* Hide Tasks, Bugs, Team for client-only users */}
-                    {!isClientOnly && (
-                        <>
+                    <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', px: 1 }}>
+                        <IconButton onClick={toggleDrawer}>
+                            <ChevronLeftIcon />
+                        </IconButton>
+                    </Toolbar>
+                    <Divider />
+                    <List component="nav">
+                        <ListItemButton
+                            onClick={() => { navigate('/'); toggleDrawer(); }}
+                            sx={getNavItemSx('/')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/') ? '#3b82f6' : 'inherit' }}>
+                                <DashboardIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Dashboard" />
+                        </ListItemButton>
+                        <ListItemButton
+                            onClick={() => { navigate('/projects'); toggleDrawer(); }}
+                            sx={getNavItemSx('/projects')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/projects') ? '#3b82f6' : 'inherit' }}>
+                                <LayersIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Projects" />
+                        </ListItemButton>
+                        {!isClientOnly && (
+                            <>
+                                <ListItemButton
+                                    onClick={() => { navigate('/tasks'); toggleDrawer(); }}
+                                    sx={getNavItemSx('/tasks')}
+                                >
+                                    <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
+                                        <AssignmentIcon />
+                                    </ListItemIcon>
+                                    <ListItemText primary="Tasks" />
+                                </ListItemButton>
+                                <ListItemButton
+                                    onClick={() => { navigate('/bugs'); toggleDrawer(); }}
+                                    sx={getNavItemSx('/bugs')}
+                                >
+                                    <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
+                                        <BugReportIcon />
+                                    </ListItemIcon>
+                                    <ListItemText primary="Bugs" />
+                                </ListItemButton>
+                                <ListItemButton
+                                    onClick={() => { navigate('/team'); toggleDrawer(); }}
+                                    sx={getNavItemSx('/team')}
+                                >
+                                    <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
+                                        <GroupIcon />
+                                    </ListItemIcon>
+                                    <ListItemText primary="Team" />
+                                </ListItemButton>
+                            </>
+                        )}
+
+                        {(user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER') && (
                             <ListItemButton
-                                onClick={() => navigate('/tasks')}
-                                sx={getNavItemSx('/tasks')}
+                                onClick={() => { navigate('/users'); toggleDrawer(); }}
+                                sx={getNavItemSx('/users')}
                             >
-                                <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
-                                    <AssignmentIcon />
+                                <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
+                                    <PersonIcon />
                                 </ListItemIcon>
-                                <ListItemText primary="Tasks" />
+                                <ListItemText primary="Users" />
                             </ListItemButton>
-                            <ListItemButton
-                                onClick={() => navigate('/bugs')}
-                                sx={getNavItemSx('/bugs')}
-                            >
-                                <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
-                                    <BugReportIcon />
-                                </ListItemIcon>
-                                <ListItemText primary="Bugs" />
-                            </ListItemButton>
-                            <ListItemButton
-                                onClick={() => navigate('/team')}
-                                sx={getNavItemSx('/team')}
-                            >
-                                <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
-                                    <GroupIcon />
-                                </ListItemIcon>
-                                <ListItemText primary="Team" />
-                            </ListItemButton>
-                        </>
-                    )}
-                </List>
-            </Drawer>
+                        )}
+                    </List>
+                </MuiDrawer>
+            )}
+
             <Box
                 component="main"
                 sx={{
@@ -311,6 +424,17 @@ const MainLayout: React.FC = () => {
                     flexGrow: 1,
                     height: '100vh',
                     overflow: 'auto',
+                    transition: theme.transitions.create('margin', {
+                        easing: theme.transitions.easing.sharp,
+                        duration: theme.transitions.duration.leavingScreen,
+                    }),
+                    // Only add left margin on desktop when drawer is open
+                    ...(open && !isMobile && {
+                        marginLeft: 0,
+                        // The AppBar shifts the content? No, MainLayout structure has AppBar and Drawer as siblings.
+                        // The original implemented logic might rely on the Drawer's width pushing content?
+                        // Actually flexGrow: 1 takes available space. 
+                    }),
                 }}
             >
                 <Toolbar />

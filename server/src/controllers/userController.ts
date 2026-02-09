@@ -58,20 +58,52 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// Update user role (Admin only)
+// Update user role (Admin or Project Manager)
 export const updateUserRole = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
         const { role } = req.body;
+        const requesterRole = req.user.role;
 
-        if (!['ADMIN', 'USER'].includes(role)) {
+        const validRoles = ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER', 'USER'];
+
+        if (!validRoles.includes(role)) {
             res.status(400).json({ message: 'Invalid role' });
             return;
         }
 
-        // Prevent removing own admin role
-        if (id === req.user.id && role !== 'ADMIN' && req.user.role === 'ADMIN') {
-            res.status(400).json({ message: 'Cannot remove your own admin role' });
+        // Admin can assign any role
+        if (requesterRole === 'ADMIN') {
+            // Prevent removing own admin role
+            if (id === req.user.id && role !== 'ADMIN') {
+                res.status(400).json({ message: 'Cannot remove your own admin role' });
+                return;
+            }
+        }
+        // Project Manager checks
+        else if (requesterRole === 'PROJECT_MANAGER') {
+            // can only assign result to DEVELOPER or DESIGNER (or maybe USER if demoting from dev/designer)
+            // AND can only modify users who are currently DEVELOPER, DESIGNER, or USER
+            // CANNOT modify ADMIN or other PROJECT_MANAGER
+
+            const targetUser = await prisma.user.findUnique({ where: { id: String(id) } });
+            if (!targetUser) {
+                res.status(404).json({ message: 'User not found' });
+                return;
+            }
+
+            if (targetUser.globalRole === 'ADMIN' || targetUser.globalRole === 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Project Managers cannot modify Admins or other Project Managers' });
+                return;
+            }
+
+            if (!['DEVELOPER', 'DESIGNER', 'USER'].includes(role)) {
+                res.status(403).json({ message: 'Project Managers can only assign Developer, Designer, or User roles' });
+                return;
+            }
+        } else {
+            // Should be caught by middleware, but double check
+            res.status(403).json({ message: 'Unauthorized to change roles' });
             return;
         }
 

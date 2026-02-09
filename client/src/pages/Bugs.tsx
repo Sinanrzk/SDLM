@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
-    TableBody, TableRow, TableCell, Chip, IconButton, Paper, TableContainer, Stack
+    TableBody, TableRow, TableCell, Chip, IconButton, Paper, TableContainer, Stack,
+    useTheme, useMediaQuery
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -61,6 +62,9 @@ const Bugs: React.FC = () => {
         expectedBehavior: '',
         actualBehavior: '',
     });
+
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     useEffect(() => {
         fetchBugs();
@@ -151,8 +155,13 @@ const Bugs: React.FC = () => {
         <Box>
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
                 <Box display="flex" alignItems="center" gap={1}>
-                    <BugReportIcon sx={{ fontSize: 32 }} color="error" />
-                    <Typography variant="h4" fontWeight="bold" color="primary">
+                    <BugReportIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="error" />
+                    <Typography
+                        variant="h4"
+                        fontWeight="bold"
+                        color="primary"
+                        sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
+                    >
                         Bug Tracker
                     </Typography>
                 </Box>
@@ -174,8 +183,8 @@ const Bugs: React.FC = () => {
                     </Typography>
                 </Box>
             ) : (
-                <TableContainer component={Paper}>
-                    <Table>
+                <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
+                    <Table sx={{ minWidth: 800 }}>
                         <TableHead sx={{ bgcolor: 'error.main' }}>
                             <TableRow>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Title</TableCell>
@@ -238,7 +247,13 @@ const Bugs: React.FC = () => {
                 </TableContainer>
             )}
 
-            <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth>
+            <Dialog
+                open={openDialog}
+                onClose={handleCloseDialog}
+                maxWidth="md"
+                fullWidth
+                fullScreen={isMobile}
+            >
                 <DialogTitle sx={{ bgcolor: 'error.main', color: 'white' }}>
                     {editingBug ? 'Edit Bug' : 'Report Bug'}
                 </DialogTitle>

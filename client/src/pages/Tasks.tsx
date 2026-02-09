@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Card, CardContent,
-    Chip, IconButton, Stack, Paper
+    Chip, IconButton, Stack, Paper, useTheme, useMediaQuery
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -65,6 +65,9 @@ const Tasks: React.FC = () => {
         dueDate: '',
         estimatedHours: '',
     });
+
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     useEffect(() => {
         fetchTasks();
@@ -166,7 +169,12 @@ const Tasks: React.FC = () => {
     return (
         <Box>
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                <Typography variant="h4" fontWeight="bold" color="primary">
+                <Typography
+                    variant="h4"
+                    fontWeight="bold"
+                    color="primary"
+                    sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
+                >
                     Task Board
                 </Typography>
                 <Button
@@ -188,7 +196,7 @@ const Tasks: React.FC = () => {
             ) : (
                 <Box
                     display="grid"
-                    gridTemplateColumns="repeat(4, 1fr)"
+                    gridTemplateColumns={{ xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }}
                     gap={2}
                     sx={{
                         minHeight: 'calc(100vh - 250px)',
@@ -202,10 +210,12 @@ const Tasks: React.FC = () => {
                                 borderTop: `4px solid ${statusColors[status]}`,
                                 display: 'flex',
                                 flexDirection: 'column',
-                                maxHeight: 'calc(100vh - 250px)',
+                                maxHeight: { xs: 'none', md: 'calc(100vh - 250px)' },
+                                height: { xs: 'auto', md: '100%' },
                                 overflow: 'hidden',
                             }}
                         >
+                            {/* ... (column content) ... */}
                             <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
                                 <Typography variant="subtitle1" fontWeight="600">
                                     {statusLabels[status]}
@@ -225,6 +235,7 @@ const Tasks: React.FC = () => {
                                         bgcolor: 'rgba(0,0,0,0.2)',
                                         borderRadius: 3
                                     },
+                                    minHeight: { xs: 200, md: 0 }
                                 }}
                             >
                                 <Stack spacing={2}>
@@ -293,7 +304,13 @@ const Tasks: React.FC = () => {
                 </Box>
             )}
 
-            <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+            <Dialog
+                open={openDialog}
+                onClose={handleCloseDialog}
+                maxWidth="sm"
+                fullWidth
+                fullScreen={isMobile}
+            >
                 <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
                     {editingTask ? 'Edit Task' : 'New Task'}
                 </DialogTitle>
