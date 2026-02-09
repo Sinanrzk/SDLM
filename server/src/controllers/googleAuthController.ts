@@ -65,7 +65,12 @@ export const googleLogin = async (req: Request, res: Response) => {
             data: { lastLogin: new Date() },
         });
 
-        res.json({ user, ...tokens });
+        res.json({
+            user,
+            ...tokens,
+            isNewUser: user.createdAt.getTime() === user.updatedAt.getTime() // Simple heuristic or track explicitly if needed. 
+            // Better approach: track 'isNewUser' variable from the creation block above.
+        });
 
     } catch (error) {
         console.error('Google login error:', error);

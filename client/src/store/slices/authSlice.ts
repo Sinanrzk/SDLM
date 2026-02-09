@@ -14,6 +14,7 @@ interface AuthState {
     user: User | null;
     token: string | null;
     isAuthenticated: boolean;
+    isNewUser: boolean;
     loading: boolean;
     error: string | null;
 }
@@ -22,6 +23,7 @@ const initialState: AuthState = {
     user: JSON.parse(localStorage.getItem('user') || 'null'),
     token: localStorage.getItem('token'),
     isAuthenticated: !!localStorage.getItem('token'),
+    isNewUser: false,
     loading: false,
     error: null,
 };
@@ -34,11 +36,12 @@ const authSlice = createSlice({
             state.loading = true;
             state.error = null;
         },
-        loginSuccess: (state, action: PayloadAction<{ user: User; accessToken: string }>) => {
+        loginSuccess: (state, action: PayloadAction<{ user: User; accessToken: string; isNewUser?: boolean }>) => {
             state.loading = false;
             state.isAuthenticated = true;
             state.user = action.payload.user;
             state.token = action.payload.accessToken;
+            state.isNewUser = !!action.payload.isNewUser;
             localStorage.setItem('token', action.payload.accessToken);
             localStorage.setItem('user', JSON.stringify(action.payload.user));
         },
@@ -50,15 +53,21 @@ const authSlice = createSlice({
             state.user = null;
             state.token = null;
             state.isAuthenticated = false;
+            state.isNewUser = false;
             localStorage.removeItem('token');
             localStorage.removeItem('user');
         },
         setUser: (state, action: PayloadAction<User>) => {
             state.user = action.payload;
             localStorage.setItem('user', JSON.stringify(action.payload));
+        },
+        completeOnboardingSuccess: (state, action: PayloadAction<User>) => {
+            state.user = action.payload;
+            state.isNewUser = false;
+            localStorage.setItem('user', JSON.stringify(action.payload));
         }
     },
 });
 
-export const { loginStart, loginSuccess, loginFailure, logout, setUser } = authSlice.actions;
+export const { loginStart, loginSuccess, loginFailure, logout, setUser, completeOnboardingSuccess } = authSlice.actions;
 export default authSlice.reducer;

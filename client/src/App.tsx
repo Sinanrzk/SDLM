@@ -14,6 +14,8 @@ const Tasks = lazy(() => import('./pages/Tasks'));
 const Bugs = lazy(() => import('./pages/Bugs'));
 const Team = lazy(() => import('./pages/Team'));
 const UserManagement = lazy(() => import('./pages/UserManagement'));
+const Onboarding = lazy(() => import('./pages/Onboarding'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 // Loading Spinner
 const LoadingFallback = () => (
@@ -24,10 +26,17 @@ const LoadingFallback = () => (
 
 // Protected Route Wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
+  const { isAuthenticated, isNewUser } = useSelector((state: RootState) => state.auth);
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
+
+  // Redirect new users to onboarding if they try to access other protected routes
+  if (isNewUser && window.location.pathname !== '/onboarding') {
+    return <Navigate to="/onboarding" replace />;
+  }
+
   return children;
 };
 
@@ -37,6 +46,14 @@ const App: React.FC = () => {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+
+        {/* Onboarding Route */}
+        <Route path="/onboarding" element={
+          <ProtectedRoute>
+            <Onboarding />
+          </ProtectedRoute>
+        } />
+
         <Route path="/" element={
           <ProtectedRoute>
             <MainLayout />
@@ -48,6 +65,7 @@ const App: React.FC = () => {
           <Route path="bugs" element={<Bugs />} />
           <Route path="team" element={<Team />} />
           <Route path="users" element={<UserManagement />} />
+          <Route path="profile" element={<Profile />} />
         </Route>
       </Routes>
     </Suspense>

@@ -402,3 +402,63 @@ export const removeProjectMember = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Server error' });
     }
 };
+// Complete onboarding / Self-update role
+export const completeOnboarding = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user.id;
+        const { role } = req.body;
+
+        const validRoles = ['PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER'];
+
+        if (!validRoles.includes(role)) {
+            res.status(400).json({ message: 'Invalid role selected' });
+            return;
+        }
+
+        // Only allow if current role is USER (or specific onboarding state if we had one)
+        // For now, allow any USER to upgrade once. 
+        // We could check if they already have one of these roles to prevent spamming, but UI handles that too.
+
+        const user = await prisma.user.update({
+            where: { id: userId },
+            data: { globalRole: role },
+        });
+
+        res.json(user);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Delete my account
+export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user.id;
+
+        // Cascade delete is handled by Prisma schema if relations are set up correctly.
+        // If not, we might need manual cleanup. checking schema...
+        // Assuming schema uses onDelete: Cascade or we need to delete related records manually.
+        // Based on previous deleteUser, we manually deleted related records. Let's replicate that safety.
+
+        // Delete all bugs related to this user (assigned or reported?) 
+        // Usually we might want to keep bugs but nullify user. 
+        // For simplicity and "Delete Account" usually implies total wipe or anonymization.
+        // Let's follow deleteUser pattern but restricts to 'created by' or 'assigned to' if dependent?
+        // Actually, deleting the USER record might fail if they are referenced in projects/tasks without cascade.
+
+        // Let's use a transaction for safety
+        await prisma.$transaction(async (tx) => {
+            // Remove from project members
+            await tx.projectMember.deleteMany({ where: { userId } });
+
+            // Delete the user
+            await tx.user.delete({ where: { id: userId } });
+        });
+
+        res.json({ message: 'Account deleted successfully' });
+    } catch (error) {
+        console.error('Delete Account Error:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};

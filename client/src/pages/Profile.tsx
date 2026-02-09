@@ -1,0 +1,114 @@
+import React, { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+    Box, Typography, Paper, Avatar, Button,
+    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
+    Chip, Stack
+} from '@mui/material';
+import DeleteIcon from '@mui/icons-material/Delete';
+import LogoutIcon from '@mui/icons-material/Logout';
+import api from '../services/api';
+import { logout } from '../store/slices/authSlice';
+import type { RootState } from '../store/store';
+import { useNavigate } from 'react-router-dom';
+
+const Profile: React.FC = () => {
+    const { user } = useSelector((state: RootState) => state.auth);
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+    const [loading, setLoading] = useState(false);
+
+    if (!user) return null;
+
+    const handleDeleteAccount = async () => {
+        setLoading(true);
+        try {
+            await api.delete('/users/profile');
+            dispatch(logout());
+            navigate('/login');
+        } catch (error) {
+            console.error('Error deleting account:', error);
+            alert('Failed to delete account. Please try again.');
+        } finally {
+            setLoading(false);
+            setOpenDeleteDialog(false);
+        }
+    };
+
+    const handleLogout = () => {
+        dispatch(logout());
+        navigate('/login');
+    };
+
+    return (
+        <Box maxWidth="md" mx="auto" pt={4}>
+            <Paper sx={{ p: 4, borderRadius: 2 }}>
+                <Box display="flex" flexDirection={{ xs: 'column', md: 'row' }} alignItems="center" gap={4}>
+                    <Avatar
+                        src={user.avatarUrl}
+                        alt={user.firstName}
+                        sx={{ width: 120, height: 120, border: '4px solid #3b82f6' }}
+                    />
+                    <Box flex={1} textAlign={{ xs: 'center', md: 'left' }}>
+                        <Typography variant="h4" fontWeight="bold" gutterBottom>
+                            {user.firstName} {user.lastName}
+                        </Typography>
+                        <Box display="flex" gap={1} justifyContent={{ xs: 'center', md: 'flex-start' }} mb={2}>
+                            <Chip label={user.globalRole} color="primary" variant="outlined" />
+                            <Chip label={user.email} variant="outlined" />
+                        </Box>
+                        <Typography variant="body1" color="text.secondary">
+                            Member since: {new Date().toLocaleDateString()}
+                        </Typography>
+                    </Box>
+                </Box>
+
+                <Box mt={6}>
+                    <Typography variant="h6" fontWeight="bold" gutterBottom>
+                        Account Actions
+                    </Typography>
+                    <Stack direction="row" spacing={2}>
+                        <Button
+                            variant="outlined"
+                            color="primary"
+                            startIcon={<LogoutIcon />}
+                            onClick={handleLogout}
+                        >
+                            Log Out
+                        </Button>
+                        <Button
+                            variant="outlined"
+                            color="error"
+                            startIcon={<DeleteIcon />}
+                            onClick={() => setOpenDeleteDialog(true)}
+                        >
+                            Delete Account
+                        </Button>
+                    </Stack>
+                </Box>
+            </Paper>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog
+                open={openDeleteDialog}
+                onClose={() => setOpenDeleteDialog(false)}
+            >
+                <DialogTitle sx={{ color: 'error.main' }}>Delete Account?</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        Are you sure you want to permanently delete your account? This action cannot be undone and will remove all your data, including project memberships.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
+                    <Button onClick={handleDeleteAccount} color="error" variant="contained" autoFocus disabled={loading}>
+                        {loading ? 'Deleting...' : 'Delete Permanently'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </Box>
+    );
+};
+
+export default Profile;

@@ -239,6 +239,9 @@ const MainLayout: React.FC = () => {
                     >
                         {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
                     </IconButton>
+                    <IconButton color="inherit" onClick={() => navigate('/profile')}>
+                        <PersonIcon />
+                    </IconButton>
                     <IconButton color="inherit" onClick={handleLogout}>
                         <LogoutIcon />
                     </IconButton>
