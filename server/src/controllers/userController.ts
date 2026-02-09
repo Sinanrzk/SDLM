@@ -436,29 +436,52 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
 
-        // Cascade delete is handled by Prisma schema if relations are set up correctly.
-        // If not, we might need manual cleanup. checking schema...
-        // Assuming schema uses onDelete: Cascade or we need to delete related records manually.
-        // Based on previous deleteUser, we manually deleted related records. Let's replicate that safety.
-
-        // Delete all bugs related to this user (assigned or reported?) 
-        // Usually we might want to keep bugs but nullify user. 
-        // For simplicity and "Delete Account" usually implies total wipe or anonymization.
-        // Let's follow deleteUser pattern but restricts to 'created by' or 'assigned to' if dependent?
-        // Actually, deleting the USER record might fail if they are referenced in projects/tasks without cascade.
-
-        // Let's use a transaction for safety
         await prisma.$transaction(async (tx) => {
-            // Remove from project members
+            // 1. Projects Created by User
+            // Deleting projects will cascade delete their tasks, bugs, members, etc. based on schema
+            await tx.project.deleteMany({ where: { createdById: userId } });
+
+            // 2. Tasks Created by User (in projects they didn't create)
+            // Since we already deleted their projects, these are tasks in other projects
+            await tx.task.deleteMany({ where: { createdById: userId } });
+
+            // 3. Bugs Reported by User
+            await tx.bug.deleteMany({ where: { reportedById: userId } });
+
+            // 4. Unassign from Tasks
+            await tx.task.updateMany({
+                where: { assignedToId: userId },
+                data: { assignedToId: null }
+            });
+
+            // 5. Unassign from Bugs
+            await tx.bug.updateMany({
+                where: { assignedToId: userId },
+                data: { assignedToId: null }
+            });
+
+            // 6. Delete Comments
+            await tx.comment.deleteMany({ where: { userId } });
+
+            // 7. Delete TimeLogs
+            await tx.timeLog.deleteMany({ where: { userId } });
+
+            // 8. Delete Notifications
+            await tx.notification.deleteMany({ where: { userId } });
+
+            // 9. Delete ActivityLogs
+            await tx.activityLog.deleteMany({ where: { userId } });
+
+            // 10. Remove Project Memberships (for projects they didn't create)
             await tx.projectMember.deleteMany({ where: { userId } });
 
-            // Delete the user
+            // 11. Finally delete the User
             await tx.user.delete({ where: { id: userId } });
         });
 
         res.json({ message: 'Account deleted successfully' });
     } catch (error) {
         console.error('Delete Account Error:', error);
-        res.status(500).json({ message: 'Server error' });
+        res.status(500).json({ message: 'Server error: ' + (error instanceof Error ? error.message : String(error)) });
     }
 };
