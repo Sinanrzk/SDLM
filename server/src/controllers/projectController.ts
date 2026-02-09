@@ -4,7 +4,7 @@ import { AuthRequest } from '../middleware/auth';
 
 export const createProject = async (req: AuthRequest, res: Response) => {
     try {
-        const { name, description, projectCode, status, priority, startDate, endDate, budget } = req.body;
+        const { name, description, projectCode, status, priority, startDate, endDate, budget, progressPercent } = req.body;
         const userId = req.user.id;
 
         const existingProject = await prisma.project.findUnique({ where: { projectCode } });
@@ -22,9 +22,10 @@ export const createProject = async (req: AuthRequest, res: Response) => {
                     projectCode,
                     status,
                     priority,
-                    startDate,
-                    endDate,
+                    startDate: startDate ? new Date(startDate) : null,
+                    endDate: endDate ? new Date(endDate) : null,
                     budget,
+                    progressPercent: progressPercent || 0,
                     createdById: userId,
                 },
             });
