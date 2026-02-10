@@ -1,316 +1,487 @@
-# SDLM - Software Development Logistics Management
+<p align="center">
+  <h1 align="center">🚀 SDLM — Software Development Logistics Management</h1>
+  <p align="center">
+    A modern, full-stack project management platform built for software development teams.<br/>
+    Manage projects, tasks, bugs, and team collaboration — all in one place.
+  </p>
+</p>
 
-A full-stack web application for managing software development projects, tasks, bugs, and team members. Built with React, Node.js, Express, and PostgreSQL.
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Node.js-Express_5-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Prisma_ORM-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
+  <img src="https://img.shields.io/badge/Socket.IO-010101?style=for-the-badge&logo=socketdotio&logoColor=white" alt="Socket.IO" />
+  <img src="https://img.shields.io/badge/MUI_7-007FFF?style=for-the-badge&logo=mui&logoColor=white" alt="MUI" />
+</p>
 
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
-
-## 🚀 Features
-
-- **User Authentication** - JWT-based login/registration with role-based access control
-- **Project Management** - Create, update, delete, and track project progress
-- **Task Management** - Assign tasks to team members with status tracking
-- **Bug Tracking** - Report and manage bugs with priority and severity levels
-- **Team Management** - Assign members to projects with specific roles
-- **Dashboard** - Overview of projects, tasks, and bugs with statistics
-- **Dark Mode** - Elegant midnight blue theme optimized for low-light environments
-- **Role-Based Access Control (RBAC)** - Admin, Project Manager, Developer, Designer roles
+<p align="center">
+  <a href="#-features">Features</a> •
+  <a href="#-architecture">Architecture</a> •
+  <a href="#-tech-stack">Tech Stack</a> •
+  <a href="#-getting-started">Getting Started</a> •
+  <a href="#-api-reference">API Reference</a> •
+  <a href="#-database-schema">Database Schema</a> •
+  <a href="#-deployment">Deployment</a>
+</p>
 
 ---
 
-## 📁 Project Structure
+## ✨ Features
+
+### Core Modules
+
+| Module | Description |
+|--------|-------------|
+| 📊 **Dashboard** | Real-time overview with project stats, task summaries, bug metrics, and interactive Recharts visualizations |
+| 📁 **Project Management** | Full CRUD with status tracking (Planning → Active → Completed), priority levels, budget tracking, and progress percentages |
+| ✅ **Task Management** | Create, assign, and track tasks with types (Development, Design, Testing, Documentation, Review), story points, subtasks, and time logging |
+| 🐛 **Bug Tracking** | Report and manage bugs with severity/priority levels, reproduction steps, expected vs actual behavior, file attachments, and resolution notes |
+| 👥 **Team Management** | Assign members to projects with specific roles, manage hourly rates, and track team composition |
+| 👤 **User Management** | Admin panel for managing users, roles, and account statuses across the platform |
+| 💬 **Comments** | Threaded comments on tasks and bugs with @mention support |
+| 📋 **User Profiles** | Personal profile management with avatar, department, timezone, and contact info |
+
+### Platform Capabilities
+
+| Feature | Details |
+|---------|---------|
+| 🔐 **Authentication** | JWT-based login/registration + **Google OAuth 2.0** single sign-on |
+| 🛡️ **Role-Based Access Control** | Hierarchical role system (Admin → Project Manager → Developer → Designer → User) with middleware-enforced permissions |
+| 🎯 **Onboarding Flow** | Guided role-selection onboarding for new users before accessing the platform |
+| ⚡ **Real-Time Updates** | Socket.IO powered WebSocket connections for live notifications and data sync |
+| 🌙 **Dark Mode** | Elegant midnight blue theme designed for reduced eye strain and modern aesthetics |
+| 🚀 **Performance** | Lazy-loaded pages with code splitting via React Suspense for optimized load times |
+| 📱 **Responsive Design** | Material-UI based adaptive layouts for desktop, tablet, and mobile |
+
+---
+
+## 🏗️ Architecture
 
 ```
 SDLM/
-├── client/                 # React Frontend
-├── server/                 # Node.js Backend
-├── docker-compose.yml      # Docker configuration
-└── package-lock.json       # Root dependencies
+├── client/                          # ⚛️  React Frontend (Vite)
+│   ├── src/
+│   │   ├── components/layout/       # MainLayout with sidebar & AppBar
+│   │   ├── hooks/                   # usePermissions (RBAC hook)
+│   │   ├── pages/                   # 10 lazy-loaded page components
+│   │   │   ├── Dashboard.tsx        #   ├─ Analytics & overview
+│   │   │   ├── Projects.tsx         #   ├─ Project CRUD & tracking
+│   │   │   ├── Tasks.tsx            #   ├─ Task management & filtering
+│   │   │   ├── Bugs.tsx             #   ├─ Bug tracking & resolution
+│   │   │   ├── Team.tsx             #   ├─ Team assignment & roles
+│   │   │   ├── UserManagement.tsx   #   ├─ Admin user management
+│   │   │   ├── Profile.tsx          #   ├─ User profile settings
+│   │   │   ├── Onboarding.tsx       #   ├─ New user onboarding
+│   │   │   ├── Login.tsx            #   └─ Authentication
+│   │   │   └── Register.tsx         #      Registration
+│   │   ├── services/api.ts          # Axios instance with JWT interceptors
+│   │   ├── store/                   # Redux Toolkit (store + authSlice)
+│   │   └── theme/                   # MUI theme (midnight blue palette)
+│   ├── vercel.json                  # Vercel deployment config
+│   └── vite.config.ts               # Vite build configuration
+│
+├── server/                          # 🟢 Node.js Backend (Express 5)
+│   ├── prisma/
+│   │   └── schema.prisma           # 12 models, 11 enums
+│   └── src/
+│       ├── config/                  # Database & environment config
+│       ├── controllers/             # 8 controller modules
+│       │   ├── authController.ts    #   ├─ JWT login/register
+│       │   ├── googleAuthController.ts # ├─ Google OAuth handler
+│       │   ├── projectController.ts #   ├─ Project CRUD
+│       │   ├── taskController.ts    #   ├─ Task CRUD
+│       │   ├── bugController.ts     #   ├─ Bug CRUD
+│       │   ├── userController.ts    #   ├─ User & member management
+│       │   ├── commentController.ts #   ├─ Comments system
+│       │   └── dashboardController.ts # └─ Stats aggregation
+│       ├── middleware/              # Auth (JWT) & RBAC middleware
+│       ├── routes/                  # 7 API route modules
+│       ├── websocket/socket.ts      # Socket.IO initialization
+│       └── server.ts               # Express app entry point
+│
+└── README.md
 ```
 
 ---
 
-## 🖥️ Frontend (`/client`)
+## 🛠️ Tech Stack
 
-### Source Files (`/client/src`)
+### Frontend
 
-| File/Folder | Description |
-|-------------|-------------|
-| `main.tsx` | Application entry point, renders the React app |
-| `App.tsx` | Main app component with React Router setup |
-| `App.css` | Global application styles |
-| `index.css` | Base CSS styles and resets |
+| Technology | Version | Purpose |
+|-----------|---------|---------|
+| React | 19.2 | UI library with Suspense & lazy loading |
+| TypeScript | 5.9 | Type safety |
+| Material-UI (MUI) | 7.3 | Component library & theming |
+| Redux Toolkit | 2.11 | Global state management |
+| React Router | 7.13 | Client-side routing & protected routes |
+| Recharts | 3.7 | Data visualization & charts |
+| Axios | 1.13 | HTTP client with JWT interceptors |
+| React Hook Form | 7.71 | Form handling & validation |
+| Yup | 1.7 | Schema validation |
+| Socket.IO Client | 4.8 | Real-time WebSocket communication |
+| date-fns | 4.1 | Date formatting & manipulation |
+| Vite | 7.2 | Build tool & dev server |
 
-### Pages (`/client/src/pages`)
+### Backend
 
-| File | Description |
-|------|-------------|
-| `Dashboard.tsx` | Main dashboard with project stats, charts, and overview cards |
-| `Projects.tsx` | Project listing with CRUD operations, status management |
-| `Tasks.tsx` | Task management with filtering, assignment, and status updates |
-| `Bugs.tsx` | Bug tracking with severity, priority, and status management |
-| `Team.tsx` | Team member management, project assignments |
-| `Login.tsx` | User login form with JWT authentication |
-| `Register.tsx` | New user registration form |
+| Technology | Version | Purpose |
+|-----------|---------|---------|
+| Node.js + Express | 5.2 | REST API server |
+| TypeScript | 5.9 | Type safety |
+| Prisma ORM | 6.19 | Database ORM & migrations |
+| PostgreSQL | — | Relational database |
+| JSON Web Tokens | 9.0 | Authentication & session management |
+| Google Auth Library | 10.5 | Google OAuth 2.0 integration |
+| Socket.IO | 4.8 | Real-time WebSocket server |
+| Helmet | 8.1 | HTTP security headers |
+| Morgan | 1.10 | HTTP request logging |
+| Multer | 2.0 | File upload handling |
+| Express Validator | 7.3 | Request validation |
 
-### Components (`/client/src/components`)
+### DevOps & Tooling
 
-| Folder | Description |
-|--------|-------------|
-| `layout/` | Main layout component with sidebar navigation, AppBar |
-
-### Store (`/client/src/store`)
-
-| File | Description |
-|------|-------------|
-| `store.ts` | Redux store configuration |
-| `slices/authSlice.ts` | Authentication state management (login, logout, user info) |
-
-### Theme (`/client/src/theme`)
-
-| File | Description |
-|------|-------------|
-| `theme.ts` | Material-UI theme with midnight blue color palette |
-| `ThemeProvider.tsx` | Theme context provider with dark/light mode toggle |
-
-### Hooks (`/client/src/hooks`)
-
-| File | Description |
-|------|-------------|
-| `usePermissions.ts` | Custom hook for role-based permission checking |
-
-### Services (`/client/src/services`)
-
-| File | Description |
-|------|-------------|
-| `api.ts` | Axios instance with base URL and JWT interceptors |
-
----
-
-## ⚙️ Backend (`/server`)
-
-### Source Files (`/server/src`)
-
-| File | Description |
-|------|-------------|
-| `server.ts` | Express server setup, middleware, route registration |
-
-### Controllers (`/server/src/controllers`)
-
-| File | Description |
-|------|-------------|
-| `authController.ts` | Login and registration logic, JWT token generation |
-| `projectController.ts` | Project CRUD operations |
-| `taskController.ts` | Task CRUD operations with project association |
-| `bugController.ts` | Bug CRUD operations with severity tracking |
-| `userController.ts` | User management, role updates, project member management |
-| `dashboardController.ts` | Dashboard statistics aggregation |
-| `commentController.ts` | Comments on tasks and bugs |
-
-### Routes (`/server/src/routes`)
-
-| File | Description |
-|------|-------------|
-| `auth.ts` | `/api/auth` - Login, register endpoints |
-| `projects.ts` | `/api/projects` - Project CRUD endpoints |
-| `tasks.ts` | `/api/tasks` - Task CRUD endpoints |
-| `bugs.ts` | `/api/bugs` - Bug CRUD endpoints |
-| `users.ts` | `/api/users` - User management endpoints (admin only) |
-| `dashboard.ts` | `/api/dashboard` - Dashboard data endpoints |
-| `comments.ts` | `/api/comments` - Comment endpoints |
-
-### Middleware (`/server/src/middleware`)
-
-| File | Description |
-|------|-------------|
-| `auth.ts` | JWT authentication middleware, protects routes |
-| `rbac.ts` | Role-based access control middleware (authorize, adminOnly, minRole) |
-
-### Config (`/server/src/config`)
-
-| File | Description |
-|------|-------------|
-| `database.ts` | Prisma client initialization |
-| `environment.ts` | Environment variables configuration |
-
-### Database (`/server/prisma`)
-
-| File | Description |
-|------|-------------|
-| `schema.prisma` | Database schema definition (User, Project, Task, Bug, etc.) |
-
----
-
-## 🗄️ Database Schema
-
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│    User     │────<│   Project   │────<│    Task     │
-└─────────────┘     └─────────────┘     └─────────────┘
-       │                   │                    │
-       │                   │                    │
-       v                   v                    v
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│ProjectMember│     │     Bug     │     │   Comment   │
-└─────────────┘     └─────────────┘     └─────────────┘
-```
-
-### Main Entities:
-- **User** - Users with roles (ADMIN, PROJECT_MANAGER, DEVELOPER, DESIGNER, CLIENT)
-- **Project** - Projects with status, progress, and team members
-- **Task** - Tasks assigned to users, linked to projects
-- **Bug** - Bugs with severity and priority levels
-- **ProjectMember** - Many-to-many relationship between users and projects
-- **Comment** - Comments on tasks and bugs
+| Tool | Purpose |
+|------|---------|
+| Vercel | Frontend hosting & deployment |
+| Render | Backend hosting & deployment |
+| Nodemon | Development hot-reload |
+| ESLint | Code linting & quality |
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 18+
-- PostgreSQL (or Docker)
-- npm or yarn
 
-### Installation
+- **Node.js** 18+ ([download](https://nodejs.org/))
+- **PostgreSQL** 14+ ([download](https://www.postgresql.org/download/))
+- **npm** (comes with Node.js)
+- **Google OAuth Client ID** (optional, for Google sign-in)
 
-1. **Clone the repository**
+### 1. Clone the Repository
+
 ```bash
 git clone https://github.com/Sinanrzk/SDLM.git
 cd SDLM
 ```
 
-2. **Setup the database** (using Docker)
-```bash
-docker-compose up -d
-```
+### 2. Backend Setup
 
-3. **Install server dependencies**
 ```bash
+# Navigate to server directory
 cd server
+
+# Install dependencies
 npm install
+
+# Create environment file
+cp .env.example .env
 ```
 
-4. **Configure environment**
-Create `.env` file in `/server`:
+Edit `server/.env` with your configuration:
+
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/sdlm"
-JWT_SECRET="your-secret-key"
-PORT=3000
+DATABASE_URL=postgresql://postgres:password@localhost:5432/logistics_db
+JWT_SECRET=your_jwt_secret
+JWT_REFRESH_SECRET=your_refresh_secret
+PORT=5000
+NODE_ENV=development
+FRONTEND_URL=http://localhost:5173
+GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID_HERE
 ```
 
-5. **Run database migrations**
 ```bash
+# Push database schema
 npm run db:push
-```
 
-6. **Start the server**
-```bash
+# Start the development server
 npm run dev
 ```
 
-7. **Install client dependencies**
+> 💡 **Tip:** Run `npm run db:studio` to open Prisma Studio — a visual database browser at `http://localhost:5555`
+
+### 3. Frontend Setup
+
 ```bash
-cd ../client
+# Navigate to client directory (from root)
+cd client
+
+# Install dependencies
 npm install
+
+# Create environment file
+cp .env.example .env
 ```
 
-8. **Start the client**
+Edit `client/.env`:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID_HERE
+```
+
 ```bash
+# Start the development server
 npm run dev
 ```
 
-9. **Access the application**
-- Frontend: http://localhost:5173
-- Backend: http://localhost:3000
-- Database Studio: Run `npm run db:studio` in server folder
+### 4. Access the Application
+
+| Service | URL |
+|---------|-----|
+| 🌐 Frontend | [http://localhost:5173](http://localhost:5173) |
+| ⚙️ Backend API | [http://localhost:5000](http://localhost:5000) |
+| 🗄️ Prisma Studio | [http://localhost:5555](http://localhost:5555) |
 
 ---
 
-## 🎨 Theme
+## 📡 API Reference
 
-The application uses a **Midnight Blue** theme designed for:
-- Reduced eye strain in low-light environments
-- High contrast for readability
-- Modern, sophisticated appearance
+All endpoints are prefixed with `/api`. Protected routes require a Bearer token in the `Authorization` header.
 
-**Color Palette:**
-- Deep Midnight: `#0a1628`, `#0f2137`, `#152a46`
-- Electric Blue: `#2563eb`, `#3b82f6`, `#60a5fa`
-- Cool Slate: `#1e293b`, `#334155`, `#475569`
+### Authentication (`/api/auth`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `POST` | `/register` | ❌ | Register a new user account |
+| `POST` | `/login` | ❌ | Login and receive JWT token |
+| `POST` | `/google` | ❌ | Authenticate via Google OAuth |
+
+### Projects (`/api/projects`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/` | ✅ | Get all projects |
+| `GET` | `/:id` | ✅ | Get project by ID with members |
+| `POST` | `/` | ✅ PM+ | Create a new project |
+| `PUT` | `/:id` | ✅ PM+ | Update project details |
+| `DELETE` | `/:id` | ✅ PM+ | Delete a project |
+| `POST` | `/:id/members` | ✅ PM+ | Add member to project |
+
+### Tasks (`/api/tasks`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/` | ✅ | Get all tasks (with filters) |
+| `GET` | `/:id` | ✅ | Get task details |
+| `POST` | `/` | ✅ | Create a new task |
+| `PUT` | `/:id` | ✅ | Update task |
+| `DELETE` | `/:id` | ✅ | Delete a task |
+
+### Bugs (`/api/bugs`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/` | ✅ | Get all bugs |
+| `GET` | `/:id` | ✅ | Get bug details |
+| `POST` | `/` | ✅ | Report a new bug |
+| `PUT` | `/:id` | ✅ | Update bug |
+| `DELETE` | `/:id` | ✅ | Delete a bug |
+
+### Users (`/api/users`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/` | ✅ | Get all users |
+| `GET` | `/profile` | ✅ | Get current user profile |
+| `PUT` | `/profile` | ✅ | Update current user profile |
+| `PUT` | `/:id/role` | ✅ Admin | Update user role |
+| `DELETE` | `/profile` | ✅ | Delete own account |
+
+### Comments (`/api/comments`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/task/:taskId` | ✅ | Get comments for a task |
+| `GET` | `/bug/:bugId` | ✅ | Get comments for a bug |
+| `POST` | `/` | ✅ | Add a new comment |
+| `DELETE` | `/:id` | ✅ | Delete a comment |
+
+### Dashboard (`/api/dashboard`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/stats` | ✅ | Get aggregated dashboard statistics |
+
+> **Auth Legend:** ❌ = Public, ✅ = Authenticated, PM+ = Project Manager or Admin, Admin = Admin only
 
 ---
 
-## 📝 API Endpoints
+## 🗄️ Database Schema
 
-### Authentication
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login and get JWT |
+The application uses **12 Prisma models** with PostgreSQL:
 
-### Projects
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/projects` | Get all projects |
-| POST | `/api/projects` | Create project |
-| PUT | `/api/projects/:id` | Update project |
-| DELETE | `/api/projects/:id` | Delete project |
+```
+┌──────────────┐      ┌──────────────┐      ┌──────────────┐
+│     User     │──┬──▷│   Project    │──┬──▷│     Task     │
+│              │  │   │              │  │   │              │
+│ • email      │  │   │ • name       │  │   │ • title      │
+│ • globalRole │  │   │ • status     │  │   │ • status     │
+│ • googleId   │  │   │ • priority   │  │   │ • priority   │
+│ • department │  │   │ • budget     │  │   │ • storyPoints│
+└──────┬───────┘  │   │ • progress % │  │   │ • subtasks   │
+       │          │   └──────┬───────┘  │   └──────┬───────┘
+       │          │          │          │          │
+       ▼          │          ▼          │          ▼
+┌──────────────┐  │   ┌──────────────┐  │   ┌──────────────┐
+│ProjectMember │  │   │     Bug      │  │   │   Comment    │
+│              │  │   │              │  │   │              │
+│ • role       │  │   │ • severity   │  │   │ • content    │
+│ • hourlyRate │  │   │ • status     │  │   │ • mentions   │
+│ • isActive   │  │   │ • attachments│  │   └──────────────┘
+└──────────────┘  │   └──────────────┘  │
+                  │                     │
+                  ▼                     ▼
+           ┌──────────────┐      ┌──────────────┐
+           │   TimeLog    │      │  Milestone   │
+           │              │      │              │
+           │ • hours      │      │ • dueDate    │
+           │ • billable   │      │ • status     │
+           └──────────────┘      └──────────────┘
 
-### Tasks
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/tasks` | Get all tasks |
-| POST | `/api/tasks` | Create task |
-| PUT | `/api/tasks/:id` | Update task |
-| DELETE | `/api/tasks/:id` | Delete task |
+           ┌──────────────┐      ┌──────────────┐
+           │ Notification │      │ ActivityLog  │
+           │              │      │              │
+           │ • type       │      │ • action     │
+           │ • isRead     │      │ • entityType │
+           └──────────────┘      └──────────────┘
 
-### Bugs
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/bugs` | Get all bugs |
-| POST | `/api/bugs` | Create bug |
-| PUT | `/api/bugs/:id` | Update bug |
-| DELETE | `/api/bugs/:id` | Delete bug |
+           ┌──────────────┐
+           │BugAttachment │
+           │              │
+           │ • fileName   │
+           │ • fileUrl    │
+           └──────────────┘
+```
+
+### Key Enums
+
+| Enum | Values |
+|------|--------|
+| **Role** | `ADMIN`, `PROJECT_MANAGER`, `DEVELOPER`, `DESIGNER`, `USER` |
+| **ProjectStatus** | `PLANNING`, `ACTIVE`, `ON_HOLD`, `COMPLETED`, `CANCELLED` |
+| **TaskStatus** | `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `COMPLETED`, `BLOCKED` |
+| **TaskType** | `DEVELOPMENT`, `DESIGN`, `TESTING`, `DOCUMENTATION`, `REVIEW` |
+| **BugSeverity** | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
+| **BugStatus** | `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`, `WONT_FIX` |
+| **Priority** | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
 
 ---
 
-## 🔐 User Roles
+## 🔐 Role-Based Access Control (RBAC)
 
-| Role | Permissions |
-|------|-------------|
-| **ADMIN** | Full access to all features |
-| **PROJECT_MANAGER** | Manage projects, assign tasks and team members |
-| **DEVELOPER** | View/update assigned tasks, report bugs |
-| **DESIGNER** | View/update assigned tasks |
-| **CLIENT** | View project progress (read-only) |
+SDLM uses a **hierarchical role system** with middleware-enforced permissions:
+
+```
+ADMIN (100)
+  └─▷ PROJECT_MANAGER (50)
+        └─▷ DEVELOPER (25)
+              └─▷ DESIGNER (25)
+                    └─▷ USER (10)
+```
+
+| Role | Level | Permissions |
+|------|-------|-------------|
+| **Admin** | 100 | Full platform access. Manage users, roles, and all resources |
+| **Project Manager** | 50 | Create/manage projects, assign tasks, manage team members |
+| **Developer** | 25 | View projects, manage assigned tasks, report and resolve bugs |
+| **Designer** | 25 | View projects, manage assigned design tasks |
+| **User** | 10 | Basic access, view-only on most resources |
 
 ---
 
-## 🛠️ Technologies Used
+## 🎨 Theme & Design
 
-### Frontend
-- React 18 with TypeScript
-- Material-UI (MUI) for components
-- Redux Toolkit for state management
-- React Router for navigation
-- Recharts for data visualization
-- Axios for API calls
+The application features a custom **Midnight Blue** dark theme optimized for developer productivity:
 
-### Backend
-- Node.js with Express
-- TypeScript
-- Prisma ORM
-- PostgreSQL database
-- JWT for authentication
-- bcrypt for password hashing
+| Token | Color | Usage |
+|-------|-------|-------|
+| Deep Midnight | `#0a1628` `#0f2137` `#152a46` | Backgrounds & surfaces |
+| Electric Blue | `#2563eb` `#3b82f6` `#60a5fa` | Primary actions & accents |
+| Cool Slate | `#1e293b` `#334155` `#475569` | Cards, borders & secondary surfaces |
 
-### DevOps
-- Docker & Docker Compose
-- Nodemon for development
+**Design principles:**
+- 🌙 Dark-first design for reduced eye strain
+- 📐 Consistent spacing and typography via MUI's design system
+- ✨ Smooth transitions and loading states (Suspense + skeleton loaders)
+
+---
+
+## 🌐 Deployment
+
+### Frontend → Vercel
+
+The frontend is configured for **Vercel** deployment:
+
+```bash
+# From the client directory
+npm run build    # Builds to dist/
+```
+
+Set these environment variables on Vercel:
+
+| Variable | Value |
+|----------|-------|
+| `VITE_API_URL` | `https://your-backend.onrender.com/api` |
+| `VITE_GOOGLE_CLIENT_ID` | Your Google OAuth Client ID |
+
+### Backend → Render
+
+The backend is configured for **Render** deployment:
+
+| Setting | Value |
+|---------|-------|
+| **Build Command** | `npm install && npm run build` |
+| **Start Command** | `npm start` |
+| **Environment** | Node |
+
+Required environment variables on Render:
+
+| Variable | Value |
+|----------|-------|
+| `DATABASE_URL` | Your PostgreSQL connection string |
+| `JWT_SECRET` | Secure random string |
+| `JWT_REFRESH_SECRET` | Secure random string |
+| `FRONTEND_URL` | `https://your-app.vercel.app` |
+| `GOOGLE_CLIENT_ID` | Your Google OAuth Client ID |
+| `NODE_ENV` | `production` |
+| `PORT` | `5000` |
+
+---
+
+## 📜 Available Scripts
+
+### Client
+
+| Script | Command | Description |
+|--------|---------|-------------|
+| Dev | `npm run dev` | Start Vite dev server on port 5173 |
+| Build | `npm run build` | TypeScript compile + Vite production build |
+| Preview | `npm run preview` | Preview production build locally |
+| Lint | `npm run lint` | Run ESLint on source files |
+
+### Server
+
+| Script | Command | Description |
+|--------|---------|-------------|
+| Dev | `npm run dev` | Start with Nodemon (hot-reload) |
+| Build | `npm run build` | Compile TypeScript + generate Prisma client |
+| Start | `npm start` | Push DB schema + start production server |
+| DB Push | `npm run db:push` | Sync Prisma schema with database |
+| DB Studio | `npm run db:studio` | Open Prisma Studio GUI |
+
+---
+
+## 🤝 Contributing
+
+1. **Fork** the repository
+2. **Create** a feature branch: `git checkout -b feature/amazing-feature`
+3. **Commit** your changes: `git commit -m 'Add amazing feature'`
+4. **Push** to the branch: `git push origin feature/amazing-feature`
+5. **Open** a Pull Request
 
 ---
 
@@ -322,4 +493,10 @@ This project is for educational purposes.
 
 ## 👤 Author
 
-**Sinan** - [GitHub](https://github.com/Sinanrzk)
+**Sinan** — [GitHub](https://github.com/Sinanrzk)
+
+---
+
+<p align="center">
+  Built with ❤️ using React, Node.js, and PostgreSQL
+</p>
