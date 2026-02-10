@@ -227,7 +227,7 @@ const MainLayout: React.FC = () => {
                         noWrap
                         sx={{ flexGrow: 1, fontWeight: 700 }}
                     >
-                        Logistics Management
+                        SDLM
                     </Typography>
                     <Typography variant="body1" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
                         {user?.firstName} {user?.lastName} ({user?.globalRole})
