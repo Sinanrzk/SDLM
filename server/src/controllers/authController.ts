@@ -6,7 +6,7 @@ export const generateTokens = (user: any) => {
     const accessToken = jwt.sign(
         { id: user.id, email: user.email, role: user.globalRole },
         config.jwtSecret,
-        { expiresIn: '15m' }
+        { expiresIn: '7d' }
     );
 
     const refreshToken = jwt.sign(

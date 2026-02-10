@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, alpha } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
@@ -41,6 +40,22 @@ const STATUS_LABELS: Record<string, string> = {
     ON_HOLD: 'On Hold',
     COMPLETED: 'Completed',
     CANCELLED: 'Cancelled',
+};
+
+const TASK_STATUS_COLORS: Record<string, string> = {
+    TODO: '#cbd5e1',
+    IN_PROGRESS: '#3b82f6',
+    IN_REVIEW: '#8b5cf6',
+    COMPLETED: '#10b981',
+    BLOCKED: '#ef4444',
+};
+
+const TASK_STATUS_LABELS: Record<string, string> = {
+    TODO: 'To Do',
+    IN_PROGRESS: 'In Progress',
+    IN_REVIEW: 'In Review',
+    COMPLETED: 'Completed',
+    BLOCKED: 'Blocked',
 };
 
 interface StatCardProps {
@@ -252,15 +267,41 @@ const Dashboard: React.FC = () => {
                     <Typography variant="h6" fontWeight="600" gutterBottom>
                         Tasks by Status
                     </Typography>
-                    <ResponsiveContainer width="100%" height={200}>
-                        <BarChart data={stats.tasksByStatus}>
-                            <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="status" />
-                            <YAxis />
-                            <Tooltip />
-                            <Bar dataKey="count" fill="#667eea" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
+                    <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                        {(stats.tasksByStatus || []).map((item) => {
+                            const percent = stats.totalTasks > 0
+                                ? Math.round((item.count / stats.totalTasks) * 100)
+                                : 0;
+                            const color = TASK_STATUS_COLORS[item.status] || '#cbd5e1';
+                            const label = TASK_STATUS_LABELS[item.status] || item.status;
+
+                            return (
+                                <Box key={item.status}>
+                                    <Box display="flex" justifyContent="space-between" mb={1}>
+                                        <Typography variant="body2" fontWeight="600" color="text.secondary">
+                                            {label}
+                                        </Typography>
+                                        <Typography variant="body2" fontWeight="bold">
+                                            {item.count} <Typography component="span" variant="caption" color="text.secondary">({percent}%)</Typography>
+                                        </Typography>
+                                    </Box>
+                                    <LinearProgress
+                                        variant="determinate"
+                                        value={percent}
+                                        sx={{
+                                            height: 10,
+                                            borderRadius: 5,
+                                            bgcolor: alpha(color, 0.15),
+                                            '& .MuiLinearProgress-bar': {
+                                                bgcolor: color,
+                                                borderRadius: 5,
+                                            }
+                                        }}
+                                    />
+                                </Box>
+                            );
+                        })}
+                    </Box>
                 </Paper>
             )}
         </Box>

@@ -3,7 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from './components/layout/MainLayout';
 import { useSelector } from 'react-redux';
 import type { RootState } from './store/store';
-import { CircularProgress, Box } from '@mui/material';
+import { CircularProgress, Box, Typography } from '@mui/material';
 
 // Lazy Load Pages
 const Login = lazy(() => import('./pages/Login'));
@@ -19,8 +19,19 @@ const Profile = lazy(() => import('./pages/Profile'));
 
 // Loading Spinner
 const LoadingFallback = () => (
-  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-    <CircularProgress />
+  <Box sx={{
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: '100vh',
+    background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+    color: 'white'
+  }}>
+    <CircularProgress size={60} thickness={4} sx={{ mb: 4, color: '#3b82f6' }} />
+    <Typography variant="h6" sx={{ opacity: 0.8, letterSpacing: 2, fontWeight: 300 }}>
+      LOADING SYSTEM
+    </Typography>
   </Box>
 );
 

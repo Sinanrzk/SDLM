@@ -8,7 +8,9 @@ import {
     getProjectMembers,
     addProjectMember,
     updateProjectMemberRole,
-    removeProjectMember
+    removeProjectMember,
+    completeOnboarding,
+    deleteMyAccount
 } from '../controllers/userController';
 import { authenticate } from '../middleware/auth';
 import { adminOnly } from '../middleware/rbac';
@@ -19,6 +21,8 @@ router.use(authenticate);
 
 // Current user profile
 router.get('/profile', getProfile);
+router.put('/profile/role', completeOnboarding);
+router.delete('/profile', deleteMyAccount);
 
 // All users (for team member selection)
 router.get('/', getAllUsers);

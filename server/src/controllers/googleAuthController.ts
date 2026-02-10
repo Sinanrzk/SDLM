@@ -33,6 +33,8 @@ export const googleLogin = async (req: Request, res: Response) => {
             where: { email },
         });
 
+        let isNewUser = false;
+
         if (user) {
             // Update googleId if not present
             if (!user.googleId) {
@@ -54,6 +56,7 @@ export const googleLogin = async (req: Request, res: Response) => {
                     // globalRole will default to USER
                 },
             });
+            isNewUser = true;
         }
 
         // Generate tokens
@@ -68,8 +71,7 @@ export const googleLogin = async (req: Request, res: Response) => {
         res.json({
             user,
             ...tokens,
-            isNewUser: user.createdAt.getTime() === user.updatedAt.getTime() // Simple heuristic or track explicitly if needed. 
-            // Better approach: track 'isNewUser' variable from the creation block above.
+            isNewUser
         });
 
     } catch (error) {

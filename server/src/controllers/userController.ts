@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
+import { generateTokens } from './authController';
 
 // Get all users (Admin only)
 export const getAllUsers = async (req: AuthRequest, res: Response) => {
@@ -424,7 +425,10 @@ export const completeOnboarding = async (req: AuthRequest, res: Response) => {
             data: { globalRole: role },
         });
 
-        res.json(user);
+        // Generate new tokens with updated role
+        const tokens = generateTokens(user);
+
+        res.json({ user, ...tokens });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });

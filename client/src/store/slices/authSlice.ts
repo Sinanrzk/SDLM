@@ -61,10 +61,13 @@ const authSlice = createSlice({
             state.user = action.payload;
             localStorage.setItem('user', JSON.stringify(action.payload));
         },
-        completeOnboardingSuccess: (state, action: PayloadAction<User>) => {
-            state.user = action.payload;
+        completeOnboardingSuccess: (state, action: PayloadAction<{ user: User; accessToken: string }>) => {
+            state.user = action.payload.user;
             state.isNewUser = false;
-            localStorage.setItem('user', JSON.stringify(action.payload));
+            state.token = action.payload.accessToken;
+            state.isAuthenticated = true;
+            localStorage.setItem('token', action.payload.accessToken);
+            localStorage.setItem('user', JSON.stringify(action.payload.user));
         }
     },
 });
