@@ -24,6 +24,7 @@ interface DashboardStats {
     openBugs: number;
     projects?: Project[];
     tasksByStatus?: Array<{ status: string; count: number }>;
+    recentTasks?: { id: string; title: string; status: string; priority: string; taskType: string }[];
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -56,6 +57,13 @@ const TASK_STATUS_LABELS: Record<string, string> = {
     IN_REVIEW: 'In Review',
     COMPLETED: 'Completed',
     BLOCKED: 'Blocked',
+};
+
+const PRIORITY_COLORS: Record<string, string> = {
+    LOW: '#10b981',
+    MEDIUM: '#3b82f6',
+    HIGH: '#f59e0b',
+    CRITICAL: '#ef4444',
 };
 
 interface StatCardProps {
@@ -261,49 +269,65 @@ const Dashboard: React.FC = () => {
                 )}
             </Paper>
 
-            {/* Tasks by Status */}
-            {stats.tasksByStatus && stats.tasksByStatus.length > 0 && (
-                <Paper sx={{ p: 3 }}>
-                    <Typography variant="h6" fontWeight="600" gutterBottom>
-                        Tasks by Status
-                    </Typography>
-                    <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                        {(stats.tasksByStatus || []).map((item) => {
-                            const percent = stats.totalTasks > 0
-                                ? Math.round((item.count / stats.totalTasks) * 100)
-                                : 0;
-                            const color = TASK_STATUS_COLORS[item.status] || '#cbd5e1';
-                            const label = TASK_STATUS_LABELS[item.status] || item.status;
-
-                            return (
-                                <Box key={item.status}>
-                                    <Box display="flex" justifyContent="space-between" mb={1}>
-                                        <Typography variant="body2" fontWeight="600" color="text.secondary">
-                                            {label}
-                                        </Typography>
-                                        <Typography variant="body2" fontWeight="bold">
-                                            {item.count} <Typography component="span" variant="caption" color="text.secondary">({percent}%)</Typography>
-                                        </Typography>
-                                    </Box>
-                                    <LinearProgress
-                                        variant="determinate"
-                                        value={percent}
-                                        sx={{
-                                            height: 10,
-                                            borderRadius: 5,
-                                            bgcolor: alpha(color, 0.15),
-                                            '& .MuiLinearProgress-bar': {
-                                                bgcolor: color,
-                                                borderRadius: 5,
-                                            }
-                                        }}
-                                    />
-                                </Box>
-                            );
-                        })}
-                    </Box>
-                </Paper>
-            )}
+            {/* Recent Tasks List */}
+            <Paper sx={{ p: 3, borderRadius: 2 }}>
+                <Typography variant="h6" fontWeight="bold" gutterBottom>
+                    Recent Tasks
+                </Typography>
+                {stats.recentTasks && stats.recentTasks.length > 0 ? (
+                    <TableContainer>
+                        <Table size="small">
+                            <TableHead>
+                                <TableRow>
+                                    <TableCell>Task Name</TableCell>
+                                    <TableCell>Status</TableCell>
+                                    <TableCell>Type</TableCell>
+                                    <TableCell>Priority</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {stats.recentTasks.map((task) => (
+                                    <TableRow key={task.id} hover>
+                                        <TableCell>
+                                            <Typography variant="body2" fontWeight="500">
+                                                {task.title}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip
+                                                label={TASK_STATUS_LABELS[task.status] || task.status}
+                                                size="small"
+                                                sx={{
+                                                    bgcolor: alpha(TASK_STATUS_COLORS[task.status] || '#ccc', 0.1),
+                                                    color: TASK_STATUS_COLORS[task.status] || '#ccc',
+                                                    fontWeight: 600
+                                                }}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip label={task.taskType} size="small" variant="outlined" />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip
+                                                label={task.priority}
+                                                size="small"
+                                                sx={{
+                                                    bgcolor: PRIORITY_COLORS[task.priority] || '#ccc',
+                                                    color: 'white',
+                                                    fontWeight: 600,
+                                                    fontSize: '0.75rem'
+                                                }}
+                                            />
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                ) : (
+                    <Typography color="text.secondary" align="center" py={3}>No recent tasks found.</Typography>
+                )}
+            </Paper>
         </Box>
     );
 };

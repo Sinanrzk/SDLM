@@ -6,6 +6,12 @@ export const createProject = async (req: AuthRequest, res: Response) => {
     try {
         const { name, description, projectCode, status, priority, startDate, endDate, budget, progressPercent } = req.body;
         const userId = req.user.id;
+        const userRole = req.user.role;
+
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can create projects' });
+            return;
+        }
 
         const existingProject = await prisma.project.findUnique({ where: { projectCode } });
         if (existingProject) {
@@ -98,6 +104,13 @@ export const getProjectById = async (req: AuthRequest, res: Response) => {
 export const updateProject = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
+        const userRole = req.user.role;
+
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can update projects' });
+            return;
+        }
+
         const body = req.body;
 
         // Whitelist of allowed update fields

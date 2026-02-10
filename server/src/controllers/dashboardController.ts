@@ -63,6 +63,20 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
             count: t._count.id,
         }));
 
+        // Get recent tasks
+        const recentTasks = await prisma.task.findMany({
+            where: taskWhere,
+            orderBy: { updatedAt: 'desc' },
+            take: 10,
+            select: {
+                id: true,
+                title: true,
+                status: true,
+                priority: true,
+                taskType: true,
+            },
+        });
+
         res.json({
             totalProjects,
             activeProjects,
@@ -72,6 +86,7 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
             openBugs,
             projects,
             tasksByStatus,
+            recentTasks,
         });
     } catch (error) {
         console.error(error);

@@ -11,6 +11,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import api from '../services/api';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 
 interface Project {
     id: string;
@@ -60,6 +62,8 @@ const Projects: React.FC = () => {
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const { user } = useSelector((state: RootState) => state.auth);
+    const canEdit = user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER';
 
     useEffect(() => {
         fetchProjects();
@@ -203,13 +207,15 @@ const Projects: React.FC = () => {
                             ),
                         }}
                     />
-                    <Button
-                        variant="contained"
-                        startIcon={<AddIcon />}
-                        onClick={() => handleOpenDialog()}
-                    >
-                        New Project
-                    </Button>
+                    {canEdit && (
+                        <Button
+                            variant="contained"
+                            startIcon={<AddIcon />}
+                            onClick={() => handleOpenDialog()}
+                        >
+                            New Project
+                        </Button>
+                    )}
                 </Box>
             </Box>
 
@@ -283,6 +289,7 @@ const Projects: React.FC = () => {
                                                 setProjects(updated);
                                             }}
                                             onChangeCommitted={(_, value) => handleQuickProgressUpdate(project, value as number)}
+                                            disabled={!canEdit}
                                             sx={{
                                                 p: 0,
                                                 height: 6,
@@ -291,14 +298,16 @@ const Projects: React.FC = () => {
                                         />
                                     </Box>
                                 </CardContent>
-                                <CardActions sx={{ justifyContent: 'flex-end', px: 2, pb: 2 }}>
-                                    <IconButton size="small" onClick={() => handleOpenDialog(project)} color="primary">
-                                        <EditIcon fontSize="small" />
-                                    </IconButton>
-                                    <IconButton size="small" onClick={() => handleDelete(project.id)} color="error">
-                                        <DeleteIcon fontSize="small" />
-                                    </IconButton>
-                                </CardActions>
+                                {canEdit && (
+                                    <CardActions sx={{ justifyContent: 'flex-end', px: 2, pb: 2 }}>
+                                        <IconButton size="small" onClick={() => handleOpenDialog(project)} color="primary">
+                                            <EditIcon fontSize="small" />
+                                        </IconButton>
+                                        <IconButton size="small" onClick={() => handleDelete(project.id)} color="error">
+                                            <DeleteIcon fontSize="small" />
+                                        </IconButton>
+                                    </CardActions>
+                                )}
                             </Card>
                         </Fade>
                     </Box>
