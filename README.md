@@ -497,6 +497,3 @@ This project is for educational purposes.
 
 ---
 
-<p align="center">
-  Built with ❤️ using React, Node.js, and PostgreSQL
-</p>
