@@ -1,11 +1,12 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from './auth';
 
-// Role hierarchy: ADMIN > PROJECT_MANAGER > DEVELOPER > USER
+// Role hierarchy: ADMIN > PROJECT_MANAGER > DEVELOPER/TESTER > USER
 const roleHierarchy: Record<string, number> = {
     'ADMIN': 100,
     'PROJECT_MANAGER': 50,
     'DEVELOPER': 25,
+    'TESTER': 25,
     'USER': 10,
 };
 

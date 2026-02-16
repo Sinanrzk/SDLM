@@ -1,15 +1,20 @@
 import { Router } from 'express';
-import { createBug, getBugs, updateBug, deleteBug } from '../controllers/bugController';
 import { authenticate } from '../middleware/auth';
+import { authorize } from '../middleware/rbac';
+import { createBug, getBugs, updateBug, deleteBug } from '../controllers/bugController';
 
 const router = Router();
 
-router.use(authenticate);
+// Only Tester/PM/Admin can report bugs
+router.post('/', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER', 'TESTER']), createBug);
 
-// All authenticated users can report and manage bugs
-router.post('/', createBug);
-router.get('/', getBugs);
-router.put('/:id', updateBug);
-router.delete('/:id', deleteBug);
+// All authenticated users can view bugs (filtered by role in controller)
+router.get('/', authenticate, getBugs);
+
+// All authenticated users can update bugs (role-based field restrictions in controller)
+router.put('/:id', authenticate, updateBug);
+
+// Only PM/Admin can delete bugs
+router.delete('/:id', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER']), deleteBug);
 
 export default router;

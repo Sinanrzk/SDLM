@@ -34,6 +34,7 @@ model User {
   comments          Comment[]
   timeLogs          TimeLog[]
   notifications     Notification[]
+  activityLogs      ActivityLog[]
 
   @@map("users")
 }
@@ -42,7 +43,7 @@ enum Role {
   ADMIN
   PROJECT_MANAGER
   DEVELOPER
-  DESIGNER
+  TESTER
   USER
 }
 
@@ -107,7 +108,7 @@ model ProjectMember {
 enum ProjectRole {
   PROJECT_MANAGER
   DEVELOPER
-  DESIGNER
+  TESTER
   CLIENT
 }
 
@@ -234,12 +235,6 @@ model Comment {
   @@map("comments")
 }
 
-enum CommentType {
-  TASK
-  BUG
-  PROJECT
-}
-
 model TimeLog {
   id          String   @id @default(uuid())
   taskId      String   @map("task_id")
@@ -299,6 +294,8 @@ enum NotificationType {
   COMMENT_MENTION
   PROJECT_UPDATE
   DEADLINE_REMINDER
+  STATUS_UPDATE
+  BUG_REPORTED
 }
 
 model ActivityLog {
@@ -312,6 +309,7 @@ model ActivityLog {
   createdAt   DateTime @default(now()) @map("created_at")
   
   project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id])
 
   @@map("activity_logs")
 }

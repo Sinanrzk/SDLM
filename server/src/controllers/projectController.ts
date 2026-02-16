@@ -1,6 +1,15 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
+import { logActivity } from './activityController';
+
+// Priority order for sorting
+const PRIORITY_ORDER: Record<string, number> = {
+    CRITICAL: 0,
+    HIGH: 1,
+    MEDIUM: 2,
+    LOW: 3,
+};
 
 export const createProject = async (req: AuthRequest, res: Response) => {
     try {
@@ -19,7 +28,9 @@ export const createProject = async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        // Transaction to create project and add creator as member
+        // Default startDate to today if not provided
+        const effectiveStartDate = startDate ? new Date(startDate) : new Date();
+
         const result = await prisma.$transaction(async (tx: any) => {
             const project = await tx.project.create({
                 data: {
@@ -28,7 +39,7 @@ export const createProject = async (req: AuthRequest, res: Response) => {
                     projectCode,
                     status,
                     priority,
-                    startDate: startDate ? new Date(startDate) : null,
+                    startDate: effectiveStartDate,
                     endDate: endDate ? new Date(endDate) : null,
                     budget,
                     progressPercent: progressPercent || 0,
@@ -40,12 +51,14 @@ export const createProject = async (req: AuthRequest, res: Response) => {
                 data: {
                     projectId: project.id,
                     userId: userId,
-                    role: 'PROJECT_MANAGER', // Creator is PM by default
+                    role: 'PROJECT_MANAGER',
                 },
             });
 
             return project;
         });
+
+        await logActivity(userId, 'CREATED', 'PROJECT', result.id, `Created project: ${name}`);
 
         res.status(201).json(result);
     } catch (error) {
@@ -70,6 +83,9 @@ export const getProjects = async (req: AuthRequest, res: Response) => {
                 include: { members: { include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } } } },
             });
         }
+
+        // Sort by priority
+        projects.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
 
         res.json(projects);
     } catch (error) {
@@ -113,14 +129,12 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
 
         const body = req.body;
 
-        // Whitelist of allowed update fields
         const allowedFields = [
             'name', 'description', 'status', 'priority',
             'startDate', 'endDate', 'actualEndDate', 'budget',
             'spentAmount', 'progressPercent'
         ];
 
-        // Filter to only allowed fields
         const updateData: any = {};
         for (const field of allowedFields) {
             if (body[field] !== undefined) {
@@ -128,7 +142,6 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
             }
         }
 
-        // Convert date strings to Date objects if provided
         if (updateData.startDate) {
             updateData.startDate = new Date(updateData.startDate);
         }
@@ -144,6 +157,8 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
             data: updateData,
         });
 
+        await logActivity(req.user.id, 'UPDATED', 'PROJECT', project.id, `Updated project: ${project.name}`, project.id);
+
         res.json(project);
     } catch (error) {
         console.error('Project update error:', error);
@@ -157,7 +172,6 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
         const userId = req.user.id;
         const globalRole = req.user.role;
 
-        // Check if user is Admin (global) or Project Manager of this project
         if (globalRole !== 'ADMIN') {
             const userMembership = await prisma.projectMember.findUnique({
                 where: { projectId_userId: { projectId: id, userId } },
@@ -169,18 +183,13 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
             }
         }
 
-        // Cascade delete all related data
-        // Delete all bugs related to this project
         await prisma.bug.deleteMany({ where: { projectId: id } });
-
-        // Delete all tasks related to this project
         await prisma.task.deleteMany({ where: { projectId: id } });
-
-        // Delete all project members
         await prisma.projectMember.deleteMany({ where: { projectId: id } });
 
-        // Finally delete the project
-        await prisma.project.delete({ where: { id } });
+        const project = await prisma.project.delete({ where: { id } });
+
+        await logActivity(userId, 'DELETED', 'PROJECT', id, `Deleted project: ${project.name}`);
 
         res.json({ message: 'Project and all related tasks/bugs deleted successfully' });
     } catch (error) {

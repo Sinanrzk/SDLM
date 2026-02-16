@@ -2,10 +2,19 @@ import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { generateTokens } from './authController';
+import { logActivity } from './activityController';
 
-// Get all users (Admin only)
+// Get all users (Admin and PM only)
 export const getAllUsers = async (req: AuthRequest, res: Response) => {
     try {
+        const userRole = req.user.role;
+
+        // Only Admin and PM can view user list
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Admins and Project Managers can view users' });
+            return;
+        }
+
         const users = await prisma.user.findMany({
             select: {
                 id: true,
@@ -64,9 +73,10 @@ export const updateUserRole = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
         const { role } = req.body;
+        const requesterId = req.user.id;
         const requesterRole = req.user.role;
 
-        const validRoles = ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER', 'USER'];
+        const validRoles = ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'];
 
         if (!validRoles.includes(role)) {
             res.status(400).json({ message: 'Invalid role' });
@@ -76,16 +86,18 @@ export const updateUserRole = async (req: AuthRequest, res: Response) => {
         // Admin can assign any role
         if (requesterRole === 'ADMIN') {
             // Prevent removing own admin role
-            if (id === req.user.id && role !== 'ADMIN') {
+            if (id === requesterId && role !== 'ADMIN') {
                 res.status(400).json({ message: 'Cannot remove your own admin role' });
                 return;
             }
         }
         // Project Manager checks
         else if (requesterRole === 'PROJECT_MANAGER') {
-            // can only assign result to DEVELOPER or DESIGNER (or maybe USER if demoting from dev/designer)
-            // AND can only modify users who are currently DEVELOPER, DESIGNER, or USER
-            // CANNOT modify ADMIN or other PROJECT_MANAGER
+            // PM cannot change their own role
+            if (id === requesterId) {
+                res.status(403).json({ message: 'Project Managers cannot change their own role' });
+                return;
+            }
 
             const targetUser = await prisma.user.findUnique({ where: { id: String(id) } });
             if (!targetUser) {
@@ -93,17 +105,18 @@ export const updateUserRole = async (req: AuthRequest, res: Response) => {
                 return;
             }
 
+            // PM cannot modify ADMIN or other PM
             if (targetUser.globalRole === 'ADMIN' || targetUser.globalRole === 'PROJECT_MANAGER') {
                 res.status(403).json({ message: 'Project Managers cannot modify Admins or other Project Managers' });
                 return;
             }
 
-            if (!['DEVELOPER', 'DESIGNER', 'USER'].includes(role)) {
-                res.status(403).json({ message: 'Project Managers can only assign Developer, Designer, or User roles' });
+            // PM can only assign DEVELOPER, TESTER, or USER
+            if (!['DEVELOPER', 'TESTER', 'USER'].includes(role)) {
+                res.status(403).json({ message: 'Project Managers can only assign Developer, Tester, or User roles' });
                 return;
             }
         } else {
-            // Should be caught by middleware, but double check
             res.status(403).json({ message: 'Unauthorized to change roles' });
             return;
         }
@@ -119,6 +132,8 @@ export const updateUserRole = async (req: AuthRequest, res: Response) => {
                 globalRole: true,
             },
         });
+
+        await logActivity(requesterId, 'ROLE_CHANGED', 'USER', user.id, `Changed role of ${user.firstName} ${user.lastName} to ${role}`);
 
         res.json(user);
     } catch (error) {
@@ -247,12 +262,10 @@ export const getProjectMembers = async (req: AuthRequest, res: Response) => {
             },
         });
 
-        // Developer/Designer: filter out clients (they only see PM + devs + designers)
-        if (projectRole === 'DEVELOPER' || projectRole === 'DESIGNER') {
+        // Developer/Tester: filter out clients
+        if (projectRole === 'DEVELOPER' || projectRole === 'TESTER') {
             members = members.filter(m => m.role !== 'CLIENT');
         }
-
-        // PROJECT_MANAGER sees all members (no filtering needed)
 
         res.json(members);
     } catch (error) {
@@ -269,7 +282,7 @@ export const addProjectMember = async (req: AuthRequest, res: Response) => {
         const requesterId = req.user.id;
         const globalRole = req.user.role;
 
-        // Check authorization: must be Admin (global) or Project Manager
+        // Check authorization
         if (globalRole !== 'ADMIN') {
             const requesterMembership = await prisma.projectMember.findUnique({
                 where: { projectId_userId: { projectId, userId: requesterId } },
@@ -324,7 +337,6 @@ export const updateProjectMemberRole = async (req: AuthRequest, res: Response) =
         const requesterId = req.user.id;
         const globalRole = req.user.role;
 
-        // Get the member to find the project
         const targetMember = await prisma.projectMember.findUnique({
             where: { id: memberId },
         });
@@ -334,7 +346,6 @@ export const updateProjectMemberRole = async (req: AuthRequest, res: Response) =
             return;
         }
 
-        // Check authorization: must be Admin (global) or Project Manager
         if (globalRole !== 'ADMIN') {
             const requesterMembership = await prisma.projectMember.findUnique({
                 where: { projectId_userId: { projectId: targetMember.projectId, userId: requesterId } },
@@ -375,7 +386,6 @@ export const removeProjectMember = async (req: AuthRequest, res: Response) => {
         const requesterId = req.user.id;
         const globalRole = req.user.role;
 
-        // Get the member to find the project
         const targetMember = await prisma.projectMember.findUnique({
             where: { id: memberId },
         });
@@ -385,7 +395,6 @@ export const removeProjectMember = async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        // Check authorization: must be Admin (global) or Project Manager
         if (globalRole !== 'ADMIN') {
             const requesterMembership = await prisma.projectMember.findUnique({
                 where: { projectId_userId: { projectId: targetMember.projectId, userId: requesterId } },
@@ -403,22 +412,19 @@ export const removeProjectMember = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Server error' });
     }
 };
+
 // Complete onboarding / Self-update role
 export const completeOnboarding = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const { role } = req.body;
 
-        const validRoles = ['PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER'];
+        const validRoles = ['PROJECT_MANAGER', 'DEVELOPER', 'TESTER'];
 
         if (!validRoles.includes(role)) {
             res.status(400).json({ message: 'Invalid role selected' });
             return;
         }
-
-        // Only allow if current role is USER (or specific onboarding state if we had one)
-        // For now, allow any USER to upgrade once. 
-        // We could check if they already have one of these roles to prevent spamming, but UI handles that too.
 
         const user = await prisma.user.update({
             where: { id: userId },
@@ -441,45 +447,22 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
         const userId = req.user.id;
 
         await prisma.$transaction(async (tx) => {
-            // 1. Projects Created by User
-            // Deleting projects will cascade delete their tasks, bugs, members, etc. based on schema
             await tx.project.deleteMany({ where: { createdById: userId } });
-
-            // 2. Tasks Created by User (in projects they didn't create)
-            // Since we already deleted their projects, these are tasks in other projects
             await tx.task.deleteMany({ where: { createdById: userId } });
-
-            // 3. Bugs Reported by User
             await tx.bug.deleteMany({ where: { reportedById: userId } });
-
-            // 4. Unassign from Tasks
             await tx.task.updateMany({
                 where: { assignedToId: userId },
                 data: { assignedToId: null }
             });
-
-            // 5. Unassign from Bugs
             await tx.bug.updateMany({
                 where: { assignedToId: userId },
                 data: { assignedToId: null }
             });
-
-            // 6. Delete Comments
             await tx.comment.deleteMany({ where: { userId } });
-
-            // 7. Delete TimeLogs
             await tx.timeLog.deleteMany({ where: { userId } });
-
-            // 8. Delete Notifications
             await tx.notification.deleteMany({ where: { userId } });
-
-            // 9. Delete ActivityLogs
             await tx.activityLog.deleteMany({ where: { userId } });
-
-            // 10. Remove Project Memberships (for projects they didn't create)
             await tx.projectMember.deleteMany({ where: { userId } });
-
-            // 11. Finally delete the User
             await tx.user.delete({ where: { id: userId } });
         });
 

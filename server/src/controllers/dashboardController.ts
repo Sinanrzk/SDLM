@@ -2,12 +2,20 @@ import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 
+// Priority order for sorting
+const PRIORITY_ORDER: Record<string, number> = {
+    CRITICAL: 0,
+    HIGH: 1,
+    MEDIUM: 2,
+    LOW: 3,
+};
+
 export const getDashboardData = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const userRole = req.user.role;
 
-        // Get project counts
+        // --- Project data ---
         const projectWhere = userRole === 'ADMIN'
             ? {}
             : { members: { some: { userId } } };
@@ -17,7 +25,6 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
             where: { ...projectWhere, status: 'ACTIVE' }
         });
 
-        // Get all projects with their status
         const projects = await prisma.project.findMany({
             where: projectWhere,
             select: {
@@ -32,27 +39,48 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
             take: 10,
         });
 
-        // Get task counts
-        const taskWhere = userRole === 'ADMIN'
-            ? {}
-            : { OR: [{ assignedToId: userId }, { project: { members: { some: { userId } } } }] };
+        // Sort projects by priority
+        projects.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
+
+        // --- Task data ---
+        let taskWhere: any = {};
+        if (userRole === 'ADMIN') {
+            // see all
+        } else if (userRole === 'PROJECT_MANAGER') {
+            taskWhere = { project: { members: { some: { userId } } } };
+        } else {
+            // DEVELOPER / TESTER: only their assigned tasks
+            taskWhere = { assignedToId: userId };
+        }
 
         const totalTasks = await prisma.task.count({ where: taskWhere });
         const completedTasks = await prisma.task.count({
             where: { ...taskWhere, status: 'COMPLETED' }
         });
 
-        // Get bug counts
-        const bugWhere = userRole === 'ADMIN'
-            ? {}
-            : { project: { members: { some: { userId } } } };
+        // --- Bug data ---
+        let bugWhere: any = {};
+        if (userRole === 'ADMIN') {
+            // see all
+        } else if (userRole === 'PROJECT_MANAGER' || userRole === 'DEVELOPER') {
+            bugWhere = { project: { members: { some: { userId } } } };
+        } else if (userRole === 'TESTER') {
+            bugWhere = {
+                OR: [
+                    { reportedById: userId },
+                    { project: { members: { some: { userId } } } },
+                ],
+            };
+        } else {
+            bugWhere = { reportedById: userId };
+        }
 
         const totalBugs = await prisma.bug.count({ where: bugWhere });
         const openBugs = await prisma.bug.count({
             where: { ...bugWhere, status: { in: ['OPEN', 'IN_PROGRESS'] } }
         });
 
-        // Get tasks by status
+        // Tasks by status
         const tasksByStatusRaw = await prisma.task.groupBy({
             by: ['status'],
             where: taskWhere,
@@ -63,7 +91,7 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
             count: t._count.id,
         }));
 
-        // Get recent tasks
+        // Recent tasks (sorted by priority)
         const recentTasks = await prisma.task.findMany({
             where: taskWhere,
             orderBy: { updatedAt: 'desc' },
@@ -76,6 +104,9 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
                 taskType: true,
             },
         });
+
+        // Sort recent tasks by priority
+        recentTasks.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
 
         res.json({
             totalProjects,

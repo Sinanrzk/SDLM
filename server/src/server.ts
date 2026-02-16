@@ -36,6 +36,8 @@ import bugRoutes from './routes/bugs';
 import commentRoutes from './routes/comments';
 import dashboardRoutes from './routes/dashboard';
 import userRoutes from './routes/users';
+import notificationRoutes from './routes/notifications';
+import activityRoutes from './routes/activities';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
@@ -44,6 +46,8 @@ app.use('/api/bugs', bugRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/activities', activityRoutes);
 
 // Basic route
 app.get('/', (req: express.Request, res: express.Response) => {

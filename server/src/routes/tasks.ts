@@ -1,15 +1,20 @@
 import { Router } from 'express';
-import { createTask, getTasks, updateTask, deleteTask } from '../controllers/taskController';
 import { authenticate } from '../middleware/auth';
+import { authorize } from '../middleware/rbac';
+import { createTask, getTasks, updateTask, deleteTask } from '../controllers/taskController';
 
 const router = Router();
 
-router.use(authenticate);
+// Only PM/Admin can create tasks
+router.post('/', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER']), createTask);
 
-// All authenticated users can create and manage tasks
-router.post('/', createTask);
-router.get('/', getTasks);
-router.put('/:id', updateTask);
-router.delete('/:id', deleteTask);
+// All authenticated users can view tasks (filtered by role in controller)
+router.get('/', authenticate, getTasks);
+
+// All authenticated users can update tasks (role-based field restrictions in controller)
+router.put('/:id', authenticate, updateTask);
+
+// Only PM/Admin can delete tasks
+router.delete('/:id', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER']), deleteTask);
 
 export default router;

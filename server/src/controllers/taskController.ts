@@ -2,11 +2,27 @@ import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
+import { logActivity } from './activityController';
+
+// Priority order for sorting
+const PRIORITY_ORDER: Record<string, number> = {
+    CRITICAL: 0,
+    HIGH: 1,
+    MEDIUM: 2,
+    LOW: 3,
+};
 
 export const createTask = async (req: AuthRequest, res: Response) => {
     try {
         const { projectId, title, description, taskType, priority, status, assignedToId, estimatedHours, startDate, dueDate, parentTaskId } = req.body;
         const userId = req.user.id;
+        const userRole = req.user.role;
+
+        // Only PM and Admin can create tasks
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can create tasks' });
+            return;
+        }
 
         // Validate projectId
         if (!projectId || !title) {
@@ -45,6 +61,7 @@ export const createTask = async (req: AuthRequest, res: Response) => {
 
         getIO().emit(`project:${projectId}:task_created`, task);
 
+        // Notify assigned user
         if (assignedToId) {
             await prisma.notification.create({
                 data: {
@@ -57,6 +74,9 @@ export const createTask = async (req: AuthRequest, res: Response) => {
                 },
             });
         }
+
+        // Log activity
+        await logActivity(userId, 'CREATED', 'TASK', task.id, `Created task: ${title}`, projectId);
 
         res.status(201).json(task);
     } catch (error: any) {
@@ -75,9 +95,21 @@ export const getTasks = async (req: AuthRequest, res: Response) => {
 
         if (projectId) {
             whereClause.projectId = String(projectId);
-        } else if (userRole !== 'ADMIN') {
-            // If no projectId, get tasks from user's projects
-            whereClause.project = { members: { some: { userId } } };
+        }
+
+        // ADMIN sees everything
+        if (userRole === 'ADMIN') {
+            // no additional filter
+        }
+        // PM sees tasks from their projects
+        else if (userRole === 'PROJECT_MANAGER') {
+            if (!projectId) {
+                whereClause.project = { members: { some: { userId } } };
+            }
+        }
+        // DEVELOPER / TESTER sees only tasks assigned to them
+        else {
+            whereClause.assignedToId = userId;
         }
 
         const tasks = await prisma.task.findMany({
@@ -88,6 +120,9 @@ export const getTasks = async (req: AuthRequest, res: Response) => {
             },
             orderBy: { createdAt: 'desc' },
         });
+
+        // Sort by priority: CRITICAL > HIGH > MEDIUM > LOW
+        tasks.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
 
         res.json(tasks);
     } catch (error) {
@@ -100,16 +135,47 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
         const updateData = req.body;
+        const userRole = req.user.role;
+        const userId = req.user.id;
 
-        // Clean up the update data
-        const cleanData: any = {};
-        if (updateData.title !== undefined) cleanData.title = updateData.title;
-        if (updateData.description !== undefined) cleanData.description = updateData.description;
-        if (updateData.taskType !== undefined) cleanData.taskType = updateData.taskType;
-        if (updateData.status !== undefined) cleanData.status = updateData.status;
-        if (updateData.priority !== undefined) cleanData.priority = updateData.priority;
-        if (updateData.estimatedHours !== undefined) cleanData.estimatedHours = updateData.estimatedHours ? parseFloat(updateData.estimatedHours) : null;
-        if (updateData.dueDate !== undefined) cleanData.dueDate = updateData.dueDate ? new Date(updateData.dueDate) : null;
+        // Get the existing task for permission check
+        const existingTask = await prisma.task.findUnique({ where: { id } });
+        if (!existingTask) {
+            res.status(404).json({ message: 'Task not found' });
+            return;
+        }
+
+        let cleanData: any = {};
+
+        // Developers and Testers can only update the status
+        if (userRole === 'DEVELOPER' || userRole === 'TESTER') {
+            // Must be the assigned person
+            if (existingTask.assignedToId !== userId) {
+                res.status(403).json({ message: 'You can only update tasks assigned to you' });
+                return;
+            }
+            // Only allow status update
+            if (updateData.status !== undefined) {
+                cleanData.status = updateData.status;
+            } else {
+                res.status(403).json({ message: 'Developers and Testers can only update task status' });
+                return;
+            }
+        }
+        // PM and Admin can update everything
+        else if (userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER') {
+            if (updateData.title !== undefined) cleanData.title = updateData.title;
+            if (updateData.description !== undefined) cleanData.description = updateData.description;
+            if (updateData.taskType !== undefined) cleanData.taskType = updateData.taskType;
+            if (updateData.status !== undefined) cleanData.status = updateData.status;
+            if (updateData.priority !== undefined) cleanData.priority = updateData.priority;
+            if (updateData.assignedToId !== undefined) cleanData.assignedToId = updateData.assignedToId || null;
+            if (updateData.estimatedHours !== undefined) cleanData.estimatedHours = updateData.estimatedHours ? parseFloat(updateData.estimatedHours) : null;
+            if (updateData.dueDate !== undefined) cleanData.dueDate = updateData.dueDate ? new Date(updateData.dueDate) : null;
+        } else {
+            res.status(403).json({ message: 'Unauthorized to update tasks' });
+            return;
+        }
 
         const task = await prisma.task.update({
             where: { id },
@@ -121,6 +187,43 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
         });
 
         getIO().emit(`project:${task.projectId}:task_updated`, task);
+
+        // If status was updated, notify the PM (project creator / members with PM role)
+        if (updateData.status !== undefined && (userRole === 'DEVELOPER' || userRole === 'TESTER')) {
+            const projectMembers = await prisma.projectMember.findMany({
+                where: { projectId: task.projectId, role: 'PROJECT_MANAGER' },
+            });
+            for (const pm of projectMembers) {
+                await prisma.notification.create({
+                    data: {
+                        userId: pm.userId,
+                        title: 'Task Status Updated',
+                        message: `Task "${task.title}" status changed to ${updateData.status}`,
+                        type: 'STATUS_UPDATE',
+                        referenceType: 'TASK',
+                        referenceId: task.id,
+                    },
+                });
+            }
+        }
+
+        // If assignedToId changed, notify the new assignee
+        if (updateData.assignedToId && updateData.assignedToId !== existingTask.assignedToId) {
+            await prisma.notification.create({
+                data: {
+                    userId: updateData.assignedToId,
+                    title: 'Task Assigned',
+                    message: `You have been assigned to task: ${task.title}`,
+                    type: 'TASK_ASSIGNED',
+                    referenceType: 'TASK',
+                    referenceId: task.id,
+                },
+            });
+        }
+
+        // Log activity
+        await logActivity(userId, 'UPDATED', 'TASK', task.id, `Updated task: ${task.title}`, task.projectId);
+
         res.json(task);
     } catch (error) {
         console.error(error);
@@ -131,8 +234,19 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
 export const deleteTask = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
+        const userRole = req.user.role;
+
+        // Only PM and Admin can delete tasks
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can delete tasks' });
+            return;
+        }
+
         const task = await prisma.task.delete({ where: { id } });
         getIO().emit(`project:${task.projectId}:task_deleted`, id);
+
+        await logActivity(req.user.id, 'DELETED', 'TASK', id, `Deleted task: ${task.title}`, task.projectId);
+
         res.json({ message: 'Task deleted' });
     } catch (error) {
         console.error(error);
