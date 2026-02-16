@@ -30,7 +30,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
 import type { RootState } from '../../store/store';
-import api from '../../services/api';
+
 
 const drawerWidth: number = 240;
 
@@ -100,7 +100,6 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 
 const MainLayout: React.FC = () => {
     const [open, setOpen] = useState(true);
-    const [isClientOnly, setIsClientOnly] = useState(false);
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
@@ -109,54 +108,7 @@ const MainLayout: React.FC = () => {
     const { user } = useSelector((state: RootState) => state.auth);
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-    // Check if user is a client-only user (only has CLIENT roles in all projects)
-    useEffect(() => {
-        const checkClientStatus = async () => {
-            if (!user?.id) return;
 
-            // Admin users are never client-only
-            if (user.globalRole === 'ADMIN') {
-                setIsClientOnly(false);
-                return;
-            }
-
-            try {
-                // Fetch projects the user is a member of
-                const response = await api.get('/projects');
-                const projects = response.data;
-
-                if (projects.length === 0) {
-                    setIsClientOnly(false);
-                    return;
-                }
-
-                // Check each project for the user's role
-                let allClientRoles = true;
-                for (const project of projects) {
-                    try {
-                        const membersResponse = await api.get(`/users/project/${project.id}/members`);
-                        const members = membersResponse.data;
-                        const userMember = members.find((m: any) => m.userId === user.id);
-
-                        if (userMember && userMember.role !== 'CLIENT') {
-                            allClientRoles = false;
-                            break;
-                        }
-                    } catch {
-                        // If we get 403, user might be a client for this project
-                        // Continue checking other projects
-                    }
-                }
-
-                setIsClientOnly(allClientRoles && projects.length > 0);
-            } catch (error) {
-                console.error('Error checking client status:', error);
-                setIsClientOnly(false);
-            }
-        };
-
-        checkClientStatus();
-    }, [user?.id, user?.globalRole]);
 
     useEffect(() => {
         // Close drawer automatically on mobile when navigating
@@ -230,7 +182,7 @@ const MainLayout: React.FC = () => {
                         SDLM
                     </Typography>
                     <Typography variant="body1" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
-                        {user?.firstName} {user?.lastName} ({user?.globalRole})
+                        {user?.firstName} {user?.lastName}
                     </Typography>
                     <IconButton
                         color="inherit"
@@ -284,49 +236,43 @@ const MainLayout: React.FC = () => {
                             </ListItemIcon>
                             <ListItemText primary="Projects" />
                         </ListItemButton>
-                        {!isClientOnly && (
-                            <>
-                                <ListItemButton
-                                    onClick={() => navigate('/tasks')}
-                                    sx={getNavItemSx('/tasks')}
-                                >
-                                    <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
-                                        <AssignmentIcon />
-                                    </ListItemIcon>
-                                    <ListItemText primary="Tasks" />
-                                </ListItemButton>
-                                <ListItemButton
-                                    onClick={() => navigate('/bugs')}
-                                    sx={getNavItemSx('/bugs')}
-                                >
-                                    <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
-                                        <BugReportIcon />
-                                    </ListItemIcon>
-                                    <ListItemText primary="Bugs" />
-                                </ListItemButton>
-                                <ListItemButton
-                                    onClick={() => navigate('/team')}
-                                    sx={getNavItemSx('/team')}
-                                >
-                                    <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
-                                        <GroupIcon />
-                                    </ListItemIcon>
-                                    <ListItemText primary="Team" />
-                                </ListItemButton>
-                            </>
-                        )}
+                        <ListItemButton
+                            onClick={() => navigate('/tasks')}
+                            sx={getNavItemSx('/tasks')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
+                                <AssignmentIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Tasks" />
+                        </ListItemButton>
+                        <ListItemButton
+                            onClick={() => navigate('/bugs')}
+                            sx={getNavItemSx('/bugs')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
+                                <BugReportIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Bugs" />
+                        </ListItemButton>
+                        <ListItemButton
+                            onClick={() => navigate('/team')}
+                            sx={getNavItemSx('/team')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
+                                <GroupIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Team" />
+                        </ListItemButton>
 
-                        {(user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER') && (
-                            <ListItemButton
-                                onClick={() => navigate('/users')}
-                                sx={getNavItemSx('/users')}
-                            >
-                                <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
-                                    <PersonIcon />
-                                </ListItemIcon>
-                                <ListItemText primary="Users" />
-                            </ListItemButton>
-                        )}
+                        <ListItemButton
+                            onClick={() => navigate('/users')}
+                            sx={getNavItemSx('/users')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
+                                <PersonIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Users" />
+                        </ListItemButton>
                     </List>
                 </Drawer>
             )}
@@ -370,49 +316,43 @@ const MainLayout: React.FC = () => {
                             </ListItemIcon>
                             <ListItemText primary="Projects" />
                         </ListItemButton>
-                        {!isClientOnly && (
-                            <>
-                                <ListItemButton
-                                    onClick={() => { navigate('/tasks'); toggleDrawer(); }}
-                                    sx={getNavItemSx('/tasks')}
-                                >
-                                    <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
-                                        <AssignmentIcon />
-                                    </ListItemIcon>
-                                    <ListItemText primary="Tasks" />
-                                </ListItemButton>
-                                <ListItemButton
-                                    onClick={() => { navigate('/bugs'); toggleDrawer(); }}
-                                    sx={getNavItemSx('/bugs')}
-                                >
-                                    <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
-                                        <BugReportIcon />
-                                    </ListItemIcon>
-                                    <ListItemText primary="Bugs" />
-                                </ListItemButton>
-                                <ListItemButton
-                                    onClick={() => { navigate('/team'); toggleDrawer(); }}
-                                    sx={getNavItemSx('/team')}
-                                >
-                                    <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
-                                        <GroupIcon />
-                                    </ListItemIcon>
-                                    <ListItemText primary="Team" />
-                                </ListItemButton>
-                            </>
-                        )}
+                        <ListItemButton
+                            onClick={() => { navigate('/tasks'); toggleDrawer(); }}
+                            sx={getNavItemSx('/tasks')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
+                                <AssignmentIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Tasks" />
+                        </ListItemButton>
+                        <ListItemButton
+                            onClick={() => { navigate('/bugs'); toggleDrawer(); }}
+                            sx={getNavItemSx('/bugs')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
+                                <BugReportIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Bugs" />
+                        </ListItemButton>
+                        <ListItemButton
+                            onClick={() => { navigate('/team'); toggleDrawer(); }}
+                            sx={getNavItemSx('/team')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
+                                <GroupIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Team" />
+                        </ListItemButton>
 
-                        {(user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER') && (
-                            <ListItemButton
-                                onClick={() => { navigate('/users'); toggleDrawer(); }}
-                                sx={getNavItemSx('/users')}
-                            >
-                                <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
-                                    <PersonIcon />
-                                </ListItemIcon>
-                                <ListItemText primary="Users" />
-                            </ListItemButton>
-                        )}
+                        <ListItemButton
+                            onClick={() => { navigate('/users'); toggleDrawer(); }}
+                            sx={getNavItemSx('/users')}
+                        >
+                            <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
+                                <PersonIcon />
+                            </ListItemIcon>
+                            <ListItemText primary="Users" />
+                        </ListItemButton>
                     </List>
                 </MuiDrawer>
             )}

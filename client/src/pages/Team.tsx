@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
-    TableBody, TableRow, TableCell, Chip, IconButton, Paper, TableContainer,
+    TableBody, TableRow, TableCell, IconButton, Paper, TableContainer,
     Avatar, Stack, Card, CardContent, InputAdornment, Alert
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -10,7 +10,6 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
 import api from '../services/api';
-import { usePermissions } from '../hooks/usePermissions';
 import { useNavigate } from 'react-router-dom';
 
 interface User {
@@ -63,8 +62,7 @@ const Team: React.FC = () => {
     const [accessDenied, setAccessDenied] = useState(false);
     const navigate = useNavigate();
 
-    // Pass selectedProject to usePermissions for project role detection
-    const { canAssignMembers, isClient } = usePermissions(selectedProject);
+
 
     useEffect(() => {
         fetchUsers();
@@ -167,7 +165,7 @@ const Team: React.FC = () => {
                 </Box>
             </Box>
 
-            {/* Access Denied Message for Clients */}
+            {/* Access Denied Message */}
             {accessDenied && (
                 <Alert
                     severity="warning"
@@ -178,10 +176,7 @@ const Team: React.FC = () => {
                         </Button>
                     }
                 >
-                    {isClient
-                        ? "As a client, you don't have access to view team members. You can view project overview and timeline from the Dashboard."
-                        : "You don't have permission to view team members for this project."
-                    }
+                    You don't have permission to view team members for this project.
                 </Alert>
             )}
 
@@ -217,16 +212,14 @@ const Team: React.FC = () => {
                         }}
                     />
                     <Box flex={1} />
-                    {canAssignMembers && (
-                        <Button
-                            variant="contained"
-                            startIcon={<AddIcon />}
-                            onClick={() => setOpenDialog(true)}
-                            disabled={!selectedProject || availableUsers.length === 0}
-                        >
-                            Add Member
-                        </Button>
-                    )}
+                    <Button
+                        variant="contained"
+                        startIcon={<AddIcon />}
+                        onClick={() => setOpenDialog(true)}
+                        disabled={!selectedProject || availableUsers.length === 0}
+                    >
+                        Add Member
+                    </Button>
                 </Box>
             </Paper>
 
@@ -259,9 +252,7 @@ const Team: React.FC = () => {
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Email</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Department</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project Role</TableCell>
-                                {canAssignMembers && (
-                                    <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
-                                )}
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
@@ -289,37 +280,27 @@ const Team: React.FC = () => {
                                         <TableCell>{member.user.email}</TableCell>
                                         <TableCell>{member.user.department || '-'}</TableCell>
                                         <TableCell>
-                                            {canAssignMembers ? (
-                                                <Select
-                                                    value={member.role}
-                                                    onChange={(e) => handleUpdateRole(member.id, e.target.value)}
-                                                    size="small"
-                                                    sx={{ minWidth: 150 }}
-                                                >
-                                                    <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
-                                                    <MenuItem value="DEVELOPER">Developer</MenuItem>
-                                                    <MenuItem value="DESIGNER">Designer</MenuItem>
-                                                    <MenuItem value="CLIENT">Client</MenuItem>
-                                                </Select>
-                                            ) : (
-                                                <Chip
-                                                    label={member.role.replace('_', ' ')}
-                                                    size="small"
-                                                    sx={{ bgcolor: roleColors[member.role], color: 'white' }}
-                                                />
-                                            )}
+                                            <Select
+                                                value={member.role}
+                                                onChange={(e) => handleUpdateRole(member.id, e.target.value)}
+                                                size="small"
+                                                sx={{ minWidth: 150 }}
+                                            >
+                                                <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
+                                                <MenuItem value="DEVELOPER">Developer</MenuItem>
+                                                <MenuItem value="DESIGNER">Designer</MenuItem>
+                                                <MenuItem value="CLIENT">Client</MenuItem>
+                                            </Select>
                                         </TableCell>
-                                        {canAssignMembers && (
-                                            <TableCell align="right">
-                                                <IconButton
-                                                    size="small"
-                                                    onClick={() => handleRemoveMember(member.id)}
-                                                    color="error"
-                                                >
-                                                    <DeleteIcon fontSize="small" />
-                                                </IconButton>
-                                            </TableCell>
-                                        )}
+                                        <TableCell align="right">
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleRemoveMember(member.id)}
+                                                color="error"
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </TableCell>
                                     </TableRow>
                                 ))
                             )}

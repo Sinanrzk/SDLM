@@ -55,7 +55,6 @@ const Profile: React.FC = () => {
                             {user.firstName} {user.lastName}
                         </Typography>
                         <Box display="flex" gap={1} justifyContent={{ xs: 'center', md: 'flex-start' }} mb={2}>
-                            <Chip label={user.globalRole} color="primary" variant="outlined" />
                             <Chip label={user.email} variant="outlined" />
                         </Box>
                         <Typography variant="body1" color="text.secondary">

@@ -6,8 +6,6 @@ import {
 } from '@mui/material';
 import PersonIcon from '@mui/icons-material/Person';
 import api from '../services/api';
-import { useSelector } from 'react-redux';
-import type { RootState } from '../store/store';
 
 interface User {
     id: string;
@@ -31,7 +29,6 @@ const UserManagement: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
-    const { user: currentUser } = useSelector((state: RootState) => state.auth);
 
     useEffect(() => {
         fetchUsers();
@@ -62,30 +59,7 @@ const UserManagement: React.FC = () => {
         }
     };
 
-    const canManageRole = (targetUser: User) => {
-        if (!currentUser) return false;
 
-        // Admin can manage everyone (except self demotion logic handled in backend, but UI can serve as first line)
-        if (currentUser.globalRole === 'ADMIN') return true;
-
-        // PM can manage Devs, Designers, Users. Cannot manage Admin or other PMs.
-        if (currentUser.globalRole === 'PROJECT_MANAGER') {
-            return ['DEVELOPER', 'DESIGNER', 'USER'].includes(targetUser.globalRole);
-        }
-
-        return false;
-    };
-
-    const getAvailableRoles = () => {
-        if (!currentUser) return [];
-        if (currentUser.globalRole === 'ADMIN') {
-            return ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER', 'USER'];
-        }
-        if (currentUser.globalRole === 'PROJECT_MANAGER') {
-            return ['DEVELOPER', 'DESIGNER', 'USER'];
-        }
-        return [];
-    };
 
     return (
         <Box>
@@ -137,25 +111,19 @@ const UserManagement: React.FC = () => {
                                     {user.lastLogin ? new Date(user.lastLogin).toLocaleDateString() : 'Never'}
                                 </TableCell>
                                 <TableCell>
-                                    {canManageRole(user) ? (
-                                        <FormControl size="small">
-                                            <Select
-                                                value={user.globalRole}
-                                                onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                                                sx={{ minWidth: 150 }}
-                                            >
-                                                {getAvailableRoles().map((role) => (
-                                                    <MenuItem key={role} value={role}>
-                                                        {role.replace('_', ' ')}
-                                                    </MenuItem>
-                                                ))}
-                                            </Select>
-                                        </FormControl>
-                                    ) : (
-                                        <Typography variant="caption" color="text.secondary">
-                                            Cannot manage
-                                        </Typography>
-                                    )}
+                                    <FormControl size="small">
+                                        <Select
+                                            value={user.globalRole}
+                                            onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                                            sx={{ minWidth: 150 }}
+                                        >
+                                            {['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER', 'USER'].map((role) => (
+                                                <MenuItem key={role} value={role}>
+                                                    {role.replace('_', ' ')}
+                                                </MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
                                 </TableCell>
                             </TableRow>
                         ))}

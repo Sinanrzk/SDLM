@@ -14,7 +14,6 @@ interface AuthState {
     user: User | null;
     token: string | null;
     isAuthenticated: boolean;
-    isNewUser: boolean;
     loading: boolean;
     error: string | null;
 }
@@ -23,7 +22,6 @@ const initialState: AuthState = {
     user: JSON.parse(localStorage.getItem('user') || 'null'),
     token: localStorage.getItem('token'),
     isAuthenticated: !!localStorage.getItem('token'),
-    isNewUser: false,
     loading: false,
     error: null,
 };
@@ -36,12 +34,11 @@ const authSlice = createSlice({
             state.loading = true;
             state.error = null;
         },
-        loginSuccess: (state, action: PayloadAction<{ user: User; accessToken: string; isNewUser?: boolean }>) => {
+        loginSuccess: (state, action: PayloadAction<{ user: User; accessToken: string }>) => {
             state.loading = false;
             state.isAuthenticated = true;
             state.user = action.payload.user;
             state.token = action.payload.accessToken;
-            state.isNewUser = !!action.payload.isNewUser;
             localStorage.setItem('token', action.payload.accessToken);
             localStorage.setItem('user', JSON.stringify(action.payload.user));
         },
@@ -53,7 +50,6 @@ const authSlice = createSlice({
             state.user = null;
             state.token = null;
             state.isAuthenticated = false;
-            state.isNewUser = false;
             localStorage.removeItem('token');
             localStorage.removeItem('user');
         },
@@ -61,16 +57,9 @@ const authSlice = createSlice({
             state.user = action.payload;
             localStorage.setItem('user', JSON.stringify(action.payload));
         },
-        completeOnboardingSuccess: (state, action: PayloadAction<{ user: User; accessToken: string }>) => {
-            state.user = action.payload.user;
-            state.isNewUser = false;
-            state.token = action.payload.accessToken;
-            state.isAuthenticated = true;
-            localStorage.setItem('token', action.payload.accessToken);
-            localStorage.setItem('user', JSON.stringify(action.payload.user));
-        }
+
     },
 });
 
-export const { loginStart, loginSuccess, loginFailure, logout, setUser, completeOnboardingSuccess } = authSlice.actions;
+export const { loginStart, loginSuccess, loginFailure, logout, setUser } = authSlice.actions;
 export default authSlice.reducer;
