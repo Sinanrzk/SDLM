@@ -31,7 +31,7 @@ export const markAsRead = async (req: AuthRequest, res: Response) => {
         const userId = req.user.id;
 
         await prisma.notification.updateMany({
-            where: { id, userId },
+            where: { id: String(id), userId },
             data: { isRead: true },
         });
 
