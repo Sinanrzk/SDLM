@@ -14,8 +14,9 @@ const Tasks = lazy(() => import('./pages/Tasks'));
 const Bugs = lazy(() => import('./pages/Bugs'));
 const Team = lazy(() => import('./pages/Team'));
 const UserManagement = lazy(() => import('./pages/UserManagement'));
-
 const Profile = lazy(() => import('./pages/Profile'));
+const Activity = lazy(() => import('./pages/Activity'));
+const Notifications = lazy(() => import('./pages/Notifications'));
 
 // Loading Spinner
 const LoadingFallback = () => (
@@ -53,8 +54,6 @@ const App: React.FC = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-
-
         <Route path="/" element={
           <ProtectedRoute>
             <MainLayout />
@@ -67,6 +66,8 @@ const App: React.FC = () => {
           <Route path="team" element={<Team />} />
           <Route path="users" element={<UserManagement />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="activity" element={<Activity />} />
+          <Route path="notifications" element={<Notifications />} />
         </Route>
       </Routes>
     </Suspense>
@@ -74,4 +75,3 @@ const App: React.FC = () => {
 };
 
 export default App;
-

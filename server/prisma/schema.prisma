@@ -32,7 +32,6 @@ model User {
   bugsReported      Bug[]            @relation("BugReporter")
   bugsAssigned      Bug[]            @relation("BugAssignee")
   comments          Comment[]
-  timeLogs          TimeLog[]
   notifications     Notification[]
   activityLogs      ActivityLog[]
 
@@ -68,7 +67,6 @@ model Project {
   members     ProjectMember[]
   tasks       Task[]
   bugs        Bug[]
-  milestones  Milestone[]
   activities  ActivityLog[]
 
   @@map("projects")
@@ -139,7 +137,6 @@ model Task {
   parentTask   Task?     @relation("SubTasks", fields: [parentTaskId], references: [id])
   subTasks     Task[]    @relation("SubTasks")
   comments     Comment[]
-  timeLogs     TimeLog[]
 
   @@map("tasks")
 }
@@ -182,7 +179,6 @@ model Bug {
   project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   reportedBy  User            @relation("BugReporter", fields: [reportedById], references: [id])
   assignedTo  User?           @relation("BugAssignee", fields: [assignedToId], references: [id])
-  attachments BugAttachment[]
   comments    Comment[]
 
   @@map("bugs")
@@ -203,20 +199,7 @@ enum BugStatus {
   WONT_FIX
 }
 
-model BugAttachment {
-  id         String   @id @default(uuid())
-  bugId      String   @map("bug_id")
-  fileName   String   @map("file_name")
-  fileUrl    String   @map("file_url")
-  fileType   String   @map("file_type")
-  fileSize   Int      @map("file_size")
-  uploadedBy String   @map("uploaded_by")
-  uploadedAt DateTime @default(now()) @map("uploaded_at")
-  
-  bug Bug @relation(fields: [bugId], references: [id], onDelete: Cascade)
 
-  @@map("bug_attachments")
-}
 
 model Comment {
   id              String        @id @default(uuid())
@@ -233,43 +216,6 @@ model Comment {
   bug  Bug?  @relation(fields: [bugId], references: [id], onDelete: Cascade)
 
   @@map("comments")
-}
-
-model TimeLog {
-  id          String   @id @default(uuid())
-  taskId      String   @map("task_id")
-  userId      String   @map("user_id")
-  hours       Decimal  @db.Decimal(5, 2)
-  date        DateTime
-  description String?
-  billable    Boolean  @default(true)
-  createdAt   DateTime @default(now()) @map("created_at")
-  
-  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id])
-
-  @@map("time_logs")
-}
-
-model Milestone {
-  id             String           @id @default(uuid())
-  projectId      String           @map("project_id")
-  name           String
-  description    String?
-  dueDate        DateTime?        @map("due_date")
-  status         MilestoneStatus  @default(PENDING)
-  completionDate DateTime?        @map("completion_date")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  @@map("milestones")
-}
-
-enum MilestoneStatus {
-  PENDING
-  COMPLETED
-  DELAYED
 }
 
 model Notification {

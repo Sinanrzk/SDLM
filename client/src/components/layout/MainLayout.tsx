@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import Container from '@mui/material/Container';
+import Chip from '@mui/material/Chip';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -26,6 +27,8 @@ import BugReportIcon from '@mui/icons-material/BugReport';
 import LayersIcon from '@mui/icons-material/Layers';
 import GroupIcon from '@mui/icons-material/Group';
 import PersonIcon from '@mui/icons-material/Person';
+import NotificationsIcon from '@mui/icons-material/Notifications';
+import HistoryIcon from '@mui/icons-material/History';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
@@ -98,6 +101,14 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
     }),
 );
 
+const roleColorMap: Record<string, string> = {
+    ADMIN: '#ef4444',
+    PROJECT_MANAGER: '#8b5cf6',
+    DEVELOPER: '#3b82f6',
+    TESTER: '#f59e0b',
+    USER: '#6b7280',
+};
+
 const MainLayout: React.FC = () => {
     const [open, setOpen] = useState(true);
     const dispatch = useDispatch();
@@ -108,16 +119,15 @@ const MainLayout: React.FC = () => {
     const { user } = useSelector((state: RootState) => state.auth);
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-
+    const userRole = user?.globalRole || 'USER';
+    const isAdminOrPM = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
 
     useEffect(() => {
-        // Close drawer automatically on mobile when navigating
         if (isMobile) {
             setOpen(false);
         }
     }, [location.pathname, isMobile]);
 
-    // Check if a path is currently active
     const isActive = (path: string) => {
         if (path === '/') {
             return location.pathname === '/';
@@ -125,7 +135,6 @@ const MainLayout: React.FC = () => {
         return location.pathname.startsWith(path);
     };
 
-    // Get active styles for nav items
     const getNavItemSx = (path: string) => ({
         backgroundColor: isActive(path)
             ? theme.palette.mode === 'dark'
@@ -151,15 +160,42 @@ const MainLayout: React.FC = () => {
         navigate('/login');
     };
 
+    const navItems = [
+        { path: '/', label: 'Dashboard', icon: <DashboardIcon />, show: true },
+        { path: '/projects', label: 'Projects', icon: <LayersIcon />, show: true },
+        { path: '/tasks', label: 'Tasks', icon: <AssignmentIcon />, show: true },
+        { path: '/bugs', label: 'Bugs', icon: <BugReportIcon />, show: true },
+        { path: '/team', label: 'Team', icon: <GroupIcon />, show: true },
+        { path: '/users', label: 'Users', icon: <PersonIcon />, show: isAdminOrPM },
+        { path: '/activity', label: 'Activity', icon: <HistoryIcon />, show: isAdminOrPM },
+        { path: '/notifications', label: 'Notifications', icon: <NotificationsIcon />, show: true },
+    ];
+
+    const renderNavItems = (withToggle = false) => (
+        <List component="nav">
+            {navItems.filter(item => item.show).map(item => (
+                <ListItemButton
+                    key={item.path}
+                    onClick={() => {
+                        navigate(item.path);
+                        if (withToggle) toggleDrawer();
+                    }}
+                    sx={getNavItemSx(item.path)}
+                >
+                    <ListItemIcon sx={{ color: isActive(item.path) ? '#3b82f6' : 'inherit' }}>
+                        {item.icon}
+                    </ListItemIcon>
+                    <ListItemText primary={item.label} />
+                </ListItemButton>
+            ))}
+        </List>
+    );
+
     return (
         <Box sx={{ display: 'flex' }}>
             <CssBaseline />
             <AppBar position="absolute" open={open && !isMobile}>
-                <Toolbar
-                    sx={{
-                        pr: '24px',
-                    }}
-                >
+                <Toolbar sx={{ pr: '24px' }}>
                     <IconButton
                         edge="start"
                         color="inherit"
@@ -181,15 +217,32 @@ const MainLayout: React.FC = () => {
                     >
                         SDLM
                     </Typography>
-                    <Typography variant="body1" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
-                        {user?.firstName} {user?.lastName}
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Typography variant="body1" sx={{ display: { xs: 'none', sm: 'block' } }}>
+                            {user?.firstName} {user?.lastName}
+                        </Typography>
+                        <Chip
+                            label={userRole.replace('_', ' ')}
+                            size="small"
+                            sx={{
+                                bgcolor: roleColorMap[userRole] || '#6b7280',
+                                color: 'white',
+                                fontWeight: 600,
+                                fontSize: '0.7rem',
+                                height: 24,
+                                display: { xs: 'none', sm: 'flex' },
+                            }}
+                        />
+                    </Box>
                     <IconButton
                         color="inherit"
                         onClick={toggleTheme}
                         sx={{ mr: 1 }}
                     >
                         {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
+                    </IconButton>
+                    <IconButton color="inherit" onClick={() => navigate('/notifications')}>
+                        <NotificationsIcon />
                     </IconButton>
                     <IconButton color="inherit" onClick={() => navigate('/profile')}>
                         <PersonIcon />
@@ -216,64 +269,7 @@ const MainLayout: React.FC = () => {
                         </IconButton>
                     </Toolbar>
                     <Divider />
-                    <List component="nav">
-                        {/* Nav Items (Same as before) */}
-                        <ListItemButton
-                            onClick={() => navigate('/')}
-                            sx={getNavItemSx('/')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/') ? '#3b82f6' : 'inherit' }}>
-                                <DashboardIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Dashboard" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => navigate('/projects')}
-                            sx={getNavItemSx('/projects')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/projects') ? '#3b82f6' : 'inherit' }}>
-                                <LayersIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Projects" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => navigate('/tasks')}
-                            sx={getNavItemSx('/tasks')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
-                                <AssignmentIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Tasks" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => navigate('/bugs')}
-                            sx={getNavItemSx('/bugs')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
-                                <BugReportIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Bugs" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => navigate('/team')}
-                            sx={getNavItemSx('/team')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
-                                <GroupIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Team" />
-                        </ListItemButton>
-
-                        <ListItemButton
-                            onClick={() => navigate('/users')}
-                            sx={getNavItemSx('/users')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
-                                <PersonIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Users" />
-                        </ListItemButton>
-                    </List>
+                    {renderNavItems()}
                 </Drawer>
             )}
 
@@ -283,9 +279,7 @@ const MainLayout: React.FC = () => {
                     variant="temporary"
                     open={open}
                     onClose={toggleDrawer}
-                    ModalProps={{
-                        keepMounted: true, // Better open performance on mobile.
-                    }}
+                    ModalProps={{ keepMounted: true }}
                     sx={{
                         display: { xs: 'block', md: 'none' },
                         '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
@@ -297,63 +291,7 @@ const MainLayout: React.FC = () => {
                         </IconButton>
                     </Toolbar>
                     <Divider />
-                    <List component="nav">
-                        <ListItemButton
-                            onClick={() => { navigate('/'); toggleDrawer(); }}
-                            sx={getNavItemSx('/')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/') ? '#3b82f6' : 'inherit' }}>
-                                <DashboardIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Dashboard" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => { navigate('/projects'); toggleDrawer(); }}
-                            sx={getNavItemSx('/projects')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/projects') ? '#3b82f6' : 'inherit' }}>
-                                <LayersIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Projects" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => { navigate('/tasks'); toggleDrawer(); }}
-                            sx={getNavItemSx('/tasks')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/tasks') ? '#3b82f6' : 'inherit' }}>
-                                <AssignmentIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Tasks" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => { navigate('/bugs'); toggleDrawer(); }}
-                            sx={getNavItemSx('/bugs')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/bugs') ? '#3b82f6' : 'inherit' }}>
-                                <BugReportIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Bugs" />
-                        </ListItemButton>
-                        <ListItemButton
-                            onClick={() => { navigate('/team'); toggleDrawer(); }}
-                            sx={getNavItemSx('/team')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/team') ? '#3b82f6' : 'inherit' }}>
-                                <GroupIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Team" />
-                        </ListItemButton>
-
-                        <ListItemButton
-                            onClick={() => { navigate('/users'); toggleDrawer(); }}
-                            sx={getNavItemSx('/users')}
-                        >
-                            <ListItemIcon sx={{ color: isActive('/users') ? '#3b82f6' : 'inherit' }}>
-                                <PersonIcon />
-                            </ListItemIcon>
-                            <ListItemText primary="Users" />
-                        </ListItemButton>
-                    </List>
+                    {renderNavItems(true)}
                 </MuiDrawer>
             )}
 
@@ -371,12 +309,8 @@ const MainLayout: React.FC = () => {
                         easing: theme.transitions.easing.sharp,
                         duration: theme.transitions.duration.leavingScreen,
                     }),
-                    // Only add left margin on desktop when drawer is open
                     ...(open && !isMobile && {
                         marginLeft: 0,
-                        // The AppBar shifts the content? No, MainLayout structure has AppBar and Drawer as siblings.
-                        // The original implemented logic might rely on the Drawer's width pushing content?
-                        // Actually flexGrow: 1 takes available space. 
                     }),
                 }}
             >

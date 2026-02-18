@@ -10,6 +10,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import api from '../services/api';
+import { formatDateTime } from '../utils/formatDate';
 
 interface Bug {
     id: string;
@@ -230,7 +231,7 @@ const Bugs: React.FC = () => {
                                         </Typography>
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(bug.createdAt).toLocaleString()}
+                                        {formatDateTime(bug.createdAt)}
                                     </TableCell>
                                     <TableCell align="right">
                                         <IconButton size="small" onClick={() => handleOpenDialog(bug)} color="primary">

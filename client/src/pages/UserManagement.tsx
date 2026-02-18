@@ -6,6 +6,9 @@ import {
 } from '@mui/material';
 import PersonIcon from '@mui/icons-material/Person';
 import api from '../services/api';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
+import { formatDate } from '../utils/formatDate';
 
 interface User {
     id: string;
@@ -21,11 +24,12 @@ const roleColors: Record<string, string> = {
     ADMIN: '#c13326ff',
     PROJECT_MANAGER: '#9d274bff',
     DEVELOPER: '#667eea',
-    DESIGNER: '#d36d7bb4',
+    TESTER: '#f59e0b',
     USER: '#9e9e9e',
 };
 
 const UserManagement: React.FC = () => {
+    const { user: currentUser } = useSelector((state: RootState) => state.auth);
     const [users, setUsers] = useState<User[]>([]);
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
@@ -108,7 +112,7 @@ const UserManagement: React.FC = () => {
                                     />
                                 </TableCell>
                                 <TableCell>
-                                    {user.lastLogin ? new Date(user.lastLogin).toLocaleDateString() : 'Never'}
+                                    {user.lastLogin ? formatDate(user.lastLogin) : 'Never'}
                                 </TableCell>
                                 <TableCell>
                                     <FormControl size="small">
@@ -116,8 +120,9 @@ const UserManagement: React.FC = () => {
                                             value={user.globalRole}
                                             onChange={(e) => handleRoleChange(user.id, e.target.value)}
                                             sx={{ minWidth: 150 }}
+                                            disabled={user.id === currentUser?.id}
                                         >
-                                            {['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER', 'USER'].map((role) => (
+                                            {['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'].map((role) => (
                                                 <MenuItem key={role} value={role}>
                                                     {role.replace('_', ' ')}
                                                 </MenuItem>
