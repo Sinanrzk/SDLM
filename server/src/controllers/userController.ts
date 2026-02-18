@@ -239,12 +239,6 @@ export const getProjectMembers = async (req: AuthRequest, res: Response) => {
 
         const projectRole = userMembership.role;
 
-        // Client role cannot view team members
-        if (projectRole === 'CLIENT') {
-            res.status(403).json({ message: 'Access denied - clients cannot view team members' });
-            return;
-        }
-
         // Get all project members
         let members = await prisma.projectMember.findMany({
             where: { projectId },
@@ -261,11 +255,6 @@ export const getProjectMembers = async (req: AuthRequest, res: Response) => {
                 },
             },
         });
-
-        // Developer/Tester: filter out clients
-        if (projectRole === 'DEVELOPER' || projectRole === 'TESTER') {
-            members = members.filter(m => m.role !== 'CLIENT');
-        }
 
         res.json(members);
     } catch (error) {

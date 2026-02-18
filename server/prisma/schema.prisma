@@ -107,7 +107,6 @@ enum ProjectRole {
   PROJECT_MANAGER
   DEVELOPER
   TESTER
-  CLIENT
 }
 
 model Task {

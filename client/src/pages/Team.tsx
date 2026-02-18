@@ -48,7 +48,6 @@ const roleColors: Record<string, string> = {
     PROJECT_MANAGER: '#667eea',
     DEVELOPER: '#11998e',
     TESTER: '#f59e0b',
-    CLIENT: '#4facfe',
 };
 
 const Team: React.FC = () => {
@@ -225,7 +224,7 @@ const Team: React.FC = () => {
 
             {/* Team Stats */}
             <Box display="flex" gap={2} mb={3} flexWrap="wrap">
-                {['PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'CLIENT'].map(role => {
+                {['PROJECT_MANAGER', 'DEVELOPER', 'TESTER'].map(role => {
                     const count = projectMembers.filter(m => m.role === role).length;
                     return (
                         <Card key={role} sx={{ flex: '1 1 150px', minWidth: 150 }}>
@@ -289,7 +288,6 @@ const Team: React.FC = () => {
                                                 <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
                                                 <MenuItem value="DEVELOPER">Developer</MenuItem>
                                                 <MenuItem value="TESTER">Tester</MenuItem>
-                                                <MenuItem value="CLIENT">Client</MenuItem>
                                             </Select>
                                         </TableCell>
                                         <TableCell align="right">
@@ -346,7 +344,6 @@ const Team: React.FC = () => {
                                 <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
                                 <MenuItem value="DEVELOPER">Developer</MenuItem>
                                 <MenuItem value="TESTER">Tester</MenuItem>
-                                <MenuItem value="CLIENT">Client</MenuItem>
                             </Select>
                         </FormControl>
                     </Stack>
