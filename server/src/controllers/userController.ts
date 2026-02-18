@@ -448,7 +448,6 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
                 data: { assignedToId: null }
             });
             await tx.comment.deleteMany({ where: { userId } });
-            await tx.timeLog.deleteMany({ where: { userId } });
             await tx.notification.deleteMany({ where: { userId } });
             await tx.activityLog.deleteMany({ where: { userId } });
             await tx.projectMember.deleteMany({ where: { userId } });
