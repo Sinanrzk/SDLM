@@ -2,15 +2,28 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteProject = exports.updateProject = exports.getProjectById = exports.getProjects = exports.createProject = void 0;
 const database_1 = require("../config/database");
+const activityController_1 = require("./activityController");
+const PRIORITY_ORDER = {
+    CRITICAL: 0,
+    HIGH: 1,
+    MEDIUM: 2,
+    LOW: 3,
+};
 const createProject = async (req, res) => {
     try {
-        const { name, description, projectCode, status, priority, startDate, endDate, budget } = req.body;
+        const { name, description, projectCode, status, priority, startDate, endDate, budget, progressPercent } = req.body;
         const userId = req.user.id;
+        const userRole = req.user.role;
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can create projects' });
+            return;
+        }
         const existingProject = await database_1.prisma.project.findUnique({ where: { projectCode } });
         if (existingProject) {
             res.status(400).json({ message: 'Project code already exists' });
             return;
         }
+        const effectiveStartDate = startDate ? new Date(startDate) : new Date();
         const result = await database_1.prisma.$transaction(async (tx) => {
             const project = await tx.project.create({
                 data: {
@@ -19,9 +32,10 @@ const createProject = async (req, res) => {
                     projectCode,
                     status,
                     priority,
-                    startDate,
-                    endDate,
+                    startDate: effectiveStartDate,
+                    endDate: endDate ? new Date(endDate) : null,
                     budget,
+                    progressPercent: progressPercent || 0,
                     createdById: userId,
                 },
             });
@@ -34,11 +48,12 @@ const createProject = async (req, res) => {
             });
             return project;
         });
+        await (0, activityController_1.logActivity)(userId, 'CREATED', 'PROJECT', result.id, `Created project: ${name}`);
         res.status(201).json(result);
     }
     catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
+        console.error('Create Project Error:', error);
+        res.status(500).json({ message: 'Server error', error: error instanceof Error ? error.message : String(error) });
     }
 };
 exports.createProject = createProject;
@@ -58,6 +73,7 @@ const getProjects = async (req, res) => {
                 include: { members: { include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } } } },
             });
         }
+        projects.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
         res.json(projects);
     }
     catch (error) {
@@ -91,6 +107,11 @@ exports.getProjectById = getProjectById;
 const updateProject = async (req, res) => {
     try {
         const id = req.params.id;
+        const userRole = req.user.role;
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can update projects' });
+            return;
+        }
         const body = req.body;
         const allowedFields = [
             'name', 'description', 'status', 'priority',
@@ -116,6 +137,7 @@ const updateProject = async (req, res) => {
             where: { id },
             data: updateData,
         });
+        await (0, activityController_1.logActivity)(req.user.id, 'UPDATED', 'PROJECT', project.id, `Updated project: ${project.name}`, project.id);
         res.json(project);
     }
     catch (error) {
@@ -141,7 +163,8 @@ const deleteProject = async (req, res) => {
         await database_1.prisma.bug.deleteMany({ where: { projectId: id } });
         await database_1.prisma.task.deleteMany({ where: { projectId: id } });
         await database_1.prisma.projectMember.deleteMany({ where: { projectId: id } });
-        await database_1.prisma.project.delete({ where: { id } });
+        const project = await database_1.prisma.project.delete({ where: { id } });
+        await (0, activityController_1.logActivity)(userId, 'DELETED', 'PROJECT', id, `Deleted project: ${project.name}`);
         res.json({ message: 'Project and all related tasks/bugs deleted successfully' });
     }
     catch (error) {

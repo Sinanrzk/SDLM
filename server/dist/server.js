@@ -37,6 +37,8 @@ const bugs_1 = __importDefault(require("./routes/bugs"));
 const comments_1 = __importDefault(require("./routes/comments"));
 const dashboard_1 = __importDefault(require("./routes/dashboard"));
 const users_1 = __importDefault(require("./routes/users"));
+const notifications_1 = __importDefault(require("./routes/notifications"));
+const activities_1 = __importDefault(require("./routes/activities"));
 app.use('/api/auth', auth_1.default);
 app.use('/api/projects', projects_1.default);
 app.use('/api/tasks', tasks_1.default);
@@ -44,6 +46,8 @@ app.use('/api/bugs', bugs_1.default);
 app.use('/api/comments', comments_1.default);
 app.use('/api/dashboard', dashboard_1.default);
 app.use('/api/users', users_1.default);
+app.use('/api/notifications', notifications_1.default);
+app.use('/api/activities', activities_1.default);
 app.get('/', (req, res) => {
     res.send('API is running...');
 });

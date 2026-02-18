@@ -5,6 +5,7 @@ const roleHierarchy = {
     'ADMIN': 100,
     'PROJECT_MANAGER': 50,
     'DEVELOPER': 25,
+    'TESTER': 25,
     'USER': 10,
 };
 const authorize = (allowedRoles) => {

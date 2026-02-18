@@ -2,6 +2,12 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getDashboardData = void 0;
 const database_1 = require("../config/database");
+const PRIORITY_ORDER = {
+    CRITICAL: 0,
+    HIGH: 1,
+    MEDIUM: 2,
+    LOW: 3,
+};
 const getDashboardData = async (req, res) => {
     try {
         const userId = req.user.id;
@@ -26,16 +32,37 @@ const getDashboardData = async (req, res) => {
             orderBy: { updatedAt: 'desc' },
             take: 10,
         });
-        const taskWhere = userRole === 'ADMIN'
-            ? {}
-            : { OR: [{ assignedToId: userId }, { project: { members: { some: { userId } } } }] };
+        projects.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
+        let taskWhere = {};
+        if (userRole === 'ADMIN') {
+        }
+        else if (userRole === 'PROJECT_MANAGER') {
+            taskWhere = { project: { members: { some: { userId } } } };
+        }
+        else {
+            taskWhere = { assignedToId: userId };
+        }
         const totalTasks = await database_1.prisma.task.count({ where: taskWhere });
         const completedTasks = await database_1.prisma.task.count({
             where: { ...taskWhere, status: 'COMPLETED' }
         });
-        const bugWhere = userRole === 'ADMIN'
-            ? {}
-            : { project: { members: { some: { userId } } } };
+        let bugWhere = {};
+        if (userRole === 'ADMIN') {
+        }
+        else if (userRole === 'PROJECT_MANAGER' || userRole === 'DEVELOPER') {
+            bugWhere = { project: { members: { some: { userId } } } };
+        }
+        else if (userRole === 'TESTER') {
+            bugWhere = {
+                OR: [
+                    { reportedById: userId },
+                    { project: { members: { some: { userId } } } },
+                ],
+            };
+        }
+        else {
+            bugWhere = { reportedById: userId };
+        }
         const totalBugs = await database_1.prisma.bug.count({ where: bugWhere });
         const openBugs = await database_1.prisma.bug.count({
             where: { ...bugWhere, status: { in: ['OPEN', 'IN_PROGRESS'] } }
@@ -49,6 +76,19 @@ const getDashboardData = async (req, res) => {
             status: t.status,
             count: t._count.id,
         }));
+        const recentTasks = await database_1.prisma.task.findMany({
+            where: taskWhere,
+            orderBy: { updatedAt: 'desc' },
+            take: 10,
+            select: {
+                id: true,
+                title: true,
+                status: true,
+                priority: true,
+                taskType: true,
+            },
+        });
+        recentTasks.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
         res.json({
             totalProjects,
             activeProjects,
@@ -58,6 +98,7 @@ const getDashboardData = async (req, res) => {
             openBugs,
             projects,
             tasksByStatus,
+            recentTasks,
         });
     }
     catch (error) {

@@ -1,9 +1,16 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.removeProjectMember = exports.updateProjectMemberRole = exports.addProjectMember = exports.getProjectMembers = exports.deleteUser = exports.toggleUserStatus = exports.updateUserRole = exports.getProfile = exports.getAllUsers = void 0;
+exports.deleteMyAccount = exports.completeOnboarding = exports.removeProjectMember = exports.updateProjectMemberRole = exports.addProjectMember = exports.getProjectMembers = exports.deleteUser = exports.toggleUserStatus = exports.updateUserRole = exports.getProfile = exports.getAllUsers = void 0;
 const database_1 = require("../config/database");
+const authController_1 = require("./authController");
+const activityController_1 = require("./activityController");
 const getAllUsers = async (req, res) => {
     try {
+        const userRole = req.user.role;
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Admins and Project Managers can view users' });
+            return;
+        }
         const users = await database_1.prisma.user.findMany({
             select: {
                 id: true,
@@ -60,12 +67,40 @@ const updateUserRole = async (req, res) => {
     try {
         const { id } = req.params;
         const { role } = req.body;
-        if (!['ADMIN', 'USER'].includes(role)) {
+        const requesterId = req.user.id;
+        const requesterRole = req.user.role;
+        const validRoles = ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'];
+        if (!validRoles.includes(role)) {
             res.status(400).json({ message: 'Invalid role' });
             return;
         }
-        if (id === req.user.id && role !== 'ADMIN' && req.user.role === 'ADMIN') {
-            res.status(400).json({ message: 'Cannot remove your own admin role' });
+        if (requesterRole === 'ADMIN') {
+            if (id === requesterId && role !== 'ADMIN') {
+                res.status(400).json({ message: 'Cannot remove your own admin role' });
+                return;
+            }
+        }
+        else if (requesterRole === 'PROJECT_MANAGER') {
+            if (id === requesterId) {
+                res.status(403).json({ message: 'Project Managers cannot change their own role' });
+                return;
+            }
+            const targetUser = await database_1.prisma.user.findUnique({ where: { id: String(id) } });
+            if (!targetUser) {
+                res.status(404).json({ message: 'User not found' });
+                return;
+            }
+            if (targetUser.globalRole === 'ADMIN' || targetUser.globalRole === 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Project Managers cannot modify Admins or other Project Managers' });
+                return;
+            }
+            if (!['DEVELOPER', 'TESTER', 'USER'].includes(role)) {
+                res.status(403).json({ message: 'Project Managers can only assign Developer, Tester, or User roles' });
+                return;
+            }
+        }
+        else {
+            res.status(403).json({ message: 'Unauthorized to change roles' });
             return;
         }
         const user = await database_1.prisma.user.update({
@@ -79,6 +114,7 @@ const updateUserRole = async (req, res) => {
                 globalRole: true,
             },
         });
+        await (0, activityController_1.logActivity)(requesterId, 'ROLE_CHANGED', 'USER', user.id, `Changed role of ${user.firstName} ${user.lastName} to ${role}`);
         res.json(user);
     }
     catch (error) {
@@ -186,7 +222,7 @@ const getProjectMembers = async (req, res) => {
                 },
             },
         });
-        if (projectRole === 'DEVELOPER' || projectRole === 'DESIGNER') {
+        if (projectRole === 'DEVELOPER' || projectRole === 'TESTER') {
             members = members.filter(m => m.role !== 'CLIENT');
         }
         res.json(members);
@@ -320,4 +356,56 @@ const removeProjectMember = async (req, res) => {
     }
 };
 exports.removeProjectMember = removeProjectMember;
+const completeOnboarding = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { role } = req.body;
+        const validRoles = ['PROJECT_MANAGER', 'DEVELOPER', 'TESTER'];
+        if (!validRoles.includes(role)) {
+            res.status(400).json({ message: 'Invalid role selected' });
+            return;
+        }
+        const user = await database_1.prisma.user.update({
+            where: { id: userId },
+            data: { globalRole: role },
+        });
+        const tokens = (0, authController_1.generateTokens)(user);
+        res.json({ user, ...tokens });
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+exports.completeOnboarding = completeOnboarding;
+const deleteMyAccount = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        await database_1.prisma.$transaction(async (tx) => {
+            await tx.project.deleteMany({ where: { createdById: userId } });
+            await tx.task.deleteMany({ where: { createdById: userId } });
+            await tx.bug.deleteMany({ where: { reportedById: userId } });
+            await tx.task.updateMany({
+                where: { assignedToId: userId },
+                data: { assignedToId: null }
+            });
+            await tx.bug.updateMany({
+                where: { assignedToId: userId },
+                data: { assignedToId: null }
+            });
+            await tx.comment.deleteMany({ where: { userId } });
+            await tx.timeLog.deleteMany({ where: { userId } });
+            await tx.notification.deleteMany({ where: { userId } });
+            await tx.activityLog.deleteMany({ where: { userId } });
+            await tx.projectMember.deleteMany({ where: { userId } });
+            await tx.user.delete({ where: { id: userId } });
+        });
+        res.json({ message: 'Account deleted successfully' });
+    }
+    catch (error) {
+        console.error('Delete Account Error:', error);
+        res.status(500).json({ message: 'Server error: ' + (error instanceof Error ? error.message : String(error)) });
+    }
+};
+exports.deleteMyAccount = deleteMyAccount;
 //# sourceMappingURL=userController.js.map
