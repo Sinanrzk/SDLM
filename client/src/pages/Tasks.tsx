@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Card, CardContent,
-    Chip, IconButton, Stack, Paper, useTheme, useMediaQuery
+    Chip, IconButton, Stack, Paper, useTheme, useMediaQuery, Avatar
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import api from '../services/api';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 
 interface Task {
     id: string;
@@ -20,11 +22,21 @@ interface Task {
     projectId: string;
     dueDate: string | null;
     estimatedHours: number | null;
+    assignedToId?: string | null;
+    assignedTo?: { id: string; firstName: string; lastName: string; avatarUrl: string | null } | null;
 }
 
 interface Project {
     id: string;
     name: string;
+}
+
+interface TeamMember {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    globalRole: string;
 }
 
 const statusColumns = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'COMPLETED'];
@@ -53,6 +65,7 @@ const priorityColors: Record<string, string> = {
 const Tasks: React.FC = () => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
+    const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
     const [formData, setFormData] = useState({
@@ -64,14 +77,21 @@ const Tasks: React.FC = () => {
         status: 'TODO',
         dueDate: '',
         estimatedHours: '',
+        assignedToId: '',
     });
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const user = useSelector((state: RootState) => state.auth.user);
+    const userRole = user?.globalRole || '';
+    const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
 
     useEffect(() => {
         fetchTasks();
         fetchProjects();
+        if (isPMOrAdmin) {
+            fetchTeamMembers();
+        }
     }, []);
 
     const fetchTasks = async () => {
@@ -92,6 +112,15 @@ const Tasks: React.FC = () => {
         }
     };
 
+    const fetchTeamMembers = async () => {
+        try {
+            const response = await api.get('/users');
+            setTeamMembers(response.data);
+        } catch (error) {
+            console.error('Error fetching team members:', error);
+        }
+    };
+
     const handleOpenDialog = (task?: Task) => {
         if (task) {
             setEditingTask(task);
@@ -104,6 +133,7 @@ const Tasks: React.FC = () => {
                 status: task.status,
                 dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
                 estimatedHours: task.estimatedHours?.toString() || '',
+                assignedToId: task.assignedToId || '',
             });
         } else {
             setEditingTask(null);
@@ -116,6 +146,7 @@ const Tasks: React.FC = () => {
                 status: 'TODO',
                 dueDate: '',
                 estimatedHours: '',
+                assignedToId: '',
             });
         }
         setOpenDialog(true);
@@ -133,13 +164,17 @@ const Tasks: React.FC = () => {
         }
 
         try {
-            const submitData = {
+            const submitData: any = {
                 ...formData,
                 estimatedHours: formData.estimatedHours ? parseFloat(formData.estimatedHours) : null,
                 dueDate: formData.dueDate || null,
+                assignedToId: formData.assignedToId || null,
             };
 
-            if (editingTask) {
+            // Developers can only submit status updates
+            if (!isPMOrAdmin && editingTask) {
+                await api.put(`/tasks/${editingTask.id}`, { status: formData.status });
+            } else if (editingTask) {
                 await api.put(`/tasks/${editingTask.id}`, submitData);
             } else {
                 await api.post('/tasks', submitData);
@@ -166,6 +201,9 @@ const Tasks: React.FC = () => {
     const getTasksByStatus = (status: string) => tasks.filter((t) => t.status === status);
     const getProjectName = (projectId: string) => projects.find((p) => p.id === projectId)?.name || 'Unknown';
 
+    // Developers editing: only show status field
+    const isDevEditing = !isPMOrAdmin && editingTask;
+
     return (
         <Box>
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
@@ -177,20 +215,24 @@ const Tasks: React.FC = () => {
                 >
                     Task Board
                 </Typography>
-                <Button
-                    variant="contained"
-                    startIcon={<AddIcon />}
-                    onClick={() => handleOpenDialog()}
-                    disabled={projects.length === 0}
-                >
-                    New Task
-                </Button>
+                {isPMOrAdmin && (
+                    <Button
+                        variant="contained"
+                        startIcon={<AddIcon />}
+                        onClick={() => handleOpenDialog()}
+                        disabled={projects.length === 0}
+                    >
+                        New Task
+                    </Button>
+                )}
             </Box>
 
             {projects.length === 0 ? (
                 <Paper sx={{ p: 4, textAlign: 'center' }}>
                     <Typography color="text.secondary" variant="h6">
-                        Please create a project first before creating tasks.
+                        {isPMOrAdmin
+                            ? 'Please create a project first before creating tasks.'
+                            : 'No tasks assigned to you yet.'}
                     </Typography>
                 </Paper>
             ) : (
@@ -215,7 +257,6 @@ const Tasks: React.FC = () => {
                                 overflow: 'hidden',
                             }}
                         >
-                            {/* ... (column content) ... */}
                             <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
                                 <Typography variant="subtitle1" fontWeight="600">
                                     {statusLabels[status]}
@@ -286,13 +327,28 @@ const Tasks: React.FC = () => {
                                                         />
                                                     )}
                                                 </Box>
+                                                {task.assignedTo && (
+                                                    <Box display="flex" alignItems="center" gap={0.5} mb={1}>
+                                                        <Avatar
+                                                            src={task.assignedTo.avatarUrl || undefined}
+                                                            sx={{ width: 18, height: 18, fontSize: '0.6rem' }}
+                                                        >
+                                                            {task.assignedTo.firstName[0]}
+                                                        </Avatar>
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {task.assignedTo.firstName} {task.assignedTo.lastName}
+                                                        </Typography>
+                                                    </Box>
+                                                )}
                                                 <Box display="flex" gap={0.5} justifyContent="flex-end">
                                                     <IconButton size="small" onClick={() => handleOpenDialog(task)} color="primary">
                                                         <EditIcon sx={{ fontSize: 16 }} />
                                                     </IconButton>
-                                                    <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
-                                                        <DeleteIcon sx={{ fontSize: 16 }} />
-                                                    </IconButton>
+                                                    {isPMOrAdmin && (
+                                                        <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
+                                                            <DeleteIcon sx={{ fontSize: 16 }} />
+                                                        </IconButton>
+                                                    )}
                                                 </Box>
                                             </CardContent>
                                         </Card>
@@ -312,68 +368,13 @@ const Tasks: React.FC = () => {
                 fullScreen={isMobile}
             >
                 <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
-                    {editingTask ? 'Edit Task' : 'New Task'}
+                    {editingTask ? (isDevEditing ? 'Update Task Status' : 'Edit Task') : 'New Task'}
                 </DialogTitle>
                 <DialogContent sx={{ mt: 2 }}>
                     <Stack spacing={2} sx={{ mt: 1 }}>
-                        <TextField
-                            label="Task Title"
-                            value={formData.title}
-                            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                            fullWidth
-                            required
-                        />
-                        <TextField
-                            label="Description"
-                            multiline
-                            rows={2}
-                            value={formData.description}
-                            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                            fullWidth
-                        />
-                        <FormControl fullWidth required>
-                            <InputLabel>Project</InputLabel>
-                            <Select
-                                value={formData.projectId}
-                                onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
-                                label="Project"
-                            >
-                                {projects.map((p) => (
-                                    <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                        <Box display="flex" gap={2}>
-                            <FormControl sx={{ flex: 1 }}>
-                                <InputLabel>Type</InputLabel>
-                                <Select
-                                    value={formData.taskType}
-                                    onChange={(e) => setFormData({ ...formData, taskType: e.target.value })}
-                                    label="Type"
-                                >
-                                    <MenuItem value="DEVELOPMENT">Development</MenuItem>
-                                    <MenuItem value="DESIGN">Design</MenuItem>
-                                    <MenuItem value="TESTING">Testing</MenuItem>
-                                    <MenuItem value="DOCUMENTATION">Documentation</MenuItem>
-                                    <MenuItem value="REVIEW">Review</MenuItem>
-                                </Select>
-                            </FormControl>
-                            <FormControl sx={{ flex: 1 }}>
-                                <InputLabel>Priority</InputLabel>
-                                <Select
-                                    value={formData.priority}
-                                    onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                                    label="Priority"
-                                >
-                                    <MenuItem value="LOW">Low</MenuItem>
-                                    <MenuItem value="MEDIUM">Medium</MenuItem>
-                                    <MenuItem value="HIGH">High</MenuItem>
-                                    <MenuItem value="CRITICAL">Critical</MenuItem>
-                                </Select>
-                            </FormControl>
-                        </Box>
-                        <Box display="flex" gap={2}>
-                            <FormControl sx={{ flex: 1 }}>
+                        {/* Developers editing can only change status */}
+                        {isDevEditing ? (
+                            <FormControl fullWidth>
                                 <InputLabel>Status</InputLabel>
                                 <Select
                                     value={formData.status}
@@ -386,22 +387,111 @@ const Tasks: React.FC = () => {
                                     <MenuItem value="COMPLETED">Completed</MenuItem>
                                 </Select>
                             </FormControl>
-                            <TextField
-                                label="Est. Hours"
-                                type="number"
-                                value={formData.estimatedHours}
-                                onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
-                                sx={{ flex: 1 }}
-                            />
-                        </Box>
-                        <TextField
-                            label="Due Date"
-                            type="date"
-                            value={formData.dueDate}
-                            onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-                            InputLabelProps={{ shrink: true }}
-                            fullWidth
-                        />
+                        ) : (
+                            <>
+                                <TextField
+                                    label="Task Title"
+                                    value={formData.title}
+                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                    fullWidth
+                                    required
+                                />
+                                <TextField
+                                    label="Description"
+                                    multiline
+                                    rows={2}
+                                    value={formData.description}
+                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                    fullWidth
+                                />
+                                <FormControl fullWidth required>
+                                    <InputLabel>Project</InputLabel>
+                                    <Select
+                                        value={formData.projectId}
+                                        onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+                                        label="Project"
+                                    >
+                                        {projects.map((p) => (
+                                            <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                                <FormControl fullWidth>
+                                    <InputLabel>Assign To</InputLabel>
+                                    <Select
+                                        value={formData.assignedToId}
+                                        onChange={(e) => setFormData({ ...formData, assignedToId: e.target.value })}
+                                        label="Assign To"
+                                    >
+                                        <MenuItem value="">Unassigned</MenuItem>
+                                        {teamMembers.map((m) => (
+                                            <MenuItem key={m.id} value={m.id}>
+                                                {m.firstName} {m.lastName} ({m.globalRole})
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                                <Box display="flex" gap={2}>
+                                    <FormControl sx={{ flex: 1 }}>
+                                        <InputLabel>Type</InputLabel>
+                                        <Select
+                                            value={formData.taskType}
+                                            onChange={(e) => setFormData({ ...formData, taskType: e.target.value })}
+                                            label="Type"
+                                        >
+                                            <MenuItem value="DEVELOPMENT">Development</MenuItem>
+                                            <MenuItem value="DESIGN">Design</MenuItem>
+                                            <MenuItem value="TESTING">Testing</MenuItem>
+                                            <MenuItem value="DOCUMENTATION">Documentation</MenuItem>
+                                            <MenuItem value="REVIEW">Review</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                    <FormControl sx={{ flex: 1 }}>
+                                        <InputLabel>Priority</InputLabel>
+                                        <Select
+                                            value={formData.priority}
+                                            onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                                            label="Priority"
+                                        >
+                                            <MenuItem value="LOW">Low</MenuItem>
+                                            <MenuItem value="MEDIUM">Medium</MenuItem>
+                                            <MenuItem value="HIGH">High</MenuItem>
+                                            <MenuItem value="CRITICAL">Critical</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                </Box>
+                                <Box display="flex" gap={2}>
+                                    <FormControl sx={{ flex: 1 }}>
+                                        <InputLabel>Status</InputLabel>
+                                        <Select
+                                            value={formData.status}
+                                            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                            label="Status"
+                                        >
+                                            <MenuItem value="TODO">To Do</MenuItem>
+                                            <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                                            <MenuItem value="IN_REVIEW">In Review</MenuItem>
+                                            <MenuItem value="COMPLETED">Completed</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                    <TextField
+                                        label="Est. Hours"
+                                        type="number"
+                                        value={formData.estimatedHours}
+                                        onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
+                                        sx={{ flex: 1 }}
+                                    />
+                                </Box>
+                                <TextField
+                                    label="Due Date"
+                                    type="date"
+                                    value={formData.dueDate}
+                                    onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                                    InputLabelProps={{ shrink: true }}
+                                    fullWidth
+                                />
+                            </>
+                        )}
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>

@@ -418,6 +418,14 @@ export const completeOnboarding = async (req: AuthRequest, res: Response) => {
         const user = await prisma.user.update({
             where: { id: userId },
             data: { globalRole: role },
+            select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                globalRole: true,
+                avatarUrl: true,
+            },
         });
 
         // Generate new tokens with updated role
@@ -439,13 +447,11 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
             await tx.project.deleteMany({ where: { createdById: userId } });
             await tx.task.deleteMany({ where: { createdById: userId } });
             await tx.bug.deleteMany({ where: { reportedById: userId } });
-            await tx.task.updateMany({
-                where: { assignedToId: userId },
-                data: { assignedToId: null }
+            await tx.task.deleteMany({
+                where: { assignedToId: userId }
             });
-            await tx.bug.updateMany({
-                where: { assignedToId: userId },
-                data: { assignedToId: null }
+            await tx.bug.deleteMany({
+                where: { assignedToId: userId }
             });
             await tx.comment.deleteMany({ where: { userId } });
             await tx.notification.deleteMany({ where: { userId } });

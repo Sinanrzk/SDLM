@@ -17,7 +17,10 @@ const Login: React.FC = () => {
         try {
             const response = await api.post('/auth/google', { token: credentialResponse.credential });
             dispatch(loginSuccess(response.data));
-            navigate('/');
+
+            // Redirect new users (role still USER) to role selection
+            const isNew = response.data.isNewUser || response.data.user?.globalRole === 'USER';
+            navigate(isNew ? '/select-role' : '/');
         } catch (err: any) {
             dispatch(loginFailure(err.response?.data?.message || 'Google Login failed'));
         }

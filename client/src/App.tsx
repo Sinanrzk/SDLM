@@ -17,6 +17,7 @@ const UserManagement = lazy(() => import('./pages/UserManagement'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Activity = lazy(() => import('./pages/Activity'));
 const Notifications = lazy(() => import('./pages/Notifications'));
+const RoleSelect = lazy(() => import('./pages/RoleSelect'));
 
 // Loading Spinner
 const LoadingFallback = () => (
@@ -53,6 +54,11 @@ const App: React.FC = () => {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/select-role" element={
+          <ProtectedRoute>
+            <RoleSelect />
+          </ProtectedRoute>
+        } />
 
         <Route path="/" element={
           <ProtectedRoute>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { styled, useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -12,6 +12,7 @@ import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import Container from '@mui/material/Container';
 import Chip from '@mui/material/Chip';
+import Badge from '@mui/material/Badge';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import LogoutIcon from '@mui/icons-material/Logout';
@@ -33,6 +34,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
 import type { RootState } from '../../store/store';
+import api from '../../services/api';
 
 
 const drawerWidth: number = 240;
@@ -111,6 +113,7 @@ const roleColorMap: Record<string, string> = {
 
 const MainLayout: React.FC = () => {
     const [open, setOpen] = useState(true);
+    const [unreadCount, setUnreadCount] = useState(0);
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
@@ -121,6 +124,21 @@ const MainLayout: React.FC = () => {
 
     const userRole = user?.globalRole || 'USER';
     const isAdminOrPM = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
+
+    const fetchUnreadCount = useCallback(async () => {
+        try {
+            const response = await api.get('/notifications');
+            setUnreadCount(response.data.unreadCount || 0);
+        } catch (error) {
+            // silently fail
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchUnreadCount();
+        const interval = setInterval(fetchUnreadCount, 30000);
+        return () => clearInterval(interval);
+    }, [fetchUnreadCount]);
 
     useEffect(() => {
         if (isMobile) {
@@ -168,7 +186,7 @@ const MainLayout: React.FC = () => {
         { path: '/team', label: 'Team', icon: <GroupIcon />, show: true },
         { path: '/users', label: 'Users', icon: <PersonIcon />, show: isAdminOrPM },
         { path: '/activity', label: 'Activity', icon: <HistoryIcon />, show: isAdminOrPM },
-        { path: '/notifications', label: 'Notifications', icon: <NotificationsIcon />, show: true },
+        { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: true },
     ];
 
     const renderNavItems = (withToggle = false) => (
@@ -241,8 +259,10 @@ const MainLayout: React.FC = () => {
                     >
                         {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
                     </IconButton>
-                    <IconButton color="inherit" onClick={() => navigate('/notifications')}>
-                        <NotificationsIcon />
+                    <IconButton color="inherit" onClick={() => { navigate('/notifications'); fetchUnreadCount(); }}>
+                        <Badge badgeContent={unreadCount} color="error" max={99}>
+                            <NotificationsIcon />
+                        </Badge>
                     </IconButton>
                     <IconButton color="inherit" onClick={() => navigate('/profile')}>
                         <PersonIcon />

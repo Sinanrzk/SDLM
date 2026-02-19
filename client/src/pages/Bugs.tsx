@@ -3,7 +3,7 @@ import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
     TableBody, TableRow, TableCell, Chip, IconButton, Paper, TableContainer, Stack,
-    useTheme, useMediaQuery
+    useTheme, useMediaQuery, Avatar, Switch, FormControlLabel
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -11,6 +11,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 
 interface Bug {
     id: string;
@@ -20,6 +22,8 @@ interface Bug {
     status: string;
     projectId: string;
     createdAt: string;
+    assignedToId?: string | null;
+    assignedTo?: { id: string; firstName: string; lastName: string; avatarUrl: string | null } | null;
     reportedBy?: {
         id: string;
         firstName: string;
@@ -33,6 +37,14 @@ interface Project {
     name: string;
 }
 
+interface TeamMember {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    globalRole: string;
+}
+
 const severityColors: Record<string, string> = {
     LOW: '#11998e',
     MEDIUM: '#d36d7bb4',
@@ -41,17 +53,21 @@ const severityColors: Record<string, string> = {
 };
 
 const statusColors: Record<string, string> = {
-    OPEN: '#667eea',
-    IN_PROGRESS: '#f5576c',
-    RESOLVED: '#11998e',
-    CLOSED: '#4facfe',
-    WONT_FIX: '#9e9e9e',
+    OPEN: 'error.main',
+    IN_PROGRESS: 'warning.main',
+    RESOLVED: 'success.main',
+    VERIFIED: 'info.main',
+    CLOSED: 'primary.main',
+    WONT_FIX: 'text.disabled',
+    UNRESOLVED: 'error.dark'
 };
 
 const Bugs: React.FC = () => {
     const [bugs, setBugs] = useState<Bug[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
+    const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
     const [openDialog, setOpenDialog] = useState(false);
+    const [showClosed, setShowClosed] = useState(false);
     const [editingBug, setEditingBug] = useState<Bug | null>(null);
     const [formData, setFormData] = useState({
         title: '',
@@ -59,6 +75,7 @@ const Bugs: React.FC = () => {
         projectId: '',
         severity: 'MEDIUM',
         status: 'OPEN',
+        assignedToId: '',
         stepsToReproduce: '',
         expectedBehavior: '',
         actualBehavior: '',
@@ -66,10 +83,19 @@ const Bugs: React.FC = () => {
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const user = useSelector((state: RootState) => state.auth.user);
+    const userRole = user?.globalRole || '';
+    const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
+    // Only Tester and Admin can report bugs (PM removed)
+    const canReportBugs = userRole === 'ADMIN' || userRole === 'TESTER';
+    const canDeleteBugs = isPMOrAdmin || userRole === 'TESTER';
 
     useEffect(() => {
         fetchBugs();
         fetchProjects();
+        if (isPMOrAdmin) {
+            fetchTeamMembers();
+        }
     }, []);
 
     const fetchBugs = async () => {
@@ -90,6 +116,15 @@ const Bugs: React.FC = () => {
         }
     };
 
+    const fetchTeamMembers = async () => {
+        try {
+            const response = await api.get('/users');
+            setTeamMembers(response.data);
+        } catch (error) {
+            console.error('Error fetching team members:', error);
+        }
+    };
+
     const handleOpenDialog = (bug?: Bug) => {
         if (bug) {
             setEditingBug(bug);
@@ -99,6 +134,7 @@ const Bugs: React.FC = () => {
                 projectId: bug.projectId,
                 severity: bug.severity,
                 status: bug.status,
+                assignedToId: bug.assignedToId || '',
                 stepsToReproduce: '',
                 expectedBehavior: '',
                 actualBehavior: '',
@@ -111,6 +147,7 @@ const Bugs: React.FC = () => {
                 projectId: projects[0]?.id || '',
                 severity: 'MEDIUM',
                 status: 'OPEN',
+                assignedToId: '',
                 stepsToReproduce: '',
                 expectedBehavior: '',
                 actualBehavior: '',
@@ -126,10 +163,18 @@ const Bugs: React.FC = () => {
 
     const handleSubmit = async () => {
         try {
-            if (editingBug) {
-                await api.put(`/bugs/${editingBug.id}`, formData);
+            const submitData: any = {
+                ...formData,
+                assignedToId: formData.assignedToId || null,
+            };
+
+            // Developers can only submit status updates
+            if (userRole === 'DEVELOPER' && editingBug) {
+                await api.put(`/bugs/${editingBug.id}`, { status: formData.status });
+            } else if (editingBug) {
+                await api.put(`/bugs/${editingBug.id}`, submitData);
             } else {
-                await api.post('/bugs', formData);
+                await api.post('/bugs', submitData);
             }
             fetchBugs();
             handleCloseDialog();
@@ -152,6 +197,12 @@ const Bugs: React.FC = () => {
 
     const getProjectName = (projectId: string) => projects.find((p) => p.id === projectId)?.name || 'Unknown';
 
+    // Developers editing: only show status field
+    const isDevEditing = userRole === 'DEVELOPER' && editingBug;
+    const isTesterEditing = userRole === 'TESTER' && editingBug;
+
+    const filteredBugs = bugs.filter(bug => showClosed || bug.status !== 'CLOSED');
+
     return (
         <Box>
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
@@ -166,21 +217,31 @@ const Bugs: React.FC = () => {
                         Bug Tracker
                     </Typography>
                 </Box>
-                <Button
-                    variant="contained"
-                    startIcon={<AddIcon />}
-                    onClick={() => handleOpenDialog()}
-                    disabled={projects.length === 0}
-                    color="error"
-                >
-                    Report Bug
-                </Button>
+                <Box display="flex" gap={2} alignItems="center">
+                    <FormControlLabel
+                        control={<Switch checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />}
+                        label="Show Closed"
+                    />
+                    {canReportBugs && (
+                        <Button
+                            variant="contained"
+                            startIcon={<AddIcon />}
+                            onClick={() => handleOpenDialog()}
+                            disabled={projects.length === 0}
+                            color="error"
+                        >
+                            Report Bug
+                        </Button>
+                    )}
+                </Box>
             </Box>
 
             {projects.length === 0 ? (
                 <Box textAlign="center" py={8}>
                     <Typography color="text.secondary" variant="h6">
-                        Please create a project first before reporting bugs.
+                        {canReportBugs
+                            ? 'Please create a project first before reporting bugs.'
+                            : 'No bugs assigned to you yet.'}
                     </Typography>
                 </Box>
             ) : (
@@ -192,13 +253,14 @@ const Bugs: React.FC = () => {
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Severity</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Status</TableCell>
+                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Assigned To</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported By</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {bugs.map((bug) => (
+                            {filteredBugs.map((bug) => (
                                 <TableRow key={bug.id} hover>
                                     <TableCell>
                                         <Typography variant="body2" fontWeight="600">{bug.title}</Typography>
@@ -224,6 +286,23 @@ const Bugs: React.FC = () => {
                                         />
                                     </TableCell>
                                     <TableCell>
+                                        {bug.assignedTo ? (
+                                            <Box display="flex" alignItems="center" gap={0.5}>
+                                                <Avatar
+                                                    src={bug.assignedTo.avatarUrl || undefined}
+                                                    sx={{ width: 24, height: 24, fontSize: '0.75rem' }}
+                                                >
+                                                    {bug.assignedTo.firstName[0]}
+                                                </Avatar>
+                                                <Typography variant="body2">
+                                                    {bug.assignedTo.firstName} {bug.assignedTo.lastName}
+                                                </Typography>
+                                            </Box>
+                                        ) : (
+                                            <Typography variant="body2" color="text.secondary">Unassigned</Typography>
+                                        )}
+                                    </TableCell>
+                                    <TableCell>
                                         <Typography variant="body2">
                                             {bug.reportedBy
                                                 ? `${bug.reportedBy.firstName} ${bug.reportedBy.lastName}`
@@ -237,9 +316,11 @@ const Bugs: React.FC = () => {
                                         <IconButton size="small" onClick={() => handleOpenDialog(bug)} color="primary">
                                             <EditIcon fontSize="small" />
                                         </IconButton>
-                                        <IconButton size="small" onClick={() => handleDelete(bug.id)} color="error">
-                                            <DeleteIcon fontSize="small" />
-                                        </IconButton>
+                                        {canDeleteBugs && (
+                                            <IconButton size="small" onClick={() => handleDelete(bug.id)} color="error">
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -256,54 +337,13 @@ const Bugs: React.FC = () => {
                 fullScreen={isMobile}
             >
                 <DialogTitle sx={{ bgcolor: 'error.main', color: 'white' }}>
-                    {editingBug ? 'Edit Bug' : 'Report Bug'}
+                    {editingBug ? (isDevEditing ? 'Update Bug Status' : 'Edit Bug') : 'Report Bug'}
                 </DialogTitle>
                 <DialogContent sx={{ mt: 2 }}>
                     <Stack spacing={2} sx={{ mt: 1 }}>
-                        <TextField
-                            label="Bug Title"
-                            value={formData.title}
-                            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                            fullWidth
-                            required
-                        />
-                        <TextField
-                            label="Description"
-                            multiline
-                            rows={3}
-                            value={formData.description}
-                            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                            fullWidth
-                            required
-                        />
-                        <Box display="flex" gap={2} flexWrap="wrap">
-                            <FormControl sx={{ flex: '1 1 200px' }}>
-                                <InputLabel>Project</InputLabel>
-                                <Select
-                                    value={formData.projectId}
-                                    onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
-                                    label="Project"
-                                    required
-                                >
-                                    {projects.map((p) => (
-                                        <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
-                            <FormControl sx={{ flex: '1 1 150px' }}>
-                                <InputLabel>Severity</InputLabel>
-                                <Select
-                                    value={formData.severity}
-                                    onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
-                                    label="Severity"
-                                >
-                                    <MenuItem value="LOW">Low</MenuItem>
-                                    <MenuItem value="MEDIUM">Medium</MenuItem>
-                                    <MenuItem value="HIGH">High</MenuItem>
-                                    <MenuItem value="CRITICAL">Critical</MenuItem>
-                                </Select>
-                            </FormControl>
-                            <FormControl sx={{ flex: '1 1 150px' }}>
+                        {/* Developers editing can only change status */}
+                        {isDevEditing ? (
+                            <FormControl fullWidth>
                                 <InputLabel>Status</InputLabel>
                                 <Select
                                     value={formData.status}
@@ -317,33 +357,175 @@ const Bugs: React.FC = () => {
                                     <MenuItem value="WONT_FIX">Won't Fix</MenuItem>
                                 </Select>
                             </FormControl>
-                        </Box>
-                        <TextField
-                            label="Steps to Reproduce"
-                            multiline
-                            rows={2}
-                            value={formData.stepsToReproduce}
-                            onChange={(e) => setFormData({ ...formData, stepsToReproduce: e.target.value })}
-                            fullWidth
-                        />
-                        <Box display="flex" gap={2} flexWrap="wrap">
-                            <TextField
-                                label="Expected Behavior"
-                                multiline
-                                rows={2}
-                                value={formData.expectedBehavior}
-                                onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
-                                sx={{ flex: '1 1 200px' }}
-                            />
-                            <TextField
-                                label="Actual Behavior"
-                                multiline
-                                rows={2}
-                                value={formData.actualBehavior}
-                                onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
-                                sx={{ flex: '1 1 200px' }}
-                            />
-                        </Box>
+                        ) : userRole === 'PROJECT_MANAGER' && editingBug ? (
+                            // PM Restricted View: Read-only details, only Assignment allowed
+                            <>
+                                <TextField
+                                    label="Bug Title"
+                                    value={formData.title}
+                                    fullWidth
+                                    InputProps={{ readOnly: true }}
+                                    variant="filled"
+                                />
+                                <TextField
+                                    label="Description"
+                                    multiline
+                                    rows={3}
+                                    value={formData.description}
+                                    fullWidth
+                                    InputProps={{ readOnly: true }}
+                                    variant="filled"
+                                />
+                                <Box display="flex" gap={2}>
+                                    <Chip label={`Severity: ${formData.severity}`} color={severityColors[formData.severity] as any || 'default'} />
+                                    <Chip label={`Status: ${formData.status}`} color={statusColors[formData.status] as any || 'default'} />
+                                </Box>
+
+                                <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Assign Developer</Typography>
+                                <FormControl fullWidth>
+                                    <InputLabel>Assign To</InputLabel>
+                                    <Select
+                                        value={formData.assignedToId}
+                                        onChange={(e) => setFormData({ ...formData, assignedToId: e.target.value })}
+                                        label="Assign To"
+                                    >
+                                        <MenuItem value="">Unassigned</MenuItem>
+                                        {teamMembers
+                                            .filter(m => m.globalRole === 'DEVELOPER') // Only show developers? Or rely on backend validation? Better to filter.
+                                            // Ideally we should filter by Project Membership too, but we are fetching all users in fetchTeamMembers currently.
+                                            // The backend validates strictly.
+                                            .map((m) => (
+                                                <MenuItem key={m.id} value={m.id}>
+                                                    {m.firstName} {m.lastName} ({m.globalRole})
+                                                </MenuItem>
+                                            ))}
+                                    </Select>
+                                </FormControl>
+                            </>
+                        ) : isTesterEditing ? (
+                            <FormControl fullWidth sx={{ mt: 2 }}>
+                                <InputLabel>Status</InputLabel>
+                                <Select
+                                    value={formData.status}
+                                    label="Status"
+                                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
+                                    // Tester can only change status if it's NOT OPEN (or to other statuses)
+                                    // "Initialy when a tester reports a bug, the bug status should be only open, after developer updates its status then tester can update..."
+                                    disabled={editingBug.status === 'OPEN'}
+                                >
+                                    {/* If disabled, it shows current value. If enabled, show options */}
+                                    <MenuItem value="VERIFIED">Verified</MenuItem>
+                                    <MenuItem value="CLOSED">Closed</MenuItem>
+                                    <MenuItem value="UNRESOLVED">Unresolved</MenuItem>
+                                </Select>
+                                {editingBug.status === 'OPEN' && (
+                                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                                        You can only update status after a developer has worked on this bug.
+                                    </Typography>
+                                )}
+                            </FormControl>
+                        ) : (
+                            <>
+                                <TextField
+                                    label="Bug Title"
+                                    value={formData.title}
+                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                    fullWidth
+                                    required
+                                />
+                                <TextField
+                                    label="Description"
+                                    multiline
+                                    rows={3}
+                                    value={formData.description}
+                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                    fullWidth
+                                    required
+                                />
+                                <Box display="flex" gap={2} flexWrap="wrap">
+                                    <FormControl sx={{ flex: '1 1 200px' }}>
+                                        <InputLabel>Project</InputLabel>
+                                        <Select
+                                            value={formData.projectId}
+                                            onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+                                            label="Project"
+                                            required
+                                        >
+                                            {projects.map((p) => (
+                                                <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
+                                    <FormControl sx={{ flex: '1 1 150px' }}>
+                                        <InputLabel>Severity</InputLabel>
+                                        <Select
+                                            value={formData.severity}
+                                            onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
+                                            label="Severity"
+                                        >
+                                            <MenuItem value="LOW">Low</MenuItem>
+                                            <MenuItem value="MEDIUM">Medium</MenuItem>
+                                            <MenuItem value="HIGH">High</MenuItem>
+                                            <MenuItem value="CRITICAL">Critical</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                    <FormControl sx={{ flex: '1 1 150px' }}>
+                                        <InputLabel>Status</InputLabel>
+                                        <Select
+                                            value={formData.status}
+                                            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                            label="Status"
+                                            disabled={userRole === 'TESTER'} // Testers reporting new bugs -> Fixed to OPEN
+                                        >
+                                            <MenuItem value="OPEN">Open</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                </Box>
+                                {userRole === 'ADMIN' && (
+                                    <FormControl fullWidth>
+                                        <InputLabel>Assign To</InputLabel>
+                                        <Select
+                                            value={formData.assignedToId}
+                                            onChange={(e) => setFormData({ ...formData, assignedToId: e.target.value })}
+                                            label="Assign To"
+                                        >
+                                            <MenuItem value="">Unassigned</MenuItem>
+                                            {teamMembers.map((m) => (
+                                                <MenuItem key={m.id} value={m.id}>
+                                                    {m.firstName} {m.lastName} ({m.globalRole})
+                                                </MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
+                                )}
+                                <TextField
+                                    label="Steps to Reproduce"
+                                    multiline
+                                    rows={2}
+                                    value={formData.stepsToReproduce}
+                                    onChange={(e) => setFormData({ ...formData, stepsToReproduce: e.target.value })}
+                                    fullWidth
+                                />
+                                <Box display="flex" gap={2} flexWrap="wrap">
+                                    <TextField
+                                        label="Expected Behavior"
+                                        multiline
+                                        rows={2}
+                                        value={formData.expectedBehavior}
+                                        onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
+                                        sx={{ flex: '1 1 200px' }}
+                                    />
+                                    <TextField
+                                        label="Actual Behavior"
+                                        multiline
+                                        rows={2}
+                                        value={formData.actualBehavior}
+                                        onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
+                                        sx={{ flex: '1 1 200px' }}
+                                    />
+                                </Box>
+                            </>
+                        )}
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>

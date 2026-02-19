@@ -16,10 +16,20 @@ const Profile: React.FC = () => {
     const { user } = useSelector((state: RootState) => state.auth);
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+    const [deleteStep, setDeleteStep] = useState(0); // 0: closed, 1: warning (PM), 2: confirmation
     const [loading, setLoading] = useState(false);
 
     if (!user) return null;
+
+    const isPM = user.globalRole === 'PROJECT_MANAGER';
+
+    const handleDeleteClick = () => {
+        if (isPM) {
+            setDeleteStep(1);
+        } else {
+            setDeleteStep(2);
+        }
+    };
 
     const handleDeleteAccount = async () => {
         setLoading(true);
@@ -32,7 +42,7 @@ const Profile: React.FC = () => {
             alert('Failed to delete account. Please try again.');
         } finally {
             setLoading(false);
-            setOpenDeleteDialog(false);
+            setDeleteStep(0);
         }
     };
 
@@ -80,7 +90,7 @@ const Profile: React.FC = () => {
                             variant="outlined"
                             color="error"
                             startIcon={<DeleteIcon />}
-                            onClick={() => setOpenDeleteDialog(true)}
+                            onClick={handleDeleteClick}
                         >
                             Delete Account
                         </Button>
@@ -90,20 +100,31 @@ const Profile: React.FC = () => {
 
             {/* Delete Confirmation Dialog */}
             <Dialog
-                open={openDeleteDialog}
-                onClose={() => setOpenDeleteDialog(false)}
+                open={deleteStep > 0}
+                onClose={() => setDeleteStep(0)}
             >
-                <DialogTitle sx={{ color: 'error.main' }}>Delete Account?</DialogTitle>
+                <DialogTitle sx={{ color: 'error.main' }}>
+                    {deleteStep === 1 ? 'Critical Warning' : 'Delete Account?'}
+                </DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        Are you sure you want to permanently delete your account? This action cannot be undone and will remove all your data, including project memberships.
+                        {deleteStep === 1
+                            ? "Warning: You are a Project Manager. Deleting your account requires you to assign a new PM to your projects, or they may become inaccessible. Are you sure you want to proceed?"
+                            : "Are you sure you want to permanently delete your account? This action cannot be undone and will remove all your data, including cascading deletion of your assigned tasks and bugs."
+                        }
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
-                    <Button onClick={handleDeleteAccount} color="error" variant="contained" autoFocus disabled={loading}>
-                        {loading ? 'Deleting...' : 'Delete Permanently'}
-                    </Button>
+                    <Button onClick={() => setDeleteStep(0)}>Cancel</Button>
+                    {deleteStep === 1 ? (
+                        <Button onClick={() => setDeleteStep(2)} color="error" variant="outlined">
+                            Proceed to Delete
+                        </Button>
+                    ) : (
+                        <Button onClick={handleDeleteAccount} color="error" variant="contained" autoFocus disabled={loading}>
+                            {loading ? 'Deleting...' : 'Delete Permanently'}
+                        </Button>
+                    )}
                 </DialogActions>
             </Dialog>
         </Box>

@@ -194,8 +194,10 @@ enum BugStatus {
   OPEN
   IN_PROGRESS
   RESOLVED
+  VERIFIED
   CLOSED
   WONT_FIX
+  UNRESOLVED
 }
 
 
