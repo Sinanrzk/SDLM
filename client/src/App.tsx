@@ -7,7 +7,6 @@ import { CircularProgress, Box, Typography } from '@mui/material';
 
 // Lazy Load Pages
 const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Projects = lazy(() => import('./pages/Projects'));
 const Tasks = lazy(() => import('./pages/Tasks'));
@@ -19,7 +18,6 @@ const Activity = lazy(() => import('./pages/Activity'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const RoleSelect = lazy(() => import('./pages/RoleSelect'));
 const CalendarPage = lazy(() => import('./pages/Calendar'));
-const TimeLogs = lazy(() => import('./pages/TimeLogs'));
 
 // Loading Spinner
 const LoadingFallback = () => (
@@ -55,7 +53,6 @@ const App: React.FC = () => {
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
         <Route path="/select-role" element={
           <ProtectedRoute>
             <RoleSelect />
@@ -77,7 +74,6 @@ const App: React.FC = () => {
           <Route path="activity" element={<Activity />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="time-logs" element={<TimeLogs />} />
         </Route>
       </Routes>
     </Suspense>

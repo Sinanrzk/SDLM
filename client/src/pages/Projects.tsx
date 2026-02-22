@@ -11,6 +11,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import api from '../services/api';
+import { formatDate } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
 
@@ -266,9 +267,9 @@ const Projects: React.FC = () => {
                                         <Box display="flex" alignItems="center" gap={0.5} mb={2}>
                                             <CalendarTodayIcon fontSize="small" color="action" />
                                             <Typography variant="body2" color="text.secondary">
-                                                {project.startDate && new Date(project.startDate).toLocaleDateString()}
+                                                {project.startDate && formatDate(project.startDate)}
                                                 {project.startDate && project.endDate && ' - '}
-                                                {project.endDate && new Date(project.endDate).toLocaleDateString()}
+                                                {project.endDate && formatDate(project.endDate)}
                                             </Typography>
                                         </Box>
                                     )}

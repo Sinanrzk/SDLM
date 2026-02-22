@@ -8,6 +8,7 @@ import {
 import DeleteIcon from '@mui/icons-material/Delete';
 import LogoutIcon from '@mui/icons-material/Logout';
 import api from '../services/api';
+import { formatDate } from '../utils/formatDate';
 import { logout } from '../store/slices/authSlice';
 import type { RootState } from '../store/store';
 import { useNavigate } from 'react-router-dom';
@@ -68,7 +69,7 @@ const Profile: React.FC = () => {
                             <Chip label={user.email} variant="outlined" />
                         </Box>
                         <Typography variant="body1" color="text.secondary">
-                            Member since: {new Date().toLocaleDateString()}
+                            Member since: {formatDate(new Date().toISOString())}
                         </Typography>
                     </Box>
                 </Box>

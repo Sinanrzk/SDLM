@@ -94,7 +94,6 @@ model ProjectMember {
   role          ProjectRole
   assignedDate  DateTime    @default(now()) @map("assigned_date")
   isActive      Boolean     @default(true) @map("is_active")
-  hourlyRate    Decimal?    @db.Decimal(10, 2) @map("hourly_rate")
   
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -123,18 +122,14 @@ model Task {
   actualHours     Decimal    @default(0) @db.Decimal(5, 2) @map("actual_hours")
   startDate       DateTime?  @map("start_date")
   dueDate         DateTime?  @map("due_date")
-  completedDate   DateTime?  @map("completed_date")
-  parentTaskId    String?    @map("parent_task_id")
-  storyPoints     Int?       @map("story_points")
-  tags            String[]
+
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
   
   project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   assignedTo   User?     @relation("TaskAssignee", fields: [assignedToId], references: [id])
   createdBy    User      @relation("TaskCreator", fields: [createdById], references: [id])
-  parentTask   Task?     @relation("SubTasks", fields: [parentTaskId], references: [id])
-  subTasks     Task[]    @relation("SubTasks")
+
   comments     Comment[]
 
   @@map("tasks")
@@ -159,7 +154,7 @@ enum TaskStatus {
 model Bug {
   id                  String       @id @default(uuid())
   projectId           String       @map("project_id")
-  taskId              String?      @map("task_id")
+
   title               String
   description         String
   severity            BugSeverity  @default(MEDIUM)
@@ -208,7 +203,7 @@ model Comment {
   taskId          String?       @map("task_id")
   bugId           String?       @map("bug_id")
   content         String
-  mentions        String[]
+
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
   

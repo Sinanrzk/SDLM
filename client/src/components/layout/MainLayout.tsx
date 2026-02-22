@@ -31,7 +31,6 @@ import PersonIcon from '@mui/icons-material/Person';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import HistoryIcon from '@mui/icons-material/History';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
@@ -191,7 +190,6 @@ const MainLayout: React.FC = () => {
         { path: '/activity', label: 'Activity', icon: <HistoryIcon />, show: isAdminOrPM },
         { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: true },
         { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: true },
-        { path: '/time-logs', label: 'Time Logs', icon: <AccessTimeIcon />, show: true },
     ];
 
     const renderNavItems = (withToggle = false) => (
@@ -241,6 +239,7 @@ const MainLayout: React.FC = () => {
                         SDLM
                     </Typography>
                     <GlobalSearch />
+                    <Box sx={{ flexGrow: 1 }} />
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Typography variant="body1" sx={{ display: { xs: 'none', sm: 'block' } }}>
                             {user?.firstName} {user?.lastName}

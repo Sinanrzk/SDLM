@@ -39,7 +39,6 @@ import userRoutes from './routes/users';
 import notificationRoutes from './routes/notifications';
 import activityRoutes from './routes/activities';
 import searchRoutes from './routes/search';
-import timeLogRoutes from './routes/timeLogs';
 import { startDeadlineReminder } from './cron/deadlineReminder';
 
 app.use('/api/auth', authRoutes);
@@ -52,7 +51,6 @@ app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/activities', activityRoutes);
 app.use('/api/search', searchRoutes);
-app.use('/api/time-logs', timeLogRoutes);
 
 // Basic route
 app.get('/', (req: express.Request, res: express.Response) => {

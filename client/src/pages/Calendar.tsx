@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
     Box, Typography, Paper, Dialog, DialogTitle, DialogContent,
-    List, ListItem, ListItemText, Chip, Snackbar, Alert
+    List, ListItem, ListItemText, Chip, Snackbar, Alert, useTheme
 } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import FullCalendar from '@fullcalendar/react';
@@ -9,6 +9,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import type { EventInput, EventClickArg, EventDropArg } from '@fullcalendar/core';
 import api from '../services/api';
+import { formatDate } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
 
@@ -21,11 +22,14 @@ interface Task {
     dueDate: string | null;
     projectId: string;
     assignedTo?: { firstName: string; lastName: string } | null;
+    project?: { id: string; name: string } | null;
 }
 
 interface Project {
     id: string;
     name: string;
+    endDate: string | null;
+    status: string;
 }
 
 const statusColors: Record<string, string> = {
@@ -52,6 +56,8 @@ const Calendar: React.FC = () => {
         open: false, message: '', severity: 'success',
     });
 
+    const theme = useTheme();
+    const isDark = theme.palette.mode === 'dark';
     const user = useSelector((state: RootState) => state.auth.user);
     const userRole = user?.globalRole || '';
     const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
@@ -82,26 +88,47 @@ const Calendar: React.FC = () => {
     const getProjectName = (projectId: string) =>
         projects.find((p) => p.id === projectId)?.name || '';
 
-    // Map tasks to FullCalendar events
-    const events: EventInput[] = useMemo(() =>
-        tasks
+    // Build calendar events: tasks with due dates + project end dates
+    const events: EventInput[] = useMemo(() => {
+        // Task events — show tasks assigned to the current user
+        const taskEvents: EventInput[] = tasks
             .filter((t) => t.dueDate)
             .map((t) => ({
-                id: t.id,
-                title: t.title,
+                id: `task-${t.id}`,
+                title: `📋 ${t.title}`,
                 date: t.dueDate!.split('T')[0],
                 backgroundColor: statusColors[t.status] || '#64748b',
                 borderColor: 'transparent',
+                textColor: '#ffffff',
                 extendedProps: {
+                    type: 'task',
                     status: t.status,
                     priority: t.priority,
                     taskType: t.taskType,
                     projectId: t.projectId,
                     assignedTo: t.assignedTo,
                 },
-            })),
-        [tasks]
-    );
+            }));
+
+        // Project deadline events — visible to ALL team members
+        const projectEvents: EventInput[] = projects
+            .filter((p) => p.endDate && p.status !== 'COMPLETED')
+            .map((p) => ({
+                id: `project-${p.id}`,
+                title: `🏁 ${p.name} (Due)`,
+                date: p.endDate!.split('T')[0],
+                backgroundColor: isDark ? '#7c3aed' : '#6d28d9',
+                borderColor: 'transparent',
+                textColor: '#ffffff',
+                extendedProps: {
+                    type: 'project',
+                    projectName: p.name,
+                    status: p.status,
+                },
+            }));
+
+        return [...taskEvents, ...projectEvents];
+    }, [tasks, projects, isDark]);
 
     // Handle clicking on a date
     const handleDateClick = (info: { dateStr: string }) => {
@@ -111,22 +138,28 @@ const Calendar: React.FC = () => {
 
     // Handle clicking on an event
     const handleEventClick = (info: EventClickArg) => {
-        const task = tasks.find((t) => t.id === info.event.id);
-        if (task) {
-            setSelectedDate(task.dueDate ? task.dueDate.split('T')[0] : null);
-            setOpenDateDialog(true);
-        }
+        const dateStr = info.event.startStr;
+        setSelectedDate(dateStr);
+        setOpenDateDialog(true);
     };
 
-    // Handle drag-and-drop to reschedule (PM only)
+    // Handle drag-and-drop to reschedule (PM only) — only for tasks, not projects
     const handleEventDrop = async (info: EventDropArg) => {
+        const eventType = info.event.extendedProps.type;
+
+        if (eventType === 'project') {
+            info.revert();
+            setSnackbar({ open: true, message: 'Project deadlines cannot be rescheduled via drag', severity: 'error' });
+            return;
+        }
+
         if (!isPMOrAdmin) {
             info.revert();
             setSnackbar({ open: true, message: 'Only PMs and Admins can reschedule tasks', severity: 'error' });
             return;
         }
 
-        const taskId = info.event.id;
+        const taskId = info.event.id.replace('task-', '');
         const newDate = info.event.startStr;
 
         try {
@@ -141,8 +174,13 @@ const Calendar: React.FC = () => {
         }
     };
 
+    // All items on the selected date (tasks + projects)
     const tasksOnDate = selectedDate
         ? tasks.filter((t) => t.dueDate && t.dueDate.split('T')[0] === selectedDate)
+        : [];
+
+    const projectsOnDate = selectedDate
+        ? projects.filter((p) => p.endDate && p.endDate.split('T')[0] === selectedDate)
         : [];
 
     return (
@@ -154,7 +192,11 @@ const Calendar: React.FC = () => {
                 </Typography>
             </Box>
 
-            <Paper sx={{ p: 2 }}>
+            <Paper sx={{
+                p: 2,
+                bgcolor: isDark ? '#0f172a' : '#fff',
+                border: isDark ? '1px solid rgba(59, 130, 246, 0.15)' : 'none',
+            }}>
                 <Box sx={{
                     '& .fc': {
                         fontFamily: 'inherit',
@@ -162,10 +204,12 @@ const Calendar: React.FC = () => {
                     '& .fc-toolbar-title': {
                         fontSize: '1.2rem !important',
                         fontWeight: 600,
+                        color: isDark ? '#e2e8f0 !important' : 'inherit',
                     },
                     '& .fc-button': {
                         bgcolor: '#2563eb !important',
                         borderColor: '#2563eb !important',
+                        color: '#fff !important',
                         fontSize: '0.8rem !important',
                         textTransform: 'capitalize !important' as any,
                     },
@@ -177,20 +221,48 @@ const Calendar: React.FC = () => {
                     },
                     '& .fc-daygrid-event': {
                         borderRadius: '4px !important',
-                        padding: '2px 4px !important',
+                        padding: '2px 6px !important',
                         fontSize: '0.75rem !important',
                         cursor: 'pointer',
                     },
                     '& .fc-day-today': {
-                        bgcolor: 'rgba(59, 130, 246, 0.06) !important',
+                        bgcolor: isDark
+                            ? 'rgba(59, 130, 246, 0.12) !important'
+                            : 'rgba(59, 130, 246, 0.06) !important',
                     },
                     '& .fc-daygrid-day:hover': {
-                        bgcolor: 'rgba(59, 130, 246, 0.03)',
+                        bgcolor: isDark
+                            ? 'rgba(59, 130, 246, 0.08)'
+                            : 'rgba(59, 130, 246, 0.03)',
                     },
+                    // Dark mode: day numbers, day headers, text
                     '& .fc th': {
                         fontWeight: 600,
                         fontSize: '0.8rem',
                         padding: '8px',
+                        color: isDark ? '#94a3b8 !important' : 'inherit',
+                        borderColor: isDark ? 'rgba(51, 65, 85, 0.5) !important' : undefined,
+                    },
+                    '& .fc td': {
+                        borderColor: isDark ? 'rgba(51, 65, 85, 0.5) !important' : undefined,
+                    },
+                    '& .fc-daygrid-day-number': {
+                        color: isDark ? '#cbd5e1 !important' : 'inherit',
+                    },
+                    '& .fc-col-header-cell-cushion': {
+                        color: isDark ? '#94a3b8 !important' : 'inherit',
+                    },
+                    '& .fc-daygrid-day-frame': {
+                        minHeight: '80px',
+                    },
+                    // More events link
+                    '& .fc-daygrid-more-link': {
+                        color: isDark ? '#60a5fa !important' : '#2563eb !important',
+                        fontWeight: 600,
+                    },
+                    // Scrollbar on dark
+                    '& .fc-scrollgrid': {
+                        borderColor: isDark ? 'rgba(51, 65, 85, 0.5) !important' : undefined,
                     },
                 }}>
                     <FullCalendar
@@ -213,44 +285,84 @@ const Calendar: React.FC = () => {
                 </Box>
             </Paper>
 
-            {/* Date Tasks Dialog */}
+            {/* Date Detail Dialog */}
             <Dialog open={openDateDialog} onClose={() => setOpenDateDialog(false)} maxWidth="sm" fullWidth>
-                <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
-                    Tasks due on {selectedDate}
+                <DialogTitle sx={{
+                    bgcolor: isDark ? '#1e293b' : 'primary.main',
+                    color: 'white',
+                    borderBottom: isDark ? '1px solid rgba(59, 130, 246, 0.2)' : 'none',
+                }}>
+                    Events on {formatDate(selectedDate)}
                 </DialogTitle>
-                <DialogContent>
-                    {tasksOnDate.length === 0 ? (
+                <DialogContent sx={{ bgcolor: isDark ? '#0f172a' : undefined }}>
+                    {/* Project deadlines on this date */}
+                    {projectsOnDate.length > 0 && (
+                        <Box sx={{ mt: 2, mb: 1 }}>
+                            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1, fontWeight: 600 }}>
+                                🏁 Project Deadlines
+                            </Typography>
+                            <List dense>
+                                {projectsOnDate.map((project) => (
+                                    <ListItem key={project.id} divider>
+                                        <ListItemText
+                                            primary={project.name}
+                                            secondary={`Status: ${project.status.replace('_', ' ')}`}
+                                            primaryTypographyProps={{ color: isDark ? '#e2e8f0' : undefined }}
+                                            secondaryTypographyProps={{ color: isDark ? '#94a3b8' : undefined }}
+                                        />
+                                        <Chip
+                                            label="Project Due"
+                                            size="small"
+                                            sx={{ bgcolor: '#7c3aed', color: 'white', fontSize: '0.65rem', height: 20 }}
+                                        />
+                                    </ListItem>
+                                ))}
+                            </List>
+                        </Box>
+                    )}
+
+                    {/* Tasks on this date */}
+                    {tasksOnDate.length > 0 && (
+                        <Box sx={{ mt: 2, mb: 1 }}>
+                            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1, fontWeight: 600 }}>
+                                📋 Tasks Due
+                            </Typography>
+                            <List dense>
+                                {tasksOnDate.map((task) => (
+                                    <ListItem
+                                        key={task.id}
+                                        divider
+                                        secondaryAction={
+                                            <Box display="flex" gap={0.5}>
+                                                <Chip
+                                                    label={task.priority}
+                                                    size="small"
+                                                    sx={{ bgcolor: priorityColors[task.priority], color: 'white', fontSize: '0.65rem', height: 20 }}
+                                                />
+                                                <Chip
+                                                    label={task.status.replace('_', ' ')}
+                                                    size="small"
+                                                    sx={{ bgcolor: statusColors[task.status], color: 'white', fontSize: '0.65rem', height: 20 }}
+                                                />
+                                            </Box>
+                                        }
+                                    >
+                                        <ListItemText
+                                            primary={task.title}
+                                            secondary={`${getProjectName(task.projectId)} ${task.assignedTo ? `• ${task.assignedTo.firstName} ${task.assignedTo.lastName}` : ''}`}
+                                            primaryTypographyProps={{ color: isDark ? '#e2e8f0' : undefined }}
+                                            secondaryTypographyProps={{ color: isDark ? '#94a3b8' : undefined }}
+                                        />
+                                    </ListItem>
+                                ))}
+                            </List>
+                        </Box>
+                    )}
+
+                    {tasksOnDate.length === 0 && projectsOnDate.length === 0 && (
                         <Typography color="text.secondary" sx={{ py: 2 }}>
-                            No tasks due on this date.
+                            No events on this date.
                         </Typography>
-                    ) : (
-                        <List>
-                            {tasksOnDate.map((task) => (
-                                <ListItem
-                                    key={task.id}
-                                    divider
-                                    secondaryAction={
-                                        <Box display="flex" gap={0.5}>
-                                            <Chip
-                                                label={task.priority}
-                                                size="small"
-                                                sx={{ bgcolor: priorityColors[task.priority], color: 'white', fontSize: '0.65rem', height: 20 }}
-                                            />
-                                            <Chip
-                                                label={task.status.replace('_', ' ')}
-                                                size="small"
-                                                sx={{ bgcolor: statusColors[task.status], color: 'white', fontSize: '0.65rem', height: 20 }}
-                                            />
-                                        </Box>
-                                    }
-                                >
-                                    <ListItemText
-                                        primary={task.title}
-                                        secondary={`${getProjectName(task.projectId)} ${task.assignedTo ? `• ${task.assignedTo.firstName} ${task.assignedTo.lastName}` : ''}`}
-                                    />
-                                </ListItem>
-                            ))}
-                        </List>
                     )}
                 </DialogContent>
             </Dialog>

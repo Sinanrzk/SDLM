@@ -12,7 +12,7 @@ import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-p
 import api from '../services/api';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
-import TimeTracker from '../components/TimeTracker';
+
 
 interface Task {
     id: string;
@@ -165,6 +165,14 @@ const Tasks: React.FC = () => {
     const handleSubmit = async () => {
         if (!formData.title || !formData.projectId) {
             alert('Please fill in title and select a project');
+            return;
+        }
+        if (!editingTask && !formData.dueDate) {
+            alert('Due date is required');
+            return;
+        }
+        if (!editingTask && !formData.assignedToId) {
+            alert('Please assign the task to a team member');
             return;
         }
 
@@ -407,18 +415,15 @@ const Tasks: React.FC = () => {
                                                                             </Typography>
                                                                         </Box>
                                                                     )}
-                                                                    <Box display="flex" gap={0.5} justifyContent="space-between" alignItems="center">
-                                                                        <TimeTracker taskId={task.id} taskTitle={task.title} />
-                                                                        <Box display="flex" gap={0.5}>
-                                                                            <IconButton size="small" onClick={() => handleOpenDialog(task)} color="primary">
-                                                                                <EditIcon sx={{ fontSize: 16 }} />
+                                                                    <Box display="flex" gap={0.5} justifyContent="flex-end" alignItems="center">
+                                                                        <IconButton size="small" onClick={() => handleOpenDialog(task)} color="primary">
+                                                                            <EditIcon sx={{ fontSize: 16 }} />
+                                                                        </IconButton>
+                                                                        {isPMOrAdmin && (
+                                                                            <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
+                                                                                <DeleteIcon sx={{ fontSize: 16 }} />
                                                                             </IconButton>
-                                                                            {isPMOrAdmin && (
-                                                                                <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
-                                                                                    <DeleteIcon sx={{ fontSize: 16 }} />
-                                                                                </IconButton>
-                                                                            )}
-                                                                        </Box>
+                                                                        )}
                                                                     </Box>
                                                                 </CardContent>
                                                             </Card>
@@ -434,7 +439,8 @@ const Tasks: React.FC = () => {
                         ))}
                     </Box>
                 </DragDropContext>
-            )}
+            )
+            }
 
             <Dialog
                 open={openDialog}
@@ -492,7 +498,7 @@ const Tasks: React.FC = () => {
                                         ))}
                                     </Select>
                                 </FormControl>
-                                <FormControl fullWidth>
+                                <FormControl fullWidth required>
                                     <InputLabel>Assign To</InputLabel>
                                     <Select
                                         value={formData.assignedToId}
@@ -537,19 +543,21 @@ const Tasks: React.FC = () => {
                                     </FormControl>
                                 </Box>
                                 <Box display="flex" gap={2}>
-                                    <FormControl sx={{ flex: 1 }}>
-                                        <InputLabel>Status</InputLabel>
-                                        <Select
-                                            value={formData.status}
-                                            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                                            label="Status"
-                                        >
-                                            <MenuItem value="TODO">To Do</MenuItem>
-                                            <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-                                            <MenuItem value="IN_REVIEW">In Review</MenuItem>
-                                            <MenuItem value="COMPLETED">Completed</MenuItem>
-                                        </Select>
-                                    </FormControl>
+                                    {editingTask && (
+                                        <FormControl sx={{ flex: 1 }}>
+                                            <InputLabel>Status</InputLabel>
+                                            <Select
+                                                value={formData.status}
+                                                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                                label="Status"
+                                            >
+                                                <MenuItem value="TODO">To Do</MenuItem>
+                                                <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                                                <MenuItem value="IN_REVIEW">In Review</MenuItem>
+                                                <MenuItem value="COMPLETED">Completed</MenuItem>
+                                            </Select>
+                                        </FormControl>
+                                    )}
                                     <TextField
                                         label="Est. Hours"
                                         type="number"
@@ -565,6 +573,7 @@ const Tasks: React.FC = () => {
                                     onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
                                     InputLabelProps={{ shrink: true }}
                                     fullWidth
+                                    required={!editingTask}
                                 />
                             </>
                         )}
@@ -592,7 +601,7 @@ const Tasks: React.FC = () => {
                     {snackbar.message}
                 </Alert>
             </Snackbar>
-        </Box>
+        </Box >
     );
 };
 

@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
@@ -14,7 +14,7 @@ const SEVERITY_ORDER: Record<string, number> = {
 
 export const createBug = async (req: AuthRequest, res: Response) => {
     try {
-        const { projectId, taskId, title, description, severity, status, assignedToId, stepsToReproduce, expectedBehavior, actualBehavior, environment } = req.body;
+        const { projectId, title, description, severity, status, assignedToId, stepsToReproduce, expectedBehavior, actualBehavior, environment } = req.body;
         const userId = req.user.id;
         const userRole = req.user.role;
 
@@ -35,7 +35,6 @@ export const createBug = async (req: AuthRequest, res: Response) => {
         const bug = await prisma.bug.create({
             data: {
                 projectId,
-                taskId,
                 title,
                 description,
                 severity: severity || 'MEDIUM',

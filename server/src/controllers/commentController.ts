@@ -1,11 +1,11 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
 
 export const createComment = async (req: AuthRequest, res: Response) => {
     try {
-        const { commentableType, commentableId, content, mentions } = req.body;
+        const { commentableType, commentableId, content } = req.body;
         const userId = req.user.id;
 
         let taskExists, bugExists;
@@ -33,7 +33,6 @@ export const createComment = async (req: AuthRequest, res: Response) => {
             data: {
                 userId,
                 content,
-                mentions,
                 taskId,
                 bugId,
             },

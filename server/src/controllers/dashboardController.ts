@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 
@@ -39,8 +39,19 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
             take: 10,
         });
 
-        // Sort projects by priority
-        projects.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
+        // Sort projects by status (active first) then by priority
+        const STATUS_ORDER: Record<string, number> = {
+            ACTIVE: 0,
+            IN_PROGRESS: 0,
+            PLANNING: 1,
+            ON_HOLD: 2,
+            COMPLETED: 3,
+        };
+        projects.sort((a, b) => {
+            const statusDiff = (STATUS_ORDER[a.status] ?? 99) - (STATUS_ORDER[b.status] ?? 99);
+            if (statusDiff !== 0) return statusDiff;
+            return (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99);
+        });
 
         // --- Task data ---
         let taskWhere: any = {};

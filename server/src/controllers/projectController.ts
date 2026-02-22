@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { logActivity } from './activityController';
@@ -30,6 +30,18 @@ export const createProject = async (req: AuthRequest, res: Response) => {
 
         // Default startDate to today if not provided
         const effectiveStartDate = startDate ? new Date(startDate) : new Date();
+
+        // Validate endDate >= today
+        if (endDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const end = new Date(endDate);
+            end.setHours(0, 0, 0, 0);
+            if (end < today) {
+                res.status(400).json({ message: 'End date must be today or a future date' });
+                return;
+            }
+        }
 
         const result = await prisma.$transaction(async (tx: any) => {
             const project = await tx.project.create({
@@ -147,6 +159,14 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
         }
         if (updateData.endDate) {
             updateData.endDate = new Date(updateData.endDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const end = new Date(updateData.endDate);
+            end.setHours(0, 0, 0, 0);
+            if (end < today) {
+                res.status(400).json({ message: 'End date must be today or a future date' });
+                return;
+            }
         }
         if (updateData.actualEndDate) {
             updateData.actualEndDate = new Date(updateData.actualEndDate);
@@ -183,11 +203,36 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
             }
         }
 
-        await prisma.bug.deleteMany({ where: { projectId: id } });
-        await prisma.task.deleteMany({ where: { projectId: id } });
-        await prisma.projectMember.deleteMany({ where: { projectId: id } });
+        // Get all task and bug IDs for this project (to clean up notifications)
+        const taskIds = (await prisma.task.findMany({ where: { projectId: id }, select: { id: true } })).map(t => t.id);
+        const bugIds = (await prisma.bug.findMany({ where: { projectId: id }, select: { id: true } })).map(b => b.id);
+        const allReferenceIds = [...taskIds, ...bugIds, id];
 
-        const project = await prisma.project.delete({ where: { id } });
+        const project = await prisma.$transaction(async (tx: any) => {
+            // Delete notifications referencing this project's tasks, bugs, or the project itself
+            if (allReferenceIds.length > 0) {
+                await tx.notification.deleteMany({ where: { referenceId: { in: allReferenceIds } } });
+            }
+
+            // Delete comments on tasks and bugs (cascade handles this, but being explicit)
+            if (taskIds.length > 0) {
+                await tx.comment.deleteMany({ where: { taskId: { in: taskIds } } });
+            }
+            if (bugIds.length > 0) {
+                await tx.comment.deleteMany({ where: { bugId: { in: bugIds } } });
+            }
+
+            // Delete activity logs for this project
+            await tx.activityLog.deleteMany({ where: { projectId: id } });
+
+            // Delete bugs, tasks, and members
+            await tx.bug.deleteMany({ where: { projectId: id } });
+            await tx.task.deleteMany({ where: { projectId: id } });
+            await tx.projectMember.deleteMany({ where: { projectId: id } });
+
+            // Finally delete the project
+            return tx.project.delete({ where: { id } });
+        });
 
         await logActivity(userId, 'DELETED', 'PROJECT', id, `Deleted project: ${project.name}`);
 
