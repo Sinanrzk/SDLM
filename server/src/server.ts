@@ -38,6 +38,9 @@ import dashboardRoutes from './routes/dashboard';
 import userRoutes from './routes/users';
 import notificationRoutes from './routes/notifications';
 import activityRoutes from './routes/activities';
+import searchRoutes from './routes/search';
+import timeLogRoutes from './routes/timeLogs';
+import { startDeadlineReminder } from './cron/deadlineReminder';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
@@ -48,6 +51,8 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/activities', activityRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/time-logs', timeLogRoutes);
 
 // Basic route
 app.get('/', (req: express.Request, res: express.Response) => {
@@ -57,6 +62,8 @@ app.get('/', (req: express.Request, res: express.Response) => {
 // Start server
 server.listen(config.port, () => {
     console.log(`Server running in ${config.nodeEnv} mode on port ${config.port}`);
+    startDeadlineReminder();
+    console.log('Deadline reminder cron job started');
 });
 
 export { io };

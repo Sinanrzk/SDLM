@@ -11,6 +11,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
+import usePresence from '../hooks/usePresence';
 
 interface User {
     id: string;
@@ -60,6 +61,7 @@ const Team: React.FC = () => {
     const [newMember, setNewMember] = useState({ userId: '', role: 'DEVELOPER' });
     const [accessDenied, setAccessDenied] = useState(false);
     const navigate = useNavigate();
+    const { isOnline } = usePresence();
 
 
 
@@ -268,9 +270,23 @@ const Team: React.FC = () => {
                                     <TableRow key={member.id} hover>
                                         <TableCell>
                                             <Box display="flex" alignItems="center" gap={1}>
-                                                <Avatar sx={{ bgcolor: roleColors[member.role], width: 32, height: 32 }}>
-                                                    {member.user.firstName[0]}{member.user.lastName[0]}
-                                                </Avatar>
+                                                <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                                                    <Avatar sx={{ bgcolor: roleColors[member.role], width: 32, height: 32 }}>
+                                                        {member.user.firstName[0]}{member.user.lastName[0]}
+                                                    </Avatar>
+                                                    <Box
+                                                        sx={{
+                                                            position: 'absolute',
+                                                            bottom: 0,
+                                                            right: 0,
+                                                            width: 10,
+                                                            height: 10,
+                                                            borderRadius: '50%',
+                                                            bgcolor: isOnline(member.user.id) ? '#22c55e' : '#9ca3af',
+                                                            border: '2px solid white',
+                                                        }}
+                                                    />
+                                                </Box>
                                                 <Typography variant="body2" fontWeight="500">
                                                     {member.user.firstName} {member.user.lastName}
                                                 </Typography>

@@ -18,6 +18,8 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Activity = lazy(() => import('./pages/Activity'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const RoleSelect = lazy(() => import('./pages/RoleSelect'));
+const CalendarPage = lazy(() => import('./pages/Calendar'));
+const TimeLogs = lazy(() => import('./pages/TimeLogs'));
 
 // Loading Spinner
 const LoadingFallback = () => (
@@ -74,6 +76,8 @@ const App: React.FC = () => {
           <Route path="profile" element={<Profile />} />
           <Route path="activity" element={<Activity />} />
           <Route path="notifications" element={<Notifications />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="time-logs" element={<TimeLogs />} />
         </Route>
       </Routes>
     </Suspense>

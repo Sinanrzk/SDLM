@@ -1,16 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Card, CardContent,
-    Chip, IconButton, Stack, Paper, useTheme, useMediaQuery, Avatar
+    Chip, IconButton, Stack, Paper, useTheme, useMediaQuery, Avatar, Snackbar, Alert
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import api from '../services/api';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import TimeTracker from '../components/TimeTracker';
 
 interface Task {
     id: string;
@@ -68,6 +70,9 @@ const Tasks: React.FC = () => {
     const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
+    const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
+        open: false, message: '', severity: 'success',
+    });
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -198,8 +203,52 @@ const Tasks: React.FC = () => {
         }
     };
 
-    const getTasksByStatus = (status: string) => tasks.filter((t) => t.status === status);
+    const getTasksByStatus = useCallback(
+        (status: string) => tasks.filter((t) => t.status === status),
+        [tasks]
+    );
     const getProjectName = (projectId: string) => projects.find((p) => p.id === projectId)?.name || 'Unknown';
+
+    // Drag and Drop handler
+    const handleDragEnd = async (result: DropResult) => {
+        const { destination, source, draggableId } = result;
+
+        // Dropped outside a column or same position
+        if (!destination || (destination.droppableId === source.droppableId && destination.index === source.index)) {
+            return;
+        }
+
+        const newStatus = destination.droppableId;
+        const taskId = draggableId;
+        const task = tasks.find((t) => t.id === taskId);
+
+        if (!task) return;
+
+        // RBAC: Dev/Tester can only drag their own tasks
+        if (!isPMOrAdmin && task.assignedToId !== user?.id) {
+            setSnackbar({ open: true, message: 'You can only move tasks assigned to you', severity: 'error' });
+            return;
+        }
+
+        // Optimistic update
+        const previousTasks = [...tasks];
+        setTasks((prev) =>
+            prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
+        );
+
+        try {
+            await api.put(`/tasks/${taskId}`, { status: newStatus });
+            setSnackbar({ open: true, message: `Moved to ${statusLabels[newStatus]}`, severity: 'success' });
+        } catch (error: any) {
+            // Revert on failure
+            setTasks(previousTasks);
+            setSnackbar({
+                open: true,
+                message: error.response?.data?.message || 'Failed to update task status',
+                severity: 'error',
+            });
+        }
+    };
 
     // Developers editing: only show status field
     const isDevEditing = !isPMOrAdmin && editingTask;
@@ -236,128 +285,155 @@ const Tasks: React.FC = () => {
                     </Typography>
                 </Paper>
             ) : (
-                <Box
-                    display="grid"
-                    gridTemplateColumns={{ xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }}
-                    gap={2}
-                    sx={{
-                        minHeight: 'calc(100vh - 250px)',
-                    }}
-                >
-                    {statusColumns.map((status) => (
-                        <Paper
-                            key={status}
-                            sx={{
-                                p: 2,
-                                borderTop: `4px solid ${statusColors[status]}`,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                maxHeight: { xs: 'none', md: 'calc(100vh - 250px)' },
-                                height: { xs: 'auto', md: '100%' },
-                                overflow: 'hidden',
-                            }}
-                        >
-                            <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
-                                <Typography variant="subtitle1" fontWeight="600">
-                                    {statusLabels[status]}
-                                </Typography>
-                                <Chip
-                                    label={getTasksByStatus(status).length}
-                                    size="small"
-                                    sx={{ bgcolor: statusColors[status], color: 'white', fontWeight: 600 }}
-                                />
-                            </Box>
-                            <Box
-                                sx={{
-                                    flex: 1,
-                                    overflowY: 'auto',
-                                    '&::-webkit-scrollbar': { width: 6 },
-                                    '&::-webkit-scrollbar-thumb': {
-                                        bgcolor: 'rgba(0,0,0,0.2)',
-                                        borderRadius: 3
-                                    },
-                                    minHeight: { xs: 200, md: 0 }
-                                }}
-                            >
-                                <Stack spacing={2}>
-                                    {getTasksByStatus(status).map((task) => (
-                                        <Card
-                                            key={task.id}
+                <DragDropContext onDragEnd={handleDragEnd}>
+                    <Box
+                        display="grid"
+                        gridTemplateColumns={{ xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }}
+                        gap={2}
+                        sx={{
+                            minHeight: 'calc(100vh - 250px)',
+                        }}
+                    >
+                        {statusColumns.map((status) => (
+                            <Droppable droppableId={status} key={status}>
+                                {(provided, snapshot) => (
+                                    <Paper
+                                        ref={provided.innerRef}
+                                        {...provided.droppableProps}
+                                        sx={{
+                                            p: 2,
+                                            borderTop: `4px solid ${statusColors[status]}`,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            maxHeight: { xs: 'none', md: 'calc(100vh - 250px)' },
+                                            height: { xs: 'auto', md: '100%' },
+                                            overflow: 'hidden',
+                                            transition: 'background-color 0.2s ease',
+                                            bgcolor: snapshot.isDraggingOver
+                                                ? theme.palette.mode === 'dark'
+                                                    ? 'rgba(59, 130, 246, 0.08)'
+                                                    : 'rgba(59, 130, 246, 0.04)'
+                                                : 'inherit',
+                                        }}
+                                    >
+                                        <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
+                                            <Typography variant="subtitle1" fontWeight="600">
+                                                {statusLabels[status]}
+                                            </Typography>
+                                            <Chip
+                                                label={getTasksByStatus(status).length}
+                                                size="small"
+                                                sx={{ bgcolor: statusColors[status], color: 'white', fontWeight: 600 }}
+                                            />
+                                        </Box>
+                                        <Box
                                             sx={{
-                                                transition: 'all 0.2s ease',
-                                                '&:hover': {
-                                                    transform: 'translateY(-2px)',
-                                                    boxShadow: 3,
-                                                }
+                                                flex: 1,
+                                                overflowY: 'auto',
+                                                '&::-webkit-scrollbar': { width: 6 },
+                                                '&::-webkit-scrollbar-thumb': {
+                                                    bgcolor: 'rgba(0,0,0,0.2)',
+                                                    borderRadius: 3
+                                                },
+                                                minHeight: { xs: 200, md: 0 }
                                             }}
                                         >
-                                            <CardContent sx={{ pb: '8px !important' }}>
-                                                <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
-                                                    <Typography variant="body2" fontWeight="600" sx={{ flex: 1, pr: 1 }}>
-                                                        {task.title}
-                                                    </Typography>
-                                                    <Chip
-                                                        label={task.priority}
-                                                        size="small"
-                                                        sx={{
-                                                            bgcolor: priorityColors[task.priority],
-                                                            color: 'white',
-                                                            fontSize: '0.65rem',
-                                                            height: 20,
-                                                        }}
-                                                    />
-                                                </Box>
-                                                <Typography variant="caption" color="primary" display="block" gutterBottom>
-                                                    {getProjectName(task.projectId)}
-                                                </Typography>
-                                                {task.description && (
-                                                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-                                                        {task.description.substring(0, 60)}{task.description.length > 60 && '...'}
-                                                    </Typography>
-                                                )}
-                                                <Box display="flex" gap={0.5} flexWrap="wrap" mb={1}>
-                                                    <Chip label={task.taskType} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
-                                                    {task.estimatedHours && (
-                                                        <Chip
-                                                            icon={<AccessTimeIcon sx={{ fontSize: 12 }} />}
-                                                            label={`${task.estimatedHours}h`}
-                                                            size="small"
-                                                            variant="outlined"
-                                                            sx={{ height: 20, fontSize: '0.65rem' }}
-                                                        />
-                                                    )}
-                                                </Box>
-                                                {task.assignedTo && (
-                                                    <Box display="flex" alignItems="center" gap={0.5} mb={1}>
-                                                        <Avatar
-                                                            src={task.assignedTo.avatarUrl || undefined}
-                                                            sx={{ width: 18, height: 18, fontSize: '0.6rem' }}
-                                                        >
-                                                            {task.assignedTo.firstName[0]}
-                                                        </Avatar>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            {task.assignedTo.firstName} {task.assignedTo.lastName}
-                                                        </Typography>
-                                                    </Box>
-                                                )}
-                                                <Box display="flex" gap={0.5} justifyContent="flex-end">
-                                                    <IconButton size="small" onClick={() => handleOpenDialog(task)} color="primary">
-                                                        <EditIcon sx={{ fontSize: 16 }} />
-                                                    </IconButton>
-                                                    {isPMOrAdmin && (
-                                                        <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
-                                                            <DeleteIcon sx={{ fontSize: 16 }} />
-                                                        </IconButton>
-                                                    )}
-                                                </Box>
-                                            </CardContent>
-                                        </Card>
-                                    ))}
-                                </Stack>
-                            </Box>
-                        </Paper>
-                    ))}
-                </Box>
+                                            <Stack spacing={2}>
+                                                {getTasksByStatus(status).map((task, index) => (
+                                                    <Draggable key={task.id} draggableId={task.id} index={index}>
+                                                        {(provided, snapshot) => (
+                                                            <Card
+                                                                ref={provided.innerRef}
+                                                                {...provided.draggableProps}
+                                                                {...provided.dragHandleProps}
+                                                                sx={{
+                                                                    transition: 'all 0.2s ease',
+                                                                    cursor: 'grab',
+                                                                    opacity: snapshot.isDragging ? 0.85 : 1,
+                                                                    transform: snapshot.isDragging ? 'rotate(2deg)' : 'none',
+                                                                    boxShadow: snapshot.isDragging ? 8 : 1,
+                                                                    '&:hover': {
+                                                                        transform: snapshot.isDragging ? 'rotate(2deg)' : 'translateY(-2px)',
+                                                                        boxShadow: 3,
+                                                                    }
+                                                                }}
+                                                            >
+                                                                <CardContent sx={{ pb: '8px !important' }}>
+                                                                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
+                                                                        <Typography variant="body2" fontWeight="600" sx={{ flex: 1, pr: 1 }}>
+                                                                            {task.title}
+                                                                        </Typography>
+                                                                        <Chip
+                                                                            label={task.priority}
+                                                                            size="small"
+                                                                            sx={{
+                                                                                bgcolor: priorityColors[task.priority],
+                                                                                color: 'white',
+                                                                                fontSize: '0.65rem',
+                                                                                height: 20,
+                                                                            }}
+                                                                        />
+                                                                    </Box>
+                                                                    <Typography variant="caption" color="primary" display="block" gutterBottom>
+                                                                        {getProjectName(task.projectId)}
+                                                                    </Typography>
+                                                                    {task.description && (
+                                                                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                                                                            {task.description.substring(0, 60)}{task.description.length > 60 && '...'}
+                                                                        </Typography>
+                                                                    )}
+                                                                    <Box display="flex" gap={0.5} flexWrap="wrap" mb={1}>
+                                                                        <Chip label={task.taskType} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                                                                        {task.estimatedHours && (
+                                                                            <Chip
+                                                                                icon={<AccessTimeIcon sx={{ fontSize: 12 }} />}
+                                                                                label={`${task.estimatedHours}h`}
+                                                                                size="small"
+                                                                                variant="outlined"
+                                                                                sx={{ height: 20, fontSize: '0.65rem' }}
+                                                                            />
+                                                                        )}
+                                                                    </Box>
+                                                                    {task.assignedTo && (
+                                                                        <Box display="flex" alignItems="center" gap={0.5} mb={1}>
+                                                                            <Avatar
+                                                                                src={task.assignedTo.avatarUrl || undefined}
+                                                                                sx={{ width: 18, height: 18, fontSize: '0.6rem' }}
+                                                                            >
+                                                                                {task.assignedTo.firstName[0]}
+                                                                            </Avatar>
+                                                                            <Typography variant="caption" color="text.secondary">
+                                                                                {task.assignedTo.firstName} {task.assignedTo.lastName}
+                                                                            </Typography>
+                                                                        </Box>
+                                                                    )}
+                                                                    <Box display="flex" gap={0.5} justifyContent="space-between" alignItems="center">
+                                                                        <TimeTracker taskId={task.id} taskTitle={task.title} />
+                                                                        <Box display="flex" gap={0.5}>
+                                                                            <IconButton size="small" onClick={() => handleOpenDialog(task)} color="primary">
+                                                                                <EditIcon sx={{ fontSize: 16 }} />
+                                                                            </IconButton>
+                                                                            {isPMOrAdmin && (
+                                                                                <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
+                                                                                    <DeleteIcon sx={{ fontSize: 16 }} />
+                                                                                </IconButton>
+                                                                            )}
+                                                                        </Box>
+                                                                    </Box>
+                                                                </CardContent>
+                                                            </Card>
+                                                        )}
+                                                    </Draggable>
+                                                ))}
+                                                {provided.placeholder}
+                                            </Stack>
+                                        </Box>
+                                    </Paper>
+                                )}
+                            </Droppable>
+                        ))}
+                    </Box>
+                </DragDropContext>
             )}
 
             <Dialog
@@ -501,6 +577,21 @@ const Tasks: React.FC = () => {
                     </Button>
                 </DialogActions>
             </Dialog>
+
+            <Snackbar
+                open={snackbar.open}
+                autoHideDuration={3000}
+                onClose={() => setSnackbar({ ...snackbar, open: false })}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            >
+                <Alert
+                    onClose={() => setSnackbar({ ...snackbar, open: false })}
+                    severity={snackbar.severity}
+                    variant="filled"
+                >
+                    {snackbar.message}
+                </Alert>
+            </Snackbar>
         </Box>
     );
 };
