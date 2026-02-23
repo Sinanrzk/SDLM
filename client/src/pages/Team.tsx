@@ -3,7 +3,7 @@ import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
     TableBody, TableRow, TableCell, IconButton, Paper, TableContainer,
-    Avatar, Stack, Card, CardContent, InputAdornment, Alert
+    Avatar, Stack, Card, CardContent, InputAdornment, Alert, Chip
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -11,6 +11,8 @@ import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
 import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 import usePresence from '../hooks/usePresence';
 
 interface User {
@@ -19,7 +21,6 @@ interface User {
     firstName: string;
     lastName: string;
     globalRole: string;
-    department: string | null;
     isActive: boolean;
     createdAt: string;
 }
@@ -41,7 +42,6 @@ interface ProjectMember {
         firstName: string;
         lastName: string;
         avatarUrl: string | null;
-        department: string | null;
     };
 }
 
@@ -62,6 +62,8 @@ const Team: React.FC = () => {
     const [accessDenied, setAccessDenied] = useState(false);
     const navigate = useNavigate();
     const { isOnline } = usePresence();
+    const { user: currentUser } = useSelector((state: RootState) => state.auth);
+    const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
 
 
 
@@ -213,14 +215,16 @@ const Team: React.FC = () => {
                         }}
                     />
                     <Box flex={1} />
-                    <Button
-                        variant="contained"
-                        startIcon={<AddIcon />}
-                        onClick={() => setOpenDialog(true)}
-                        disabled={!selectedProject || availableUsers.length === 0}
-                    >
-                        Add Member
-                    </Button>
+                    {isPMorAdmin && (
+                        <Button
+                            variant="contained"
+                            startIcon={<AddIcon />}
+                            onClick={() => setOpenDialog(true)}
+                            disabled={!selectedProject || availableUsers.length === 0}
+                        >
+                            Add Member
+                        </Button>
+                    )}
                 </Box>
             </Paper>
 
@@ -251,7 +255,6 @@ const Team: React.FC = () => {
                             <TableRow>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Member</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Email</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Department</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project Role</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
                             </TableRow>
@@ -293,27 +296,40 @@ const Team: React.FC = () => {
                                             </Box>
                                         </TableCell>
                                         <TableCell>{member.user.email}</TableCell>
-                                        <TableCell>{member.user.department || '-'}</TableCell>
                                         <TableCell>
-                                            <Select
-                                                value={member.role}
-                                                onChange={(e) => handleUpdateRole(member.id, e.target.value)}
-                                                size="small"
-                                                sx={{ minWidth: 150 }}
-                                            >
-                                                <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
-                                                <MenuItem value="DEVELOPER">Developer</MenuItem>
-                                                <MenuItem value="TESTER">Tester</MenuItem>
-                                            </Select>
+                                            {isPMorAdmin ? (
+                                                <Select
+                                                    value={member.role}
+                                                    onChange={(e) => handleUpdateRole(member.id, e.target.value)}
+                                                    size="small"
+                                                    sx={{ minWidth: 150 }}
+                                                >
+                                                    <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
+                                                    <MenuItem value="DEVELOPER">Developer</MenuItem>
+                                                    <MenuItem value="TESTER">Tester</MenuItem>
+                                                </Select>
+                                            ) : (
+                                                <Chip
+                                                    label={member.role.replace('_', ' ')}
+                                                    size="small"
+                                                    sx={{
+                                                        bgcolor: roleColors[member.role] || 'grey.500',
+                                                        color: 'white',
+                                                        fontWeight: 500,
+                                                    }}
+                                                />
+                                            )}
                                         </TableCell>
                                         <TableCell align="right">
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => handleRemoveMember(member.id)}
-                                                color="error"
-                                            >
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
+                                            {isPMorAdmin && (
+                                                <IconButton
+                                                    size="small"
+                                                    onClick={() => handleRemoveMember(member.id)}
+                                                    color="error"
+                                                >
+                                                    <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                 ))

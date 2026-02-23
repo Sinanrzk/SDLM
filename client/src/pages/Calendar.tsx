@@ -240,17 +240,17 @@ const Calendar: React.FC = () => {
                         fontWeight: 600,
                         fontSize: '0.8rem',
                         padding: '8px',
-                        color: isDark ? '#94a3b8 !important' : 'inherit',
+                        color: isDark ? '#3f78c8ff !important' : 'inherit',
                         borderColor: isDark ? 'rgba(51, 65, 85, 0.5) !important' : undefined,
                     },
                     '& .fc td': {
-                        borderColor: isDark ? 'rgba(51, 65, 85, 0.5) !important' : undefined,
+                        borderColor: isDark ? 'rgba(49, 73, 105, 0.5) !important' : undefined,
                     },
                     '& .fc-daygrid-day-number': {
-                        color: isDark ? '#cbd5e1 !important' : 'inherit',
+                        color: isDark ? '#9db5d2ff !important' : 'inherit',
                     },
                     '& .fc-col-header-cell-cushion': {
-                        color: isDark ? '#94a3b8 !important' : 'inherit',
+                        color: isDark ? '#847f7fff !important' : 'inherit',
                     },
                     '& .fc-daygrid-day-frame': {
                         minHeight: '80px',
@@ -262,7 +262,7 @@ const Calendar: React.FC = () => {
                     },
                     // Scrollbar on dark
                     '& .fc-scrollgrid': {
-                        borderColor: isDark ? 'rgba(51, 65, 85, 0.5) !important' : undefined,
+                        borderColor: isDark ? 'rgba(57, 90, 136, 0.5) !important' : undefined,
                     },
                 }}>
                     <FullCalendar

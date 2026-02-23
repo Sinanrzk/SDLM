@@ -30,6 +30,7 @@ const roleColors: Record<string, string> = {
 
 const UserManagement: React.FC = () => {
     const { user: currentUser } = useSelector((state: RootState) => state.auth);
+    const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
     const [users, setUsers] = useState<User[]>([]);
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
@@ -89,7 +90,7 @@ const UserManagement: React.FC = () => {
                             <TableCell sx={{ color: 'white', fontWeight: 600 }}>Email</TableCell>
                             <TableCell sx={{ color: 'white', fontWeight: 600 }}>Current Role</TableCell>
                             <TableCell sx={{ color: 'white', fontWeight: 600 }}>Last Login</TableCell>
-                            <TableCell sx={{ color: 'white', fontWeight: 600 }}>Actions</TableCell>
+                            {isPMorAdmin && <TableCell sx={{ color: 'white', fontWeight: 600 }}>Actions</TableCell>}
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -114,22 +115,24 @@ const UserManagement: React.FC = () => {
                                 <TableCell>
                                     {user.lastLogin ? formatDate(user.lastLogin) : 'Never'}
                                 </TableCell>
-                                <TableCell>
-                                    <FormControl size="small">
-                                        <Select
-                                            value={user.globalRole}
-                                            onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                                            sx={{ minWidth: 150 }}
-                                            disabled={user.id === currentUser?.id}
-                                        >
-                                            {['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'].map((role) => (
-                                                <MenuItem key={role} value={role}>
-                                                    {role.replace('_', ' ')}
-                                                </MenuItem>
-                                            ))}
-                                        </Select>
-                                    </FormControl>
-                                </TableCell>
+                                {isPMorAdmin && (
+                                    <TableCell>
+                                        <FormControl size="small">
+                                            <Select
+                                                value={user.globalRole}
+                                                onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                                                sx={{ minWidth: 150 }}
+                                                disabled={user.id === currentUser?.id}
+                                            >
+                                                {['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'].map((role) => (
+                                                    <MenuItem key={role} value={role}>
+                                                        {role.replace('_', ' ')}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </FormControl>
+                                    </TableCell>
+                                )}
                             </TableRow>
                         ))}
                     </TableBody>
