@@ -33,7 +33,7 @@ import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import taskRoutes from './routes/tasks';
 import bugRoutes from './routes/bugs';
-import commentRoutes from './routes/comments';
+
 import dashboardRoutes from './routes/dashboard';
 import userRoutes from './routes/users';
 import notificationRoutes from './routes/notifications';
@@ -45,7 +45,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/bugs', bugRoutes);
-app.use('/api/comments', commentRoutes);
+
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
