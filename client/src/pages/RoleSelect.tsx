@@ -82,7 +82,7 @@ const RoleSelect: React.FC = () => {
                 variant="body1"
                 sx={{ color: '#94a3b8', mb: 5, textAlign: 'center', maxWidth: 480 }}
             >
-                Choose the role that best describes your work. This determines your permissions in the system.
+                Pick your role in the project to set up your access and workspace.
             </Typography>
 
             {error && (

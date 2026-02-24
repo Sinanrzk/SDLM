@@ -113,6 +113,9 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
                 status: true,
                 priority: true,
                 taskType: true,
+                assignedTo: {
+                    select: { firstName: true, lastName: true },
+                },
             },
         });
 

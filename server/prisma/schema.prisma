@@ -30,7 +30,7 @@ model User {
   tasksAssigned     Task[]           @relation("TaskAssignee")
   bugsReported      Bug[]            @relation("BugReporter")
   bugsAssigned      Bug[]            @relation("BugAssignee")
-  comments          Comment[]
+
   notifications     Notification[]
   activityLogs      ActivityLog[]
 
@@ -129,7 +129,7 @@ model Task {
   assignedTo   User?     @relation("TaskAssignee", fields: [assignedToId], references: [id])
   createdBy    User      @relation("TaskCreator", fields: [createdById], references: [id])
 
-  comments     Comment[]
+
 
   @@map("tasks")
 }
@@ -172,7 +172,7 @@ model Bug {
   project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   reportedBy  User            @relation("BugReporter", fields: [reportedById], references: [id])
   assignedTo  User?           @relation("BugAssignee", fields: [assignedToId], references: [id])
-  comments    Comment[]
+
 
   @@map("bugs")
 }
@@ -196,23 +196,6 @@ enum BugStatus {
 
 
 
-model Comment {
-  id              String        @id @default(uuid())
-  userId          String        @map("user_id")
-  taskId          String?       @map("task_id")
-  bugId           String?       @map("bug_id")
-  content         String
-
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-  
-  user User  @relation(fields: [userId], references: [id])
-  task Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  bug  Bug?  @relation(fields: [bugId], references: [id], onDelete: Cascade)
-
-  @@map("comments")
-}
-
 model Notification {
   id            String           @id @default(uuid())
   userId        String           @map("user_id")
@@ -232,7 +215,7 @@ model Notification {
 enum NotificationType {
   TASK_ASSIGNED
   BUG_ASSIGNED
-  COMMENT_MENTION
+
   PROJECT_UPDATE
   DEADLINE_REMINDER
   STATUS_UPDATE

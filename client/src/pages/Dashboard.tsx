@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, alpha } from '@mui/material';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
@@ -24,7 +26,7 @@ interface DashboardStats {
     openBugs: number;
     projects?: Project[];
     tasksByStatus?: Array<{ status: string; count: number }>;
-    recentTasks?: { id: string; title: string; status: string; priority: string; taskType: string }[];
+    recentTasks?: { id: string; title: string; status: string; priority: string; taskType: string; assignedTo?: { firstName: string; lastName: string } | null }[];
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -114,6 +116,8 @@ const Dashboard: React.FC = () => {
         openBugs: 0,
     });
     const [loading, setLoading] = useState(true);
+    const { user } = useSelector((state: RootState) => state.auth);
+    const isProjectManager = user?.globalRole === 'PROJECT_MANAGER' || user?.globalRole === 'ADMIN';
 
     useEffect(() => {
         fetchDashboardData();
@@ -280,6 +284,7 @@ const Dashboard: React.FC = () => {
                             <TableHead>
                                 <TableRow>
                                     <TableCell>Task Name</TableCell>
+                                    {isProjectManager && <TableCell>Assigned To</TableCell>}
                                     <TableCell>Status</TableCell>
                                     <TableCell>Type</TableCell>
                                     <TableCell>Priority</TableCell>
@@ -293,6 +298,15 @@ const Dashboard: React.FC = () => {
                                                 {task.title}
                                             </Typography>
                                         </TableCell>
+                                        {isProjectManager && (
+                                            <TableCell>
+                                                <Typography variant="body2" color="text.secondary">
+                                                    {task.assignedTo
+                                                        ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}`
+                                                        : 'Unassigned'}
+                                                </Typography>
+                                            </TableCell>
+                                        )}
                                         <TableCell>
                                             <Chip
                                                 label={TASK_STATUS_LABELS[task.status] || task.status}
