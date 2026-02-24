@@ -214,6 +214,13 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
                 await tx.notification.deleteMany({ where: { referenceId: { in: allReferenceIds } } });
             }
 
+            // Delete comments on tasks and bugs (cascade handles this, but being explicit)
+            if (taskIds.length > 0) {
+                await tx.comment.deleteMany({ where: { taskId: { in: taskIds } } });
+            }
+            if (bugIds.length > 0) {
+                await tx.comment.deleteMany({ where: { bugId: { in: bugIds } } });
+            }
 
             // Delete activity logs for this project
             await tx.activityLog.deleteMany({ where: { projectId: id } });

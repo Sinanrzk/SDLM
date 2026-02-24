@@ -28,6 +28,7 @@ const typeIcons: Record<string, React.ReactNode> = {
     STATUS_UPDATE: <UpdateIcon color="info" />,
     BUG_REPORTED: <BugReportIcon sx={{ color: '#f59e0b' }} />,
     PROJECT_UPDATE: <InfoIcon color="primary" />,
+    COMMENT_MENTION: <InfoIcon color="secondary" />,
     DEADLINE_REMINDER: <InfoIcon sx={{ color: '#ef4444' }} />,
 };
 
