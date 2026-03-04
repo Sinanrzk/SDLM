@@ -10,6 +10,7 @@ import UpdateIcon from '@mui/icons-material/Update';
 import InfoIcon from '@mui/icons-material/Info';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
 import CircleIcon from '@mui/icons-material/Circle';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 
@@ -30,6 +31,7 @@ const typeIcons: Record<string, React.ReactNode> = {
     PROJECT_UPDATE: <InfoIcon color="primary" />,
 
     DEADLINE_REMINDER: <InfoIcon sx={{ color: '#ef4444' }} />,
+    TASK_OVERDUE: <WarningAmberIcon sx={{ color: '#ef4444' }} />,
 };
 
 const Notifications: React.FC = () => {

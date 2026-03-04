@@ -73,8 +73,11 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
         let bugWhere: any = {};
         if (userRole === 'ADMIN') {
             // see all
-        } else if (userRole === 'PROJECT_MANAGER' || userRole === 'DEVELOPER') {
+        } else if (userRole === 'PROJECT_MANAGER') {
             bugWhere = { project: { members: { some: { userId } } } };
+        } else if (userRole === 'DEVELOPER') {
+            // Developers only see bugs assigned to them
+            bugWhere = { assignedToId: userId };
         } else if (userRole === 'TESTER') {
             bugWhere = {
                 OR: [

@@ -58,7 +58,7 @@ const Team: React.FC = () => {
     const [projectMembers, setProjectMembers] = useState<ProjectMember[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [openDialog, setOpenDialog] = useState(false);
-    const [newMember, setNewMember] = useState({ userId: '', role: 'DEVELOPER' });
+    const [newMember, setNewMember] = useState({ userId: '' });
     const [accessDenied, setAccessDenied] = useState(false);
     const navigate = useNavigate();
     const { isOnline } = usePresence();
@@ -118,10 +118,10 @@ const Team: React.FC = () => {
         if (!newMember.userId || !selectedProject) return;
 
         try {
-            await api.post(`/users/project/${selectedProject}/members`, newMember);
+            await api.post(`/users/project/${selectedProject}/members`, { userId: newMember.userId });
             fetchProjectMembers(selectedProject);
             setOpenDialog(false);
-            setNewMember({ userId: '', role: 'DEVELOPER' });
+            setNewMember({ userId: '' });
         } catch (error: any) {
             alert(error.response?.data?.message || 'Error adding member');
         }
@@ -356,26 +356,14 @@ const Team: React.FC = () => {
                             <InputLabel>Select User</InputLabel>
                             <Select
                                 value={newMember.userId}
-                                onChange={(e) => setNewMember({ ...newMember, userId: e.target.value })}
+                                onChange={(e) => setNewMember({ userId: e.target.value })}
                                 label="Select User"
                             >
                                 {availableUsers.map(u => (
                                     <MenuItem key={u.id} value={u.id}>
-                                        {u.firstName} {u.lastName} ({u.email})
+                                        {u.firstName} {u.lastName} ({u.globalRole.replace('_', ' ')}) — {u.email}
                                     </MenuItem>
                                 ))}
-                            </Select>
-                        </FormControl>
-                        <FormControl fullWidth>
-                            <InputLabel>Project Role</InputLabel>
-                            <Select
-                                value={newMember.role}
-                                onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
-                                label="Project Role"
-                            >
-                                <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
-                                <MenuItem value="DEVELOPER">Developer</MenuItem>
-                                <MenuItem value="TESTER">Tester</MenuItem>
                             </Select>
                         </FormControl>
                     </Stack>

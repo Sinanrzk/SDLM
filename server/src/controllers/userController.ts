@@ -263,7 +263,7 @@ export const getProjectMembers = async (req: AuthRequest, res: Response) => {
 export const addProjectMember = async (req: AuthRequest, res: Response) => {
     try {
         const projectId = String(req.params.projectId);
-        const { userId, role } = req.body;
+        const { userId } = req.body;
         const requesterId = req.user.id;
         const globalRole = req.user.role;
 
@@ -288,11 +288,30 @@ export const addProjectMember = async (req: AuthRequest, res: Response) => {
             return;
         }
 
+        // Derive project role from user's global role
+        const targetUser = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { globalRole: true },
+        });
+
+        if (!targetUser) {
+            res.status(404).json({ message: 'User not found' });
+            return;
+        }
+
+        const roleMap: Record<string, string> = {
+            ADMIN: 'PROJECT_MANAGER',
+            PROJECT_MANAGER: 'PROJECT_MANAGER',
+            DEVELOPER: 'DEVELOPER',
+            TESTER: 'TESTER',
+        };
+        const projectRole = roleMap[targetUser.globalRole] || 'DEVELOPER';
+
         const member = await prisma.projectMember.create({
             data: {
                 projectId,
                 userId,
-                role: role || 'DEVELOPER',
+                role: projectRole,
             },
             include: {
                 user: {
@@ -390,8 +409,29 @@ export const removeProjectMember = async (req: AuthRequest, res: Response) => {
             }
         }
 
-        await prisma.projectMember.delete({ where: { id: memberId } });
-        res.json({ message: 'Member removed' });
+        // Delete member, their assigned tasks, and their assigned bugs in a transaction
+        await prisma.$transaction(async (tx: any) => {
+            // Delete tasks assigned to this user in this project
+            await tx.task.deleteMany({
+                where: {
+                    projectId: targetMember.projectId,
+                    assignedToId: targetMember.userId,
+                },
+            });
+
+            // Delete bugs assigned to this user in this project
+            await tx.bug.deleteMany({
+                where: {
+                    projectId: targetMember.projectId,
+                    assignedToId: targetMember.userId,
+                },
+            });
+
+            // Remove the membership
+            await tx.projectMember.delete({ where: { id: memberId } });
+        });
+
+        res.json({ message: 'Member removed along with their assigned tasks and bugs' });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });

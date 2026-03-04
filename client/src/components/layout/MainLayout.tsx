@@ -31,6 +31,8 @@ import PersonIcon from '@mui/icons-material/Person';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import HistoryIcon from '@mui/icons-material/History';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import BarChartIcon from '@mui/icons-material/BarChart';
+import ChatIcon from '@mui/icons-material/Chat';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
@@ -190,6 +192,8 @@ const MainLayout: React.FC = () => {
         { path: '/activity', label: 'Activity', icon: <HistoryIcon />, show: isAdminOrPM },
         { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: true },
         { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: true },
+        { path: '/analytics', label: 'Analytics', icon: <BarChartIcon />, show: isAdminOrPM },
+        { path: '/chat', label: 'Chat', icon: <ChatIcon />, show: true },
     ];
 
     const renderNavItems = (withToggle = false) => (

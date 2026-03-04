@@ -2,12 +2,15 @@ import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Card, CardContent,
-    Chip, IconButton, Stack, Paper, useTheme, useMediaQuery, Avatar, Snackbar, Alert
+    Chip, IconButton, Stack, Paper, useTheme, useMediaQuery, Avatar, Snackbar, Alert,
+    Collapse
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
+import CloseIcon from '@mui/icons-material/Close';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import api from '../services/api';
 import { useSelector } from 'react-redux';
@@ -23,7 +26,6 @@ interface Task {
     taskType: string;
     projectId: string;
     dueDate: string | null;
-    estimatedHours: number | null;
     assignedToId?: string | null;
     assignedTo?: { id: string; firstName: string; lastName: string; avatarUrl: string | null } | null;
 }
@@ -64,12 +66,33 @@ const priorityColors: Record<string, string> = {
     CRITICAL: '#ee0979',
 };
 
+// Helper: check if a task is overdue
+const isTaskOverdue = (task: Task): boolean => {
+    if (!task.dueDate || task.status === 'COMPLETED') return false;
+    return new Date(task.dueDate) < new Date();
+};
+
+// Helper: get days overdue
+const getDaysOverdue = (dueDate: string): number => {
+    const now = new Date();
+    const due = new Date(dueDate);
+    const diffMs = now.getTime() - due.getTime();
+    return Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+};
+
+// Helper: format due date for display
+const formatDueDate = (dueDate: string): string => {
+    const d = new Date(dueDate);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
 const Tasks: React.FC = () => {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
+    const [showOverdueBanner, setShowOverdueBanner] = useState(true);
     const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
         open: false, message: '', severity: 'success',
     });
@@ -81,7 +104,6 @@ const Tasks: React.FC = () => {
         priority: 'MEDIUM',
         status: 'TODO',
         dueDate: '',
-        estimatedHours: '',
         assignedToId: '',
     });
 
@@ -91,12 +113,17 @@ const Tasks: React.FC = () => {
     const userRole = user?.globalRole || '';
     const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
 
+    // Count overdue tasks
+    const overdueTaskCount = tasks.filter(isTaskOverdue).length;
+
     useEffect(() => {
         fetchTasks();
         fetchProjects();
         if (isPMOrAdmin) {
             fetchTeamMembers();
         }
+        // Trigger overdue check to create notifications
+        api.post('/notifications/check-overdue').catch(() => { });
     }, []);
 
     const fetchTasks = async () => {
@@ -137,7 +164,6 @@ const Tasks: React.FC = () => {
                 priority: task.priority,
                 status: task.status,
                 dueDate: task.dueDate ? task.dueDate.split('T')[0] : '',
-                estimatedHours: task.estimatedHours?.toString() || '',
                 assignedToId: task.assignedToId || '',
             });
         } else {
@@ -150,7 +176,6 @@ const Tasks: React.FC = () => {
                 priority: 'MEDIUM',
                 status: 'TODO',
                 dueDate: '',
-                estimatedHours: '',
                 assignedToId: '',
             });
         }
@@ -179,7 +204,6 @@ const Tasks: React.FC = () => {
         try {
             const submitData: any = {
                 ...formData,
-                estimatedHours: formData.estimatedHours ? parseFloat(formData.estimatedHours) : null,
                 dueDate: formData.dueDate || null,
                 assignedToId: formData.assignedToId || null,
             };
@@ -284,6 +308,28 @@ const Tasks: React.FC = () => {
                 )}
             </Box>
 
+            {/* Overdue Tasks Alert Banner */}
+            <Collapse in={overdueTaskCount > 0 && showOverdueBanner}>
+                <Alert
+                    severity="error"
+                    variant="filled"
+                    icon={<WarningAmberIcon />}
+                    action={
+                        <IconButton color="inherit" size="small" onClick={() => setShowOverdueBanner(false)}>
+                            <CloseIcon fontSize="small" />
+                        </IconButton>
+                    }
+                    sx={{
+                        mb: 3,
+                        borderRadius: 2,
+                        boxShadow: '0 4px 12px rgba(239, 68, 68, 0.3)',
+                        '& .MuiAlert-message': { fontWeight: 600 },
+                    }}
+                >
+                    {overdueTaskCount} task{overdueTaskCount !== 1 ? 's are' : ' is'} overdue! Please take immediate action.
+                </Alert>
+            </Collapse>
+
             {projects.length === 0 ? (
                 <Paper sx={{ p: 4, textAlign: 'center' }}>
                     <Typography color="text.secondary" variant="h6">
@@ -363,10 +409,37 @@ const Tasks: React.FC = () => {
                                                                     '&:hover': {
                                                                         transform: snapshot.isDragging ? 'rotate(2deg)' : 'translateY(-2px)',
                                                                         boxShadow: 3,
-                                                                    }
+                                                                    },
+                                                                    ...(isTaskOverdue(task) && {
+                                                                        borderLeft: '4px solid #ef4444',
+                                                                        boxShadow: '0 0 12px rgba(239, 68, 68, 0.25)',
+                                                                        animation: 'overdueGlow 2s ease-in-out infinite alternate',
+                                                                        '@keyframes overdueGlow': {
+                                                                            '0%': { boxShadow: '0 0 8px rgba(239, 68, 68, 0.2)' },
+                                                                            '100%': { boxShadow: '0 0 16px rgba(239, 68, 68, 0.4)' },
+                                                                        },
+                                                                    }),
                                                                 }}
                                                             >
                                                                 <CardContent sx={{ pb: '8px !important' }}>
+                                                                    {/* Overdue indicator */}
+                                                                    {isTaskOverdue(task) && task.dueDate && (
+                                                                        <Chip
+                                                                            icon={<WarningAmberIcon sx={{ fontSize: 14 }} />}
+                                                                            label={`OVERDUE by ${getDaysOverdue(task.dueDate)}d`}
+                                                                            size="small"
+                                                                            sx={{
+                                                                                bgcolor: '#ef4444',
+                                                                                color: 'white',
+                                                                                fontSize: '0.65rem',
+                                                                                height: 22,
+                                                                                fontWeight: 700,
+                                                                                mb: 1,
+                                                                                width: '100%',
+                                                                                '& .MuiChip-icon': { color: 'white' },
+                                                                            }}
+                                                                        />
+                                                                    )}
                                                                     <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
                                                                         <Typography variant="body2" fontWeight="600" sx={{ flex: 1, pr: 1 }}>
                                                                             {task.title}
@@ -392,16 +465,25 @@ const Tasks: React.FC = () => {
                                                                     )}
                                                                     <Box display="flex" gap={0.5} flexWrap="wrap" mb={1}>
                                                                         <Chip label={task.taskType} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
-                                                                        {task.estimatedHours && (
-                                                                            <Chip
-                                                                                icon={<AccessTimeIcon sx={{ fontSize: 12 }} />}
-                                                                                label={`${task.estimatedHours}h`}
-                                                                                size="small"
-                                                                                variant="outlined"
-                                                                                sx={{ height: 20, fontSize: '0.65rem' }}
-                                                                            />
-                                                                        )}
                                                                     </Box>
+                                                                    {/* Due date display */}
+                                                                    {task.dueDate && (
+                                                                        <Box display="flex" alignItems="center" gap={0.5} mb={1}>
+                                                                            <EventBusyIcon sx={{
+                                                                                fontSize: 14,
+                                                                                color: isTaskOverdue(task) ? '#ef4444' : 'text.secondary'
+                                                                            }} />
+                                                                            <Typography
+                                                                                variant="caption"
+                                                                                sx={{
+                                                                                    color: isTaskOverdue(task) ? '#ef4444' : 'text.secondary',
+                                                                                    fontWeight: isTaskOverdue(task) ? 700 : 400,
+                                                                                }}
+                                                                            >
+                                                                                Due: {formatDueDate(task.dueDate)}
+                                                                            </Typography>
+                                                                        </Box>
+                                                                    )}
                                                                     {task.assignedTo && (
                                                                         <Box display="flex" alignItems="center" gap={0.5} mb={1}>
                                                                             <Avatar
@@ -542,30 +624,21 @@ const Tasks: React.FC = () => {
                                         </Select>
                                     </FormControl>
                                 </Box>
-                                <Box display="flex" gap={2}>
-                                    {editingTask && (
-                                        <FormControl sx={{ flex: 1 }}>
-                                            <InputLabel>Status</InputLabel>
-                                            <Select
-                                                value={formData.status}
-                                                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                                                label="Status"
-                                            >
-                                                <MenuItem value="TODO">To Do</MenuItem>
-                                                <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-                                                <MenuItem value="IN_REVIEW">In Review</MenuItem>
-                                                <MenuItem value="COMPLETED">Completed</MenuItem>
-                                            </Select>
-                                        </FormControl>
-                                    )}
-                                    <TextField
-                                        label="Est. Hours"
-                                        type="number"
-                                        value={formData.estimatedHours}
-                                        onChange={(e) => setFormData({ ...formData, estimatedHours: e.target.value })}
-                                        sx={{ flex: 1 }}
-                                    />
-                                </Box>
+                                {editingTask && (
+                                    <FormControl fullWidth>
+                                        <InputLabel>Status</InputLabel>
+                                        <Select
+                                            value={formData.status}
+                                            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                            label="Status"
+                                        >
+                                            <MenuItem value="TODO">To Do</MenuItem>
+                                            <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                                            <MenuItem value="IN_REVIEW">In Review</MenuItem>
+                                            <MenuItem value="COMPLETED">Completed</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                )}
                                 <TextField
                                     label="Due Date"
                                     type="date"

@@ -33,6 +33,7 @@ model User {
 
   notifications     Notification[]
   activityLogs      ActivityLog[]
+  chatMessages      ChatMessage[]
 
   @@map("users")
 }
@@ -62,11 +63,12 @@ model Project {
   createdAt         DateTime      @default(now()) @map("created_at")
   updatedAt         DateTime      @updatedAt @map("updated_at")
   
-  createdBy   User              @relation("ProjectCreator", fields: [createdById], references: [id])
-  members     ProjectMember[]
-  tasks       Task[]
-  bugs        Bug[]
-  activities  ActivityLog[]
+  createdBy     User              @relation("ProjectCreator", fields: [createdById], references: [id])
+  members       ProjectMember[]
+  tasks         Task[]
+  bugs          Bug[]
+  activities    ActivityLog[]
+  chatChannels  ChatChannel[]
 
   @@map("projects")
 }
@@ -220,6 +222,8 @@ enum NotificationType {
   DEADLINE_REMINDER
   STATUS_UPDATE
   BUG_REPORTED
+  TASK_OVERDUE
+  BUG_OVERDUE
 }
 
 model ActivityLog {
@@ -236,4 +240,30 @@ model ActivityLog {
   user    User     @relation(fields: [userId], references: [id])
 
   @@map("activity_logs")
+}
+
+model ChatChannel {
+  id          String        @id @default(uuid())
+  projectId   String        @map("project_id")
+  name        String
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages    ChatMessage[]
+
+  @@unique([projectId, name])
+  @@map("chat_channels")
+}
+
+model ChatMessage {
+  id          String      @id @default(uuid())
+  channelId   String      @map("channel_id")
+  senderId    String      @map("sender_id")
+  content     String
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  channel     ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  sender      User        @relation(fields: [senderId], references: [id])
+
+  @@map("chat_messages")
 }

@@ -1,6 +1,7 @@
 import { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
 import { config } from '../config/environment';
+import { prisma } from '../config/database';
 
 let io: Server;
 
@@ -43,6 +44,47 @@ export const initializeSocket = (server: HttpServer): Server => {
         // Client requests current presence
         socket.on('presence:get', () => {
             socket.emit('presence:update', getOnlineUserIds());
+        });
+
+        // ── Chat Events ──
+
+        // Join a chat channel room
+        socket.on('chat:join', (channelId: string) => {
+            if (!channelId) return;
+            socket.join(`channel:${channelId}`);
+        });
+
+        // Leave a chat channel room
+        socket.on('chat:leave', (channelId: string) => {
+            if (!channelId) return;
+            socket.leave(`channel:${channelId}`);
+        });
+
+        // Send a chat message
+        socket.on('chat:send', async (data: { channelId: string; senderId: string; content: string }) => {
+            const { channelId, senderId, content } = data;
+            if (!channelId || !senderId || !content?.trim()) return;
+
+            try {
+                const message = await prisma.chatMessage.create({
+                    data: {
+                        channelId,
+                        senderId,
+                        content: content.trim(),
+                    },
+                    include: {
+                        sender: {
+                            select: { id: true, firstName: true, lastName: true, avatarUrl: true },
+                        },
+                    },
+                });
+
+                // Broadcast to everyone in the channel room
+                io.to(`channel:${channelId}`).emit('chat:message', message);
+            } catch (error) {
+                console.error('Chat send error:', error);
+                socket.emit('chat:error', { message: 'Failed to send message' });
+            }
         });
 
         socket.on('disconnect', () => {
