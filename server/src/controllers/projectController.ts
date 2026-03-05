@@ -13,7 +13,7 @@ const PRIORITY_ORDER: Record<string, number> = {
 
 export const createProject = async (req: AuthRequest, res: Response) => {
     try {
-        const { name, description, projectCode, status, priority, startDate, endDate, budget, progressPercent } = req.body;
+        const { name, description, projectCode, status, priority, startDate, endDate, progressPercent } = req.body;
         const userId = req.user.id;
         const userRole = req.user.role;
 
@@ -53,7 +53,6 @@ export const createProject = async (req: AuthRequest, res: Response) => {
                     priority,
                     startDate: effectiveStartDate,
                     endDate: endDate ? new Date(endDate) : null,
-                    budget,
                     progressPercent: progressPercent || 0,
                     createdById: userId,
                 },
@@ -149,8 +148,7 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
 
         const allowedFields = [
             'name', 'description', 'status', 'priority',
-            'startDate', 'endDate', 'budget',
-            'spentAmount', 'progressPercent'
+            'startDate', 'endDate', 'progressPercent'
         ];
 
         const updateData: any = {};

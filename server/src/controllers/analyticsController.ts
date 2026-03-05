@@ -154,8 +154,6 @@ export const getProjectProgress = async (req: AuthRequest, res: Response) => {
                 projectCode: true,
                 status: true,
                 progressPercent: true,
-                budget: true,
-                spentAmount: true,
                 startDate: true,
                 endDate: true,
                 _count: {

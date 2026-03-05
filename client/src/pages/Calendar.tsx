@@ -93,22 +93,30 @@ const Calendar: React.FC = () => {
         // Task events — show tasks assigned to the current user
         const taskEvents: EventInput[] = tasks
             .filter((t) => t.dueDate)
-            .map((t) => ({
-                id: `task-${t.id}`,
-                title: `📋 ${t.title}`,
-                date: t.dueDate!.split('T')[0],
-                backgroundColor: statusColors[t.status] || '#64748b',
-                borderColor: 'transparent',
-                textColor: '#ffffff',
-                extendedProps: {
-                    type: 'task',
-                    status: t.status,
-                    priority: t.priority,
-                    taskType: t.taskType,
-                    projectId: t.projectId,
-                    assignedTo: t.assignedTo,
-                },
-            }));
+            .map((t) => {
+                const assigneeName = t.assignedTo
+                    ? `${t.assignedTo.firstName} ${t.assignedTo.lastName}`
+                    : null;
+                const eventTitle = isPMOrAdmin && assigneeName
+                    ? `📋 ${t.title} (→ ${assigneeName})`
+                    : `📋 ${t.title}`;
+                return {
+                    id: `task-${t.id}`,
+                    title: eventTitle,
+                    date: t.dueDate!.split('T')[0],
+                    backgroundColor: statusColors[t.status] || '#64748b',
+                    borderColor: 'transparent',
+                    textColor: '#ffffff',
+                    extendedProps: {
+                        type: 'task',
+                        status: t.status,
+                        priority: t.priority,
+                        taskType: t.taskType,
+                        projectId: t.projectId,
+                        assignedTo: t.assignedTo,
+                    },
+                };
+            });
 
         // Project deadline events — visible to ALL team members
         const projectEvents: EventInput[] = projects
@@ -128,7 +136,7 @@ const Calendar: React.FC = () => {
             }));
 
         return [...taskEvents, ...projectEvents];
-    }, [tasks, projects, isDark]);
+    }, [tasks, projects, isDark, isPMOrAdmin]);
 
     // Handle clicking on a date
     const handleDateClick = (info: { dateStr: string }) => {
@@ -194,8 +202,8 @@ const Calendar: React.FC = () => {
 
             <Paper sx={{
                 p: 2,
-                bgcolor: isDark ? '#0f172a' : '#fff',
-                border: isDark ? '1px solid rgba(59, 130, 246, 0.15)' : 'none',
+                bgcolor: isDark ? '#0f172a' : '#f8fafc',
+                border: isDark ? '1px solid rgba(59, 130, 246, 0.15)' : '1px solid #e2e8f0',
             }}>
                 <Box sx={{
                     '& .fc': {
@@ -254,6 +262,12 @@ const Calendar: React.FC = () => {
                     },
                     '& .fc-daygrid-day-frame': {
                         minHeight: '80px',
+                    },
+                    '& .fc-daygrid-day': {
+                        bgcolor: isDark ? '#0f172a !important' : '#f8fafc !important',
+                    },
+                    '& .fc-day-other .fc-daygrid-day-frame': {
+                        bgcolor: isDark ? 'rgba(15, 23, 42, 0.6)' : 'rgba(241, 245, 249, 0.8)',
                     },
                     // More events link
                     '& .fc-daygrid-more-link': {

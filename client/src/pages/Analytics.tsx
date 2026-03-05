@@ -30,7 +30,7 @@ interface TaskOverTime { week: string; created: number; completed: number; }
 interface BugBySeverity { severity: string; count: number; }
 interface ProjectProgress {
     id: string; name: string; projectCode: string; status: string;
-    progressPercent: number; budget: string | null; spentAmount: string;
+    progressPercent: number;
     _count: { tasks: number; bugs: number; members: number; };
 }
 interface DevWorkload {
@@ -279,8 +279,6 @@ const Analytics: React.FC = () => {
                                 <TableCell sx={{ fontWeight: 600 }} align="right">Tasks</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }} align="right">Bugs</TableCell>
                                 <TableCell sx={{ fontWeight: 600 }} align="right">Members</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }} align="right">Budget</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }} align="right">Spent</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
@@ -336,17 +334,11 @@ const Analytics: React.FC = () => {
                                     <TableCell align="right">{proj._count.tasks}</TableCell>
                                     <TableCell align="right">{proj._count.bugs}</TableCell>
                                     <TableCell align="right">{proj._count.members}</TableCell>
-                                    <TableCell align="right">
-                                        {proj.budget ? `$${Number(proj.budget).toLocaleString()}` : '—'}
-                                    </TableCell>
-                                    <TableCell align="right">
-                                        ${Number(proj.spentAmount).toLocaleString()}
-                                    </TableCell>
                                 </TableRow>
                             ))}
                             {projects.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={8} align="center" sx={{ py: 4, opacity: 0.5 }}>
+                                    <TableCell colSpan={6} align="center" sx={{ py: 4, opacity: 0.5 }}>
                                         No projects found
                                     </TableCell>
                                 </TableRow>

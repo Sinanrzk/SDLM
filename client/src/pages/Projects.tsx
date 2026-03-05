@@ -25,7 +25,6 @@ interface Project {
     startDate: string | null;
     endDate: string | null;
     progressPercent: number;
-    budget: number | null;
 }
 
 const statusColors: Record<string, string> = {
@@ -57,7 +56,6 @@ const Projects: React.FC = () => {
         priority: 'MEDIUM',
         startDate: '',
         endDate: '',
-        budget: '',
         progressPercent: 0,
     });
 
@@ -125,7 +123,6 @@ const Projects: React.FC = () => {
                 priority: project.priority,
                 startDate: project.startDate ? project.startDate.split('T')[0] : '',
                 endDate: project.endDate ? project.endDate.split('T')[0] : '',
-                budget: project.budget?.toString() || '',
                 progressPercent: project.progressPercent || 0,
             });
         } else {
@@ -138,7 +135,6 @@ const Projects: React.FC = () => {
                 priority: 'MEDIUM',
                 startDate: '',
                 endDate: '',
-                budget: '',
                 progressPercent: 0,
             });
         }
@@ -163,7 +159,6 @@ const Projects: React.FC = () => {
         try {
             const submitData = {
                 ...formData,
-                budget: formData.budget ? parseFloat(formData.budget) : null,
                 startDate: formData.startDate || null,
                 endDate: formData.endDate || null,
                 progressPercent: formData.status === 'COMPLETED' ? 100 : formData.progressPercent,
@@ -447,13 +442,6 @@ const Projects: React.FC = () => {
                                 value={formData.endDate}
                                 onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
                                 InputLabelProps={{ shrink: true }}
-                                sx={{ flex: '1 1 150px' }}
-                            />
-                            <TextField
-                                label="Budget"
-                                type="number"
-                                value={formData.budget}
-                                onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
                                 sx={{ flex: '1 1 150px' }}
                             />
                         </Box>
