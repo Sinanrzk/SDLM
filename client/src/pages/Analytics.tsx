@@ -222,8 +222,10 @@ const Analytics: React.FC = () => {
                                         nameKey="severity"
                                         cx="50%"
                                         cy="50%"
-                                        outerRadius={100}
-                                        label={(entry: any) => `${entry.severity}: ${entry.count}`}
+                                        innerRadius={60}
+                                        outerRadius={90}
+                                        paddingAngle={5}
+                                        label={(entry: any) => `${entry.severity} (${entry.count})`}
                                     >
                                         {bugsBySeverity.map((entry) => (
                                             <Cell key={entry.severity} fill={SEVERITY_COLORS[entry.severity] || '#6b7280'} />
@@ -242,19 +244,19 @@ const Analytics: React.FC = () => {
                 <Grid size={{ xs: 12 }}>
                     <Paper sx={{ ...chartPaperSx, height: 400 }}>
                         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                            Developer Workload
+                            Developer Workload (Task Distribution)
                         </Typography>
                         <Box sx={{ flexGrow: 1 }}>
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={workload} layout="vertical">
+                                <BarChart data={workload.map(d => ({ ...d, todo: d.total - d.completed - d.inProgress }))} layout="vertical" barSize={30}>
                                     <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'} />
                                     <XAxis type="number" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} allowDecimals={false} />
                                     <YAxis type="category" dataKey="name" width={120} tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} />
-                                    <Tooltip contentStyle={tooltipStyle} />
+                                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }} />
                                     <Legend />
-                                    <Bar dataKey="completed" stackId="a" fill="#22c55e" name="Completed" radius={[0, 0, 0, 0]} />
-                                    <Bar dataKey="inProgress" stackId="a" fill="#3b82f6" name="In Progress" radius={[0, 0, 0, 0]} />
-                                    <Bar dataKey="total" fill="#94a3b8" name="Total Assigned" radius={[0, 4, 4, 0]} />
+                                    <Bar dataKey="todo" stackId="a" fill="#f59e0b" name="To Do" />
+                                    <Bar dataKey="inProgress" stackId="a" fill="#3b82f6" name="In Progress" />
+                                    <Bar dataKey="completed" stackId="a" fill="#22c55e" name="Completed" radius={[0, 4, 4, 0]} />
                                 </BarChart>
                             </ResponsiveContainer>
                         </Box>

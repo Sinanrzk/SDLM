@@ -588,11 +588,13 @@ const Tasks: React.FC = () => {
                                         label="Assign To"
                                     >
                                         <MenuItem value="">Unassigned</MenuItem>
-                                        {teamMembers.map((m) => (
-                                            <MenuItem key={m.id} value={m.id}>
-                                                {m.firstName} {m.lastName} ({m.globalRole})
-                                            </MenuItem>
-                                        ))}
+                                        {teamMembers
+                                            .filter(m => !(userRole === 'PROJECT_MANAGER' && m.id === user?.id))
+                                            .map((m) => (
+                                                <MenuItem key={m.id} value={m.id}>
+                                                    {m.firstName} {m.lastName} ({m.globalRole.replace('_', ' ')})
+                                                </MenuItem>
+                                            ))}
                                     </Select>
                                 </FormControl>
                                 <Box display="flex" gap={2}>

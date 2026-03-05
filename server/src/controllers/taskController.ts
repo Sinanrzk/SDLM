@@ -40,6 +40,12 @@ export const createTask = async (req: AuthRequest, res: Response) => {
             return;
         }
 
+        // Prevent PM from self-assigning
+        if (assignedToId === userId && userRole === 'PROJECT_MANAGER') {
+            res.status(400).json({ message: 'Project Managers cannot assign tasks to themselves' });
+            return;
+        }
+
         // Verify project exists
         const project = await prisma.project.findUnique({ where: { id: projectId } });
         if (!project) {
@@ -193,7 +199,14 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
             if (updateData.taskType !== undefined) cleanData.taskType = updateData.taskType;
             if (updateData.status !== undefined) cleanData.status = updateData.status;
             if (updateData.priority !== undefined) cleanData.priority = updateData.priority;
-            if (updateData.assignedToId !== undefined) cleanData.assignedToId = updateData.assignedToId || null;
+            if (updateData.assignedToId !== undefined) {
+                // Prevent PM from self-assigning
+                if (updateData.assignedToId === userId && userRole === 'PROJECT_MANAGER') {
+                    res.status(400).json({ message: 'Project Managers cannot assign tasks to themselves' });
+                    return;
+                }
+                cleanData.assignedToId = updateData.assignedToId || null;
+            }
             if (updateData.estimatedHours !== undefined) cleanData.estimatedHours = updateData.estimatedHours ? parseFloat(updateData.estimatedHours) : null;
             if (updateData.dueDate !== undefined) {
                 cleanData.dueDate = updateData.dueDate ? new Date(updateData.dueDate) : null;

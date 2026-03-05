@@ -184,6 +184,16 @@ const Bugs: React.FC = () => {
         }
     };
 
+    const handleDirectAssign = async (bugId: string, newAssigneeId: string) => {
+        try {
+            await api.put(`/bugs/${bugId}`, { assignedToId: newAssigneeId || null });
+            fetchBugs();
+        } catch (error: any) {
+            console.error('Error assigning bug:', error);
+            alert(error.response?.data?.message || 'Error assigning bug');
+        }
+    };
+
     const handleDelete = async (id: string) => {
         if (window.confirm('Are you sure you want to delete this bug?')) {
             try {
@@ -286,7 +296,27 @@ const Bugs: React.FC = () => {
                                         />
                                     </TableCell>
                                     <TableCell>
-                                        {bug.assignedTo ? (
+                                        {(userRole === 'PROJECT_MANAGER' || userRole === 'ADMIN') && !bug.assignedTo ? (
+                                            <Select
+                                                value=""
+                                                displayEmpty
+                                                size="small"
+                                                variant="outlined"
+                                                sx={{ minWidth: 160, fontSize: '0.875rem' }}
+                                                onChange={(e) => handleDirectAssign(bug.id, e.target.value)}
+                                            >
+                                                <MenuItem value="">
+                                                    <em>Unassigned</em>
+                                                </MenuItem>
+                                                {teamMembers
+                                                    .filter(m => m.globalRole === 'DEVELOPER')
+                                                    .map(m => (
+                                                        <MenuItem key={m.id} value={m.id} sx={{ fontSize: '0.875rem' }}>
+                                                            {m.firstName} {m.lastName}
+                                                        </MenuItem>
+                                                    ))}
+                                            </Select>
+                                        ) : bug.assignedTo ? (
                                             <Box display="flex" alignItems="center" gap={0.5}>
                                                 <Avatar
                                                     src={bug.assignedTo.avatarUrl || undefined}

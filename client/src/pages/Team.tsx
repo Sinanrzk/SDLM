@@ -5,6 +5,7 @@ import {
     TableBody, TableRow, TableCell, IconButton, Paper, TableContainer,
     Avatar, Stack, Card, CardContent, InputAdornment, Alert, Chip
 } from '@mui/material';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
@@ -59,6 +60,11 @@ const Team: React.FC = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [openDialog, setOpenDialog] = useState(false);
     const [newMember, setNewMember] = useState({ userId: '' });
+    const [removeDialog, setRemoveDialog] = useState<{ open: boolean; member: ProjectMember | null }>({
+        open: false, member: null,
+    });
+    const [reassignToId, setReassignToId] = useState('');
+    const [confirmText, setConfirmText] = useState('');
     const [accessDenied, setAccessDenied] = useState(false);
     const navigate = useNavigate();
     const { isOnline } = usePresence();
@@ -136,14 +142,28 @@ const Team: React.FC = () => {
         }
     };
 
-    const handleRemoveMember = async (memberId: string) => {
-        if (window.confirm('Remove this member from the project?')) {
-            try {
-                await api.delete(`/users/project-member/${memberId}`);
-                fetchProjectMembers(selectedProject);
-            } catch (error) {
-                console.error('Error removing member:', error);
-            }
+    const openRemoveDialog = (member: ProjectMember) => {
+        setRemoveDialog({ open: true, member });
+        setReassignToId('');
+        setConfirmText('');
+    };
+
+    const closeRemoveDialog = () => {
+        setRemoveDialog({ open: false, member: null });
+        setReassignToId('');
+        setConfirmText('');
+    };
+
+    const handleRemoveMember = async () => {
+        if (!removeDialog.member) return;
+        try {
+            await api.delete(`/users/project-member/${removeDialog.member.id}`, {
+                data: { reassignToId: reassignToId || null },
+            });
+            fetchProjectMembers(selectedProject);
+            closeRemoveDialog();
+        } catch (error: any) {
+            alert(error.response?.data?.message || 'Error removing member');
         }
     };
 
@@ -297,34 +317,21 @@ const Team: React.FC = () => {
                                         </TableCell>
                                         <TableCell>{member.user.email}</TableCell>
                                         <TableCell>
-                                            {isPMorAdmin ? (
-                                                <Select
-                                                    value={member.role}
-                                                    onChange={(e) => handleUpdateRole(member.id, e.target.value)}
-                                                    size="small"
-                                                    sx={{ minWidth: 150 }}
-                                                >
-                                                    <MenuItem value="PROJECT_MANAGER">Project Manager</MenuItem>
-                                                    <MenuItem value="DEVELOPER">Developer</MenuItem>
-                                                    <MenuItem value="TESTER">Tester</MenuItem>
-                                                </Select>
-                                            ) : (
-                                                <Chip
-                                                    label={member.role.replace('_', ' ')}
-                                                    size="small"
-                                                    sx={{
-                                                        bgcolor: roleColors[member.role] || 'grey.500',
-                                                        color: 'white',
-                                                        fontWeight: 500,
-                                                    }}
-                                                />
-                                            )}
+                                            <Chip
+                                                label={member.role.replace('_', ' ')}
+                                                size="small"
+                                                sx={{
+                                                    bgcolor: roleColors[member.role] || 'grey.500',
+                                                    color: 'white',
+                                                    fontWeight: 500,
+                                                }}
+                                            />
                                         </TableCell>
                                         <TableCell align="right">
                                             {isPMorAdmin && (
                                                 <IconButton
                                                     size="small"
-                                                    onClick={() => handleRemoveMember(member.id)}
+                                                    onClick={() => openRemoveDialog(member)}
                                                     color="error"
                                                 >
                                                     <DeleteIcon fontSize="small" />
@@ -372,6 +379,80 @@ const Team: React.FC = () => {
                     <Button onClick={() => setOpenDialog(false)}>Cancel</Button>
                     <Button onClick={handleAddMember} variant="contained" disabled={!newMember.userId}>
                         Add Member
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Remove Member Confirmation Dialog */}
+            <Dialog open={removeDialog.open} onClose={closeRemoveDialog} maxWidth="sm" fullWidth>
+                <DialogTitle sx={{ bgcolor: '#d32f2f', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <WarningAmberIcon /> Remove Team Member
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    <Stack spacing={2} sx={{ mt: 1 }}>
+                        <Alert severity="error" variant="filled">
+                            <strong>Warning:</strong> This action will permanently remove this member from the project.
+                            All tasks and bugs assigned to them will be reassigned.
+                        </Alert>
+
+                        {removeDialog.member && (
+                            <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
+                                <Typography variant="subtitle2" color="text.secondary">Member being removed:</Typography>
+                                <Typography variant="h6" fontWeight="bold">
+                                    {removeDialog.member.user.firstName} {removeDialog.member.user.lastName}
+                                </Typography>
+                                <Chip
+                                    label={removeDialog.member.role.replace('_', ' ')}
+                                    size="small"
+                                    sx={{ mt: 0.5, bgcolor: roleColors[removeDialog.member.role], color: 'white' }}
+                                />
+                            </Box>
+                        )}
+
+                        <FormControl fullWidth>
+                            <InputLabel>Reassign tasks & bugs to</InputLabel>
+                            <Select
+                                value={reassignToId}
+                                onChange={(e) => setReassignToId(e.target.value)}
+                                label="Reassign tasks & bugs to"
+                            >
+                                <MenuItem value="">
+                                    <em>Leave unassigned</em>
+                                </MenuItem>
+                                {projectMembers
+                                    .filter(m => m.id !== removeDialog.member?.id)
+                                    .map(m => (
+                                        <MenuItem key={m.userId} value={m.userId}>
+                                            {m.user.firstName} {m.user.lastName} ({m.role.replace('_', ' ')})
+                                        </MenuItem>
+                                    ))}
+                            </Select>
+                        </FormControl>
+
+                        <Alert severity="warning">
+                            To confirm, type the member's name: <strong>{removeDialog.member?.user.firstName} {removeDialog.member?.user.lastName}</strong>
+                        </Alert>
+                        <TextField
+                            label="Type member name to confirm"
+                            value={confirmText}
+                            onChange={(e) => setConfirmText(e.target.value)}
+                            fullWidth
+                            placeholder={`${removeDialog.member?.user.firstName} ${removeDialog.member?.user.lastName}`}
+                        />
+                    </Stack>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2 }}>
+                    <Button onClick={closeRemoveDialog}>Cancel</Button>
+                    <Button
+                        onClick={handleRemoveMember}
+                        variant="contained"
+                        color="error"
+                        disabled={
+                            confirmText !==
+                            `${removeDialog.member?.user.firstName} ${removeDialog.member?.user.lastName}`
+                        }
+                    >
+                        Confirm Remove
                     </Button>
                 </DialogActions>
             </Dialog>

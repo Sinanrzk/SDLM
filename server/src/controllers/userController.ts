@@ -299,13 +299,13 @@ export const addProjectMember = async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        const roleMap: Record<string, string> = {
+        const roleMap: Record<string, 'PROJECT_MANAGER' | 'DEVELOPER' | 'TESTER'> = {
             ADMIN: 'PROJECT_MANAGER',
             PROJECT_MANAGER: 'PROJECT_MANAGER',
             DEVELOPER: 'DEVELOPER',
             TESTER: 'TESTER',
         };
-        const projectRole = roleMap[targetUser.globalRole] || 'DEVELOPER';
+        const projectRole = roleMap[targetUser.globalRole] || 'DEVELOPER' as const;
 
         const member = await prisma.projectMember.create({
             data: {
@@ -387,6 +387,7 @@ export const updateProjectMemberRole = async (req: AuthRequest, res: Response) =
 export const removeProjectMember = async (req: AuthRequest, res: Response) => {
     try {
         const memberId = String(req.params.memberId);
+        const { reassignToId } = req.body || {};
         const requesterId = req.user.id;
         const globalRole = req.user.role;
 
@@ -409,29 +410,48 @@ export const removeProjectMember = async (req: AuthRequest, res: Response) => {
             }
         }
 
-        // Delete member, their assigned tasks, and their assigned bugs in a transaction
-        await prisma.$transaction(async (tx: any) => {
-            // Delete tasks assigned to this user in this project
-            await tx.task.deleteMany({
+        // Verify reassign target is a valid project member (if provided)
+        if (reassignToId) {
+            const reassignMember = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId: targetMember.projectId, userId: reassignToId } },
+            });
+            if (!reassignMember) {
+                res.status(400).json({ message: 'Reassign target is not a member of this project' });
+                return;
+            }
+        }
+
+        // Reassign tasks/bugs and remove member in a transaction
+        const result = await prisma.$transaction(async (tx: any) => {
+            // Reassign tasks to new member (or unassign if no reassignToId)
+            const tasksUpdated = await tx.task.updateMany({
                 where: {
                     projectId: targetMember.projectId,
                     assignedToId: targetMember.userId,
                 },
+                data: { assignedToId: reassignToId || null },
             });
 
-            // Delete bugs assigned to this user in this project
-            await tx.bug.deleteMany({
+            // Reassign bugs to new member (or unassign if no reassignToId)
+            const bugsUpdated = await tx.bug.updateMany({
                 where: {
                     projectId: targetMember.projectId,
                     assignedToId: targetMember.userId,
                 },
+                data: { assignedToId: reassignToId || null },
             });
 
             // Remove the membership
             await tx.projectMember.delete({ where: { id: memberId } });
+
+            return { tasksReassigned: tasksUpdated.count, bugsReassigned: bugsUpdated.count };
         });
 
-        res.json({ message: 'Member removed along with their assigned tasks and bugs' });
+        res.json({
+            message: 'Member removed successfully',
+            tasksReassigned: result.tasksReassigned,
+            bugsReassigned: result.bugsReassigned,
+        });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });
