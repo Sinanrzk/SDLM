@@ -211,7 +211,7 @@ const Bugs: React.FC = () => {
     const isDevEditing = userRole === 'DEVELOPER' && editingBug;
     const isTesterEditing = userRole === 'TESTER' && editingBug;
 
-    const filteredBugs = bugs.filter(bug => showClosed || bug.status !== 'CLOSED');
+    const filteredBugs = bugs.filter(bug => showClosed ? bug.status === 'CLOSED' : bug.status !== 'CLOSED');
 
     return (
         <Box>
