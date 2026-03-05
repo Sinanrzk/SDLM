@@ -3,7 +3,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteMyAccount = exports.completeOnboarding = exports.removeProjectMember = exports.updateProjectMemberRole = exports.addProjectMember = exports.getProjectMembers = exports.deleteUser = exports.toggleUserStatus = exports.updateUserRole = exports.getProfile = exports.getAllUsers = void 0;
 const database_1 = require("../config/database");
 const authController_1 = require("./authController");
-const activityController_1 = require("./activityController");
 const getAllUsers = async (req, res) => {
     try {
         const userRole = req.user.role;
@@ -18,7 +17,6 @@ const getAllUsers = async (req, res) => {
                 firstName: true,
                 lastName: true,
                 globalRole: true,
-                department: true,
                 isActive: true,
                 createdAt: true,
                 lastLogin: true,
@@ -43,10 +41,7 @@ const getProfile = async (req, res) => {
                 firstName: true,
                 lastName: true,
                 globalRole: true,
-                department: true,
-                phone: true,
                 avatarUrl: true,
-                timezone: true,
                 isActive: true,
                 createdAt: true,
             },
@@ -64,63 +59,7 @@ const getProfile = async (req, res) => {
 };
 exports.getProfile = getProfile;
 const updateUserRole = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { role } = req.body;
-        const requesterId = req.user.id;
-        const requesterRole = req.user.role;
-        const validRoles = ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'];
-        if (!validRoles.includes(role)) {
-            res.status(400).json({ message: 'Invalid role' });
-            return;
-        }
-        if (requesterRole === 'ADMIN') {
-            if (id === requesterId && role !== 'ADMIN') {
-                res.status(400).json({ message: 'Cannot remove your own admin role' });
-                return;
-            }
-        }
-        else if (requesterRole === 'PROJECT_MANAGER') {
-            if (id === requesterId) {
-                res.status(403).json({ message: 'Project Managers cannot change their own role' });
-                return;
-            }
-            const targetUser = await database_1.prisma.user.findUnique({ where: { id: String(id) } });
-            if (!targetUser) {
-                res.status(404).json({ message: 'User not found' });
-                return;
-            }
-            if (targetUser.globalRole === 'ADMIN' || targetUser.globalRole === 'PROJECT_MANAGER') {
-                res.status(403).json({ message: 'Project Managers cannot modify Admins or other Project Managers' });
-                return;
-            }
-            if (!['DEVELOPER', 'TESTER', 'USER'].includes(role)) {
-                res.status(403).json({ message: 'Project Managers can only assign Developer, Tester, or User roles' });
-                return;
-            }
-        }
-        else {
-            res.status(403).json({ message: 'Unauthorized to change roles' });
-            return;
-        }
-        const user = await database_1.prisma.user.update({
-            where: { id: String(id) },
-            data: { globalRole: role },
-            select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName: true,
-                globalRole: true,
-            },
-        });
-        await (0, activityController_1.logActivity)(requesterId, 'ROLE_CHANGED', 'USER', user.id, `Changed role of ${user.firstName} ${user.lastName} to ${role}`);
-        res.json(user);
-    }
-    catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
-    }
+    res.status(403).json({ message: 'Global roles cannot be changed after onboarding' });
 };
 exports.updateUserRole = updateUserRole;
 const toggleUserStatus = async (req, res) => {
@@ -190,7 +129,6 @@ const getProjectMembers = async (req, res) => {
                             firstName: true,
                             lastName: true,
                             avatarUrl: true,
-                            department: true,
                         },
                     },
                 },
@@ -203,10 +141,6 @@ const getProjectMembers = async (req, res) => {
             return;
         }
         const projectRole = userMembership.role;
-        if (projectRole === 'CLIENT') {
-            res.status(403).json({ message: 'Access denied - clients cannot view team members' });
-            return;
-        }
         let members = await database_1.prisma.projectMember.findMany({
             where: { projectId },
             include: {
@@ -217,14 +151,10 @@ const getProjectMembers = async (req, res) => {
                         firstName: true,
                         lastName: true,
                         avatarUrl: true,
-                        department: true,
                     },
                 },
             },
         });
-        if (projectRole === 'DEVELOPER' || projectRole === 'TESTER') {
-            members = members.filter(m => m.role !== 'CLIENT');
-        }
         res.json(members);
     }
     catch (error) {
@@ -236,7 +166,7 @@ exports.getProjectMembers = getProjectMembers;
 const addProjectMember = async (req, res) => {
     try {
         const projectId = String(req.params.projectId);
-        const { userId, role } = req.body;
+        const { userId } = req.body;
         const requesterId = req.user.id;
         const globalRole = req.user.role;
         if (globalRole !== 'ADMIN') {
@@ -255,11 +185,26 @@ const addProjectMember = async (req, res) => {
             res.status(400).json({ message: 'User is already a project member' });
             return;
         }
+        const targetUser = await database_1.prisma.user.findUnique({
+            where: { id: userId },
+            select: { globalRole: true },
+        });
+        if (!targetUser) {
+            res.status(404).json({ message: 'User not found' });
+            return;
+        }
+        const roleMap = {
+            ADMIN: 'PROJECT_MANAGER',
+            PROJECT_MANAGER: 'PROJECT_MANAGER',
+            DEVELOPER: 'DEVELOPER',
+            TESTER: 'TESTER',
+        };
+        const projectRole = roleMap[targetUser.globalRole] || 'DEVELOPER';
         const member = await database_1.prisma.projectMember.create({
             data: {
                 projectId,
                 userId,
-                role: role || 'DEVELOPER',
+                role: projectRole,
             },
             include: {
                 user: {
@@ -329,6 +274,7 @@ exports.updateProjectMemberRole = updateProjectMemberRole;
 const removeProjectMember = async (req, res) => {
     try {
         const memberId = String(req.params.memberId);
+        const { reassignToId } = req.body || {};
         const requesterId = req.user.id;
         const globalRole = req.user.role;
         const targetMember = await database_1.prisma.projectMember.findUnique({
@@ -347,8 +293,38 @@ const removeProjectMember = async (req, res) => {
                 return;
             }
         }
-        await database_1.prisma.projectMember.delete({ where: { id: memberId } });
-        res.json({ message: 'Member removed' });
+        if (reassignToId) {
+            const reassignMember = await database_1.prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId: targetMember.projectId, userId: reassignToId } },
+            });
+            if (!reassignMember) {
+                res.status(400).json({ message: 'Reassign target is not a member of this project' });
+                return;
+            }
+        }
+        const result = await database_1.prisma.$transaction(async (tx) => {
+            const tasksUpdated = await tx.task.updateMany({
+                where: {
+                    projectId: targetMember.projectId,
+                    assignedToId: targetMember.userId,
+                },
+                data: { assignedToId: reassignToId || null },
+            });
+            const bugsUpdated = await tx.bug.updateMany({
+                where: {
+                    projectId: targetMember.projectId,
+                    assignedToId: targetMember.userId,
+                },
+                data: { assignedToId: reassignToId || null },
+            });
+            await tx.projectMember.delete({ where: { id: memberId } });
+            return { tasksReassigned: tasksUpdated.count, bugsReassigned: bugsUpdated.count };
+        });
+        res.json({
+            message: 'Member removed successfully',
+            tasksReassigned: result.tasksReassigned,
+            bugsReassigned: result.bugsReassigned,
+        });
     }
     catch (error) {
         console.error(error);
@@ -368,6 +344,14 @@ const completeOnboarding = async (req, res) => {
         const user = await database_1.prisma.user.update({
             where: { id: userId },
             data: { globalRole: role },
+            select: {
+                id: true,
+                email: true,
+                firstName: true,
+                lastName: true,
+                globalRole: true,
+                avatarUrl: true,
+            },
         });
         const tokens = (0, authController_1.generateTokens)(user);
         res.json({ user, ...tokens });
@@ -385,16 +369,12 @@ const deleteMyAccount = async (req, res) => {
             await tx.project.deleteMany({ where: { createdById: userId } });
             await tx.task.deleteMany({ where: { createdById: userId } });
             await tx.bug.deleteMany({ where: { reportedById: userId } });
-            await tx.task.updateMany({
-                where: { assignedToId: userId },
-                data: { assignedToId: null }
+            await tx.task.deleteMany({
+                where: { assignedToId: userId }
             });
-            await tx.bug.updateMany({
-                where: { assignedToId: userId },
-                data: { assignedToId: null }
+            await tx.bug.deleteMany({
+                where: { assignedToId: userId }
             });
-            await tx.comment.deleteMany({ where: { userId } });
-            await tx.timeLog.deleteMany({ where: { userId } });
             await tx.notification.deleteMany({ where: { userId } });
             await tx.activityLog.deleteMany({ where: { userId } });
             await tx.projectMember.deleteMany({ where: { userId } });

@@ -1,24 +1,23 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from './auth';
 
-// Role hierarchy: ADMIN > PROJECT_MANAGER > DEVELOPER/TESTER > USER
+// Role hierarchy: ADMIN > PROJECT_MANAGER > DEVELOPER/TESTER
 const roleHierarchy: Record<string, number> = {
     'ADMIN': 100,
     'PROJECT_MANAGER': 50,
     'DEVELOPER': 25,
     'TESTER': 25,
-    'USER': 10,
 };
 
 // Check if user has one of the allowed roles
 export const authorize = (allowedRoles: string[]) => {
     return (req: AuthRequest, res: Response, next: NextFunction) => {
-        if (!req.user) {
+        if (!req.user || !req.user.role) {
             res.status(401).json({ message: 'Unauthorized' });
             return;
         }
 
-        const userRole = req.user.role || 'USER';
+        const userRole = req.user.role;
 
         // ADMIN always has access
         if (userRole === 'ADMIN') {

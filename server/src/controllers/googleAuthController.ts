@@ -53,7 +53,7 @@ export const googleLogin = async (req: Request, res: Response) => {
                     lastName: family_name || '',
                     avatarUrl: picture,
                     passwordHash: '', // No password for Google users
-                    // globalRole will default to USER
+                    // globalRole will default to DEVELOPER (via schema)
                 },
             });
             isNewUser = true;

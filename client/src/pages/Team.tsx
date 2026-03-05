@@ -133,14 +133,7 @@ const Team: React.FC = () => {
         }
     };
 
-    const handleUpdateRole = async (memberId: string, newRole: string) => {
-        try {
-            await api.put(`/users/project-member/${memberId}/role`, { role: newRole });
-            fetchProjectMembers(selectedProject);
-        } catch (error) {
-            console.error('Error updating role:', error);
-        }
-    };
+
 
     const openRemoveDialog = (member: ProjectMember) => {
         setRemoveDialog({ open: true, member });

@@ -3,7 +3,7 @@ import {
     Box, Typography, Button, Card, CardContent, CardActions,
     Dialog, DialogTitle, DialogContent, DialogActions, TextField,
     Select, MenuItem, FormControl, InputLabel, Chip, IconButton,
-    InputAdornment, Fade, Stack, Slider, useTheme, useMediaQuery
+    InputAdornment, Fade, Stack, Slider, useTheme, useMediaQuery, Menu
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -60,6 +60,32 @@ const Projects: React.FC = () => {
         budget: '',
         progressPercent: 0,
     });
+
+    const [statusMenuAnchorEl, setStatusMenuAnchorEl] = useState<{ element: HTMLElement | null, projectId: string | null }>({ element: null, projectId: null });
+
+    const handleStatusMenuOpen = (event: React.MouseEvent<HTMLElement>, projectId: string) => {
+        setStatusMenuAnchorEl({ element: event.currentTarget, projectId });
+    };
+
+    const handleStatusMenuClose = () => {
+        setStatusMenuAnchorEl({ element: null, projectId: null });
+    };
+
+    const handleQuickStatusUpdate = async (project: Project, newStatus: string) => {
+        handleStatusMenuClose();
+        if (project.status === newStatus) return;
+        try {
+            const updateData = {
+                status: newStatus,
+                progressPercent: newStatus === 'COMPLETED' ? 100 : project.progressPercent,
+            };
+            await api.put(`/projects/${project.id}`, updateData);
+            fetchProjects();
+        } catch (error: any) {
+            console.error('Error updating status:', error);
+            alert(error.response?.data?.message || 'Error updating status');
+        }
+    };
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -246,7 +272,8 @@ const Projects: React.FC = () => {
                                         <Chip
                                             label={project.status}
                                             size="small"
-                                            sx={{ bgcolor: statusColors[project.status], color: 'white' }}
+                                            onClick={canEdit ? (e) => handleStatusMenuOpen(e, project.id) : undefined}
+                                            sx={{ bgcolor: statusColors[project.status], color: 'white', cursor: canEdit ? 'pointer' : 'default' }}
                                         />
                                     </Box>
                                     <Chip label={project.projectCode} size="small" variant="outlined" sx={{ mb: 2 }} />
@@ -290,7 +317,7 @@ const Projects: React.FC = () => {
                                                 setProjects(updated);
                                             }}
                                             onChangeCommitted={(_, value) => handleQuickProgressUpdate(project, value as number)}
-                                            disabled={!canEdit}
+                                            disabled={!canEdit || project.status !== 'ACTIVE'}
                                             sx={{
                                                 p: 0,
                                                 height: 6,
@@ -389,7 +416,7 @@ const Projects: React.FC = () => {
                             <Slider
                                 value={formData.progressPercent}
                                 onChange={(_, value) => setFormData({ ...formData, progressPercent: value as number })}
-                                disabled={formData.status === 'COMPLETED'}
+                                disabled={formData.status !== 'ACTIVE'}
                                 marks={[
                                     { value: 0, label: '0%' },
                                     { value: 25, label: '25%' },
@@ -439,6 +466,21 @@ const Projects: React.FC = () => {
                     </Button>
                 </DialogActions>
             </Dialog>
+
+            <Menu
+                anchorEl={statusMenuAnchorEl.element}
+                open={Boolean(statusMenuAnchorEl.element)}
+                onClose={handleStatusMenuClose}
+            >
+                {['PLANNING', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'CANCELLED'].map((status) => (
+                    <MenuItem key={status} onClick={() => {
+                        const project = projects.find(p => p.id === statusMenuAnchorEl.projectId);
+                        if (project) handleQuickStatusUpdate(project, status);
+                    }}>
+                        {status}
+                    </MenuItem>
+                ))}
+            </Menu>
         </Box>
     );
 };

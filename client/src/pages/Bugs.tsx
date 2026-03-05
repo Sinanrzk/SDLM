@@ -433,27 +433,97 @@ const Bugs: React.FC = () => {
                                 </FormControl>
                             </>
                         ) : isTesterEditing ? (
-                            <FormControl fullWidth sx={{ mt: 2 }}>
-                                <InputLabel>Status</InputLabel>
-                                <Select
-                                    value={formData.status}
-                                    label="Status"
-                                    onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                                    // Tester can only change status if it's NOT OPEN (or to other statuses)
-                                    // "Initialy when a tester reports a bug, the bug status should be only open, after developer updates its status then tester can update..."
-                                    disabled={editingBug.status === 'OPEN'}
-                                >
-                                    {/* If disabled, it shows current value. If enabled, show options */}
-                                    <MenuItem value="VERIFIED">Verified</MenuItem>
-                                    <MenuItem value="CLOSED">Closed</MenuItem>
-                                    <MenuItem value="UNRESOLVED">Unresolved</MenuItem>
-                                </Select>
-                                {editingBug.status === 'OPEN' && (
-                                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-                                        You can only update status after a developer has worked on this bug.
-                                    </Typography>
-                                )}
-                            </FormControl>
+                            <>
+                                <TextField
+                                    label="Bug Title"
+                                    value={formData.title}
+                                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                    fullWidth
+                                    required
+                                />
+                                <TextField
+                                    label="Description"
+                                    multiline
+                                    rows={3}
+                                    value={formData.description}
+                                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                    fullWidth
+                                    required
+                                />
+                                <Box display="flex" gap={2} flexWrap="wrap">
+                                    <FormControl sx={{ flex: '1 1 200px' }}>
+                                        <InputLabel>Project</InputLabel>
+                                        <Select
+                                            value={formData.projectId}
+                                            disabled
+                                            label="Project"
+                                            required
+                                        >
+                                            {projects.map((p) => (
+                                                <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
+                                    <FormControl sx={{ flex: '1 1 150px' }}>
+                                        <InputLabel>Severity</InputLabel>
+                                        <Select
+                                            value={formData.severity}
+                                            onChange={(e) => setFormData({ ...formData, severity: e.target.value })}
+                                            label="Severity"
+                                        >
+                                            <MenuItem value="LOW">Low</MenuItem>
+                                            <MenuItem value="MEDIUM">Medium</MenuItem>
+                                            <MenuItem value="HIGH">High</MenuItem>
+                                            <MenuItem value="CRITICAL">Critical</MenuItem>
+                                        </Select>
+                                    </FormControl>
+                                    <FormControl sx={{ flex: '1 1 150px' }}>
+                                        <InputLabel>Status</InputLabel>
+                                        <Select
+                                            value={formData.status}
+                                            label="Status"
+                                            onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
+                                            disabled={editingBug.status === 'OPEN'}
+                                        >
+                                            <MenuItem value={formData.status}>{formData.status.replace('_', ' ')}</MenuItem>
+                                            {formData.status !== 'VERIFIED' && <MenuItem value="VERIFIED">Verified</MenuItem>}
+                                            {formData.status !== 'CLOSED' && <MenuItem value="CLOSED">Closed</MenuItem>}
+                                            {formData.status !== 'UNRESOLVED' && <MenuItem value="UNRESOLVED">Unresolved</MenuItem>}
+                                        </Select>
+                                        {editingBug.status === 'OPEN' && (
+                                            <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                                                You can only update status after a developer has worked on this bug.
+                                            </Typography>
+                                        )}
+                                    </FormControl>
+                                </Box>
+                                <TextField
+                                    label="Steps to Reproduce"
+                                    multiline
+                                    rows={2}
+                                    value={formData.stepsToReproduce}
+                                    onChange={(e) => setFormData({ ...formData, stepsToReproduce: e.target.value })}
+                                    fullWidth
+                                />
+                                <Box display="flex" gap={2} flexWrap="wrap">
+                                    <TextField
+                                        label="Expected Behavior"
+                                        multiline
+                                        rows={2}
+                                        value={formData.expectedBehavior}
+                                        onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
+                                        sx={{ flex: '1 1 200px' }}
+                                    />
+                                    <TextField
+                                        label="Actual Behavior"
+                                        multiline
+                                        rows={2}
+                                        value={formData.actualBehavior}
+                                        onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
+                                        sx={{ flex: '1 1 200px' }}
+                                    />
+                                </Box>
+                            </>
                         ) : (
                             <>
                                 <TextField

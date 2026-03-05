@@ -27,8 +27,25 @@ export const getActivities = async (req: AuthRequest, res: Response) => {
         const limit = parseInt(req.query.limit as string) || 50;
         const skip = (page - 1) * limit;
 
+        const { projectId, action, entityType, search } = req.query;
+
+        let whereClause: any = {};
+
+        if (projectId) whereClause.projectId = String(projectId);
+        if (action) whereClause.action = String(action);
+        if (entityType) whereClause.entityType = String(entityType);
+
+        if (search) {
+            whereClause.OR = [
+                { description: { contains: String(search), mode: 'insensitive' } },
+                { user: { firstName: { contains: String(search), mode: 'insensitive' } } },
+                { user: { lastName: { contains: String(search), mode: 'insensitive' } } },
+            ];
+        }
+
         const [activities, total] = await Promise.all([
             prisma.activityLog.findMany({
+                where: whereClause,
                 include: {
                     user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true, globalRole: true } },
                     project: { select: { id: true, name: true } },
@@ -37,7 +54,7 @@ export const getActivities = async (req: AuthRequest, res: Response) => {
                 skip,
                 take: limit,
             }),
-            prisma.activityLog.count(),
+            prisma.activityLog.count({ where: whereClause }),
         ]);
 
         res.json({ activities, total, page, totalPages: Math.ceil(total / limit) });

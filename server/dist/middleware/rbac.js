@@ -6,15 +6,14 @@ const roleHierarchy = {
     'PROJECT_MANAGER': 50,
     'DEVELOPER': 25,
     'TESTER': 25,
-    'USER': 10,
 };
 const authorize = (allowedRoles) => {
     return (req, res, next) => {
-        if (!req.user) {
+        if (!req.user || !req.user.role) {
             res.status(401).json({ message: 'Unauthorized' });
             return;
         }
-        const userRole = req.user.role || 'USER';
+        const userRole = req.user.role;
         if (userRole === 'ADMIN') {
             next();
             return;

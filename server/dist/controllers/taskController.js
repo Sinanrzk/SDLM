@@ -12,7 +12,7 @@ const PRIORITY_ORDER = {
 };
 const createTask = async (req, res) => {
     try {
-        const { projectId, title, description, taskType, priority, status, assignedToId, estimatedHours, startDate, dueDate, parentTaskId } = req.body;
+        const { projectId, title, description, taskType, priority, status, assignedToId, estimatedHours, startDate, dueDate } = req.body;
         const userId = req.user.id;
         const userRole = req.user.role;
         if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
@@ -23,11 +23,34 @@ const createTask = async (req, res) => {
             res.status(400).json({ message: 'Project ID and title are required' });
             return;
         }
+        if (!dueDate) {
+            res.status(400).json({ message: 'Due date is required' });
+            return;
+        }
+        if (!assignedToId) {
+            res.status(400).json({ message: 'Assigned member is required' });
+            return;
+        }
+        if (assignedToId === userId && userRole === 'PROJECT_MANAGER') {
+            res.status(400).json({ message: 'Project Managers cannot assign tasks to themselves' });
+            return;
+        }
         const project = await database_1.prisma.project.findUnique({ where: { id: projectId } });
         if (!project) {
             res.status(404).json({ message: 'Project not found' });
             return;
         }
+        if (dueDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const due = new Date(dueDate);
+            due.setHours(0, 0, 0, 0);
+            if (due < today) {
+                res.status(400).json({ message: 'Due date must be today or a future date' });
+                return;
+            }
+        }
+        const effectiveStartDate = startDate ? new Date(startDate) : new Date();
         const task = await database_1.prisma.task.create({
             data: {
                 projectId,
@@ -35,13 +58,12 @@ const createTask = async (req, res) => {
                 description: description || null,
                 taskType: taskType || 'DEVELOPMENT',
                 priority: priority || 'MEDIUM',
-                status: status || 'TODO',
+                status: 'TODO',
                 assignedToId: assignedToId || null,
                 createdById: userId,
                 estimatedHours: estimatedHours ? parseFloat(estimatedHours) : null,
-                startDate: startDate ? new Date(startDate) : null,
+                startDate: effectiveStartDate,
                 dueDate: dueDate ? new Date(dueDate) : null,
-                parentTaskId: parentTaskId || null,
             },
             include: {
                 assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
@@ -139,16 +161,37 @@ const updateTask = async (req, res) => {
                 cleanData.description = updateData.description;
             if (updateData.taskType !== undefined)
                 cleanData.taskType = updateData.taskType;
-            if (updateData.status !== undefined)
+            if (updateData.status !== undefined) {
+                if (existingTask.assignedToId !== userId && updateData.status !== existingTask.status) {
+                    res.status(403).json({ message: 'Only the assigned team member can update the task status' });
+                    return;
+                }
                 cleanData.status = updateData.status;
+            }
             if (updateData.priority !== undefined)
                 cleanData.priority = updateData.priority;
-            if (updateData.assignedToId !== undefined)
+            if (updateData.assignedToId !== undefined) {
+                if (updateData.assignedToId === userId && userRole === 'PROJECT_MANAGER') {
+                    res.status(400).json({ message: 'Project Managers cannot assign tasks to themselves' });
+                    return;
+                }
                 cleanData.assignedToId = updateData.assignedToId || null;
+            }
             if (updateData.estimatedHours !== undefined)
                 cleanData.estimatedHours = updateData.estimatedHours ? parseFloat(updateData.estimatedHours) : null;
-            if (updateData.dueDate !== undefined)
+            if (updateData.dueDate !== undefined) {
                 cleanData.dueDate = updateData.dueDate ? new Date(updateData.dueDate) : null;
+                if (cleanData.dueDate) {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const due = new Date(cleanData.dueDate);
+                    due.setHours(0, 0, 0, 0);
+                    if (due < today) {
+                        res.status(400).json({ message: 'Due date must be today or a future date' });
+                        return;
+                    }
+                }
+            }
         }
         else {
             res.status(403).json({ message: 'Unauthorized to update tasks' });

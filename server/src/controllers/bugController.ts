@@ -134,11 +134,9 @@ export const getBugs = async (req: AuthRequest, res: Response) => {
                     { reportedById: userId },
                     { project: { members: { some: { userId } } } },
                 ];
+            } else {
+                whereClause.reportedById = userId;
             }
-        }
-        // USER role - minimal access
-        else {
-            whereClause.reportedById = userId;
         }
 
         const bugs = await prisma.bug.findMany({
@@ -190,10 +188,6 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
                     return;
                 }
                 cleanData.status = updateData.status;
-                // Auto-set resolvedAt if resolved
-                if (updateData.status === 'RESOLVED') {
-                    cleanData.resolvedAt = new Date();
-                }
             } else {
                 res.status(403).json({ message: 'Developers can only update bug status' });
                 return;
@@ -235,12 +229,8 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
             if (updateData.severity !== undefined) cleanData.severity = updateData.severity;
             if (updateData.status !== undefined) {
                 cleanData.status = updateData.status;
-                if (updateData.status === 'RESOLVED' || updateData.status === 'CLOSED') {
-                    cleanData.resolvedAt = new Date();
-                }
             }
             if (updateData.assignedToId !== undefined) cleanData.assignedToId = updateData.assignedToId || null;
-            if (updateData.resolutionNotes !== undefined) cleanData.resolutionNotes = updateData.resolutionNotes;
             if (updateData.stepsToReproduce !== undefined) cleanData.stepsToReproduce = updateData.stepsToReproduce;
             if (updateData.expectedBehavior !== undefined) cleanData.expectedBehavior = updateData.expectedBehavior;
             if (updateData.actualBehavior !== undefined) cleanData.actualBehavior = updateData.actualBehavior;

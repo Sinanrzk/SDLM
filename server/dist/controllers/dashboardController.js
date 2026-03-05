@@ -32,7 +32,19 @@ const getDashboardData = async (req, res) => {
             orderBy: { updatedAt: 'desc' },
             take: 10,
         });
-        projects.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
+        const STATUS_ORDER = {
+            ACTIVE: 0,
+            IN_PROGRESS: 0,
+            PLANNING: 1,
+            ON_HOLD: 2,
+            COMPLETED: 3,
+        };
+        projects.sort((a, b) => {
+            const statusDiff = (STATUS_ORDER[a.status] ?? 99) - (STATUS_ORDER[b.status] ?? 99);
+            if (statusDiff !== 0)
+                return statusDiff;
+            return (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99);
+        });
         let taskWhere = {};
         if (userRole === 'ADMIN') {
         }
@@ -49,8 +61,11 @@ const getDashboardData = async (req, res) => {
         let bugWhere = {};
         if (userRole === 'ADMIN') {
         }
-        else if (userRole === 'PROJECT_MANAGER' || userRole === 'DEVELOPER') {
+        else if (userRole === 'PROJECT_MANAGER') {
             bugWhere = { project: { members: { some: { userId } } } };
+        }
+        else if (userRole === 'DEVELOPER') {
+            bugWhere = { assignedToId: userId };
         }
         else if (userRole === 'TESTER') {
             bugWhere = {
@@ -86,6 +101,9 @@ const getDashboardData = async (req, res) => {
                 status: true,
                 priority: true,
                 taskType: true,
+                assignedTo: {
+                    select: { firstName: true, lastName: true },
+                },
             },
         });
         recentTasks.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));

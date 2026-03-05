@@ -141,9 +141,15 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
 
         const body = req.body;
 
+        const existingProject = await prisma.project.findUnique({ where: { id } });
+        if (!existingProject) {
+            res.status(404).json({ message: 'Project not found' });
+            return;
+        }
+
         const allowedFields = [
             'name', 'description', 'status', 'priority',
-            'startDate', 'endDate', 'actualEndDate', 'budget',
+            'startDate', 'endDate', 'budget',
             'spentAmount', 'progressPercent'
         ];
 
@@ -168,9 +174,20 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
                 return;
             }
         }
-        if (updateData.actualEndDate) {
-            updateData.actualEndDate = new Date(updateData.actualEndDate);
+
+        const effectiveStatus = updateData.status !== undefined ? updateData.status : existingProject.status;
+
+        // Automatically set progress to 100% when marking as COMPLETED
+        if (effectiveStatus === 'COMPLETED') {
+            updateData.progressPercent = 100;
+        } else if (updateData.progressPercent !== undefined) {
+            // Prevent arbitrary progress updates if not ACTIVE
+            if (effectiveStatus !== 'ACTIVE' && updateData.progressPercent !== existingProject.progressPercent) {
+                res.status(400).json({ message: 'Project progress can only be updated when the status is ACTIVE' });
+                return;
+            }
         }
+
 
         const project = await prisma.project.update({
             where: { id },

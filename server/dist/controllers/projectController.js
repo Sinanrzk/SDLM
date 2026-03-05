@@ -24,6 +24,16 @@ const createProject = async (req, res) => {
             return;
         }
         const effectiveStartDate = startDate ? new Date(startDate) : new Date();
+        if (endDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const end = new Date(endDate);
+            end.setHours(0, 0, 0, 0);
+            if (end < today) {
+                res.status(400).json({ message: 'End date must be today or a future date' });
+                return;
+            }
+        }
         const result = await database_1.prisma.$transaction(async (tx) => {
             const project = await tx.project.create({
                 data: {
@@ -113,9 +123,14 @@ const updateProject = async (req, res) => {
             return;
         }
         const body = req.body;
+        const existingProject = await database_1.prisma.project.findUnique({ where: { id } });
+        if (!existingProject) {
+            res.status(404).json({ message: 'Project not found' });
+            return;
+        }
         const allowedFields = [
             'name', 'description', 'status', 'priority',
-            'startDate', 'endDate', 'actualEndDate', 'budget',
+            'startDate', 'endDate', 'budget',
             'spentAmount', 'progressPercent'
         ];
         const updateData = {};
@@ -129,9 +144,24 @@ const updateProject = async (req, res) => {
         }
         if (updateData.endDate) {
             updateData.endDate = new Date(updateData.endDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const end = new Date(updateData.endDate);
+            end.setHours(0, 0, 0, 0);
+            if (end < today) {
+                res.status(400).json({ message: 'End date must be today or a future date' });
+                return;
+            }
         }
-        if (updateData.actualEndDate) {
-            updateData.actualEndDate = new Date(updateData.actualEndDate);
+        const effectiveStatus = updateData.status !== undefined ? updateData.status : existingProject.status;
+        if (effectiveStatus === 'COMPLETED') {
+            updateData.progressPercent = 100;
+        }
+        else if (updateData.progressPercent !== undefined) {
+            if (effectiveStatus !== 'ACTIVE' && updateData.progressPercent !== existingProject.progressPercent) {
+                res.status(400).json({ message: 'Project progress can only be updated when the status is ACTIVE' });
+                return;
+            }
         }
         const project = await database_1.prisma.project.update({
             where: { id },
@@ -160,10 +190,25 @@ const deleteProject = async (req, res) => {
                 return;
             }
         }
-        await database_1.prisma.bug.deleteMany({ where: { projectId: id } });
-        await database_1.prisma.task.deleteMany({ where: { projectId: id } });
-        await database_1.prisma.projectMember.deleteMany({ where: { projectId: id } });
-        const project = await database_1.prisma.project.delete({ where: { id } });
+        const taskIds = (await database_1.prisma.task.findMany({ where: { projectId: id }, select: { id: true } })).map(t => t.id);
+        const bugIds = (await database_1.prisma.bug.findMany({ where: { projectId: id }, select: { id: true } })).map(b => b.id);
+        const allReferenceIds = [...taskIds, ...bugIds, id];
+        const project = await database_1.prisma.$transaction(async (tx) => {
+            if (allReferenceIds.length > 0) {
+                await tx.notification.deleteMany({ where: { referenceId: { in: allReferenceIds } } });
+            }
+            if (taskIds.length > 0) {
+                await tx.comment.deleteMany({ where: { taskId: { in: taskIds } } });
+            }
+            if (bugIds.length > 0) {
+                await tx.comment.deleteMany({ where: { bugId: { in: bugIds } } });
+            }
+            await tx.activityLog.deleteMany({ where: { projectId: id } });
+            await tx.bug.deleteMany({ where: { projectId: id } });
+            await tx.task.deleteMany({ where: { projectId: id } });
+            await tx.projectMember.deleteMany({ where: { projectId: id } });
+            return tx.project.delete({ where: { id } });
+        });
         await (0, activityController_1.logActivity)(userId, 'DELETED', 'PROJECT', id, `Deleted project: ${project.name}`);
         res.json({ message: 'Project and all related tasks/bugs deleted successfully' });
     }

@@ -197,7 +197,13 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
             if (updateData.title !== undefined) cleanData.title = updateData.title;
             if (updateData.description !== undefined) cleanData.description = updateData.description;
             if (updateData.taskType !== undefined) cleanData.taskType = updateData.taskType;
-            if (updateData.status !== undefined) cleanData.status = updateData.status;
+            if (updateData.status !== undefined) {
+                if (existingTask.assignedToId !== userId && updateData.status !== existingTask.status) {
+                    res.status(403).json({ message: 'Only the assigned team member can update the task status' });
+                    return;
+                }
+                cleanData.status = updateData.status;
+            }
             if (updateData.priority !== undefined) cleanData.priority = updateData.priority;
             if (updateData.assignedToId !== undefined) {
                 // Prevent PM from self-assigning

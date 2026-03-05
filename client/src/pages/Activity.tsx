@@ -30,7 +30,6 @@ const entityTypeColors: Record<string, string> = {
     TASK: '#667eea',
     BUG: '#ef4444',
     PROJECT: '#11998e',
-    USER: '#f59e0b',
 };
 
 const Activity: React.FC = () => {

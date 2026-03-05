@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Paper, Table, TableHead, TableBody, TableRow, TableCell,
-    TableContainer, Chip, Select, MenuItem, FormControl,
+    TableContainer, Chip,
     Alert, Snackbar
 } from '@mui/material';
 import PersonIcon from '@mui/icons-material/Person';
 import api from '../services/api';
-import { useSelector } from 'react-redux';
-import type { RootState } from '../store/store';
 import { formatDate } from '../utils/formatDate';
 
 interface User {
@@ -25,12 +23,9 @@ const roleColors: Record<string, string> = {
     PROJECT_MANAGER: '#9d274bff',
     DEVELOPER: '#667eea',
     TESTER: '#f59e0b',
-    USER: '#9e9e9e',
 };
 
 const UserManagement: React.FC = () => {
-    const { user: currentUser } = useSelector((state: RootState) => state.auth);
-    const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
     const [users, setUsers] = useState<User[]>([]);
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
@@ -50,17 +45,6 @@ const UserManagement: React.FC = () => {
             setError('Failed to load users. You may not have permission.');
         } finally {
             // setLoading(false);
-        }
-    };
-
-    const handleRoleChange = async (userId: string, newRole: string) => {
-        try {
-            await api.put(`/users/${userId}/role`, { role: newRole });
-            setUsers(users.map(u => u.id === userId ? { ...u, globalRole: newRole } : u));
-            setSuccessMessage('User role updated successfully');
-        } catch (err: any) {
-            console.error('Error updating role:', err);
-            setError(err.response?.data?.message || 'Failed to update role');
         }
     };
 
@@ -90,7 +74,6 @@ const UserManagement: React.FC = () => {
                             <TableCell sx={{ color: 'white', fontWeight: 600 }}>Email</TableCell>
                             <TableCell sx={{ color: 'white', fontWeight: 600 }}>Current Role</TableCell>
                             <TableCell sx={{ color: 'white', fontWeight: 600 }}>Last Login</TableCell>
-                            {isPMorAdmin && <TableCell sx={{ color: 'white', fontWeight: 600 }}>Actions</TableCell>}
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -115,24 +98,6 @@ const UserManagement: React.FC = () => {
                                 <TableCell>
                                     {user.lastLogin ? formatDate(user.lastLogin) : 'Never'}
                                 </TableCell>
-                                {isPMorAdmin && (
-                                    <TableCell>
-                                        <FormControl size="small">
-                                            <Select
-                                                value={user.globalRole}
-                                                onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                                                sx={{ minWidth: 150 }}
-                                                disabled={user.id === currentUser?.id}
-                                            >
-                                                {['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'].map((role) => (
-                                                    <MenuItem key={role} value={role}>
-                                                        {role.replace('_', ' ')}
-                                                    </MenuItem>
-                                                ))}
-                                            </Select>
-                                        </FormControl>
-                                    </TableCell>
-                                )}
                             </TableRow>
                         ))}
                     </TableBody>

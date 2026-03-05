@@ -12,22 +12,26 @@ const SEVERITY_ORDER = {
 };
 const createBug = async (req, res) => {
     try {
-        const { projectId, taskId, title, description, severity, status, stepsToReproduce, expectedBehavior, actualBehavior, environment } = req.body;
+        const { projectId, title, description, severity, status, assignedToId, stepsToReproduce, expectedBehavior, actualBehavior, environment } = req.body;
         const userId = req.user.id;
         const userRole = req.user.role;
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER' && userRole !== 'TESTER') {
-            res.status(403).json({ message: 'Only Testers, Project Managers, and Admins can report bugs' });
+        if (userRole !== 'ADMIN' && userRole !== 'TESTER') {
+            res.status(403).json({ message: 'Only Testers and Admins can report bugs' });
             return;
+        }
+        if (userRole === 'TESTER') {
+            req.body.assignedToId = null;
+            req.body.status = 'OPEN';
         }
         const bug = await database_1.prisma.bug.create({
             data: {
                 projectId,
-                taskId,
                 title,
                 description,
                 severity: severity || 'MEDIUM',
-                status: status || 'OPEN',
+                status: 'OPEN',
                 reportedById: userId,
+                assignedToId: userRole === 'TESTER' ? null : (req.body.assignedToId || null),
                 stepsToReproduce,
                 expectedBehavior,
                 actualBehavior,
@@ -40,24 +44,36 @@ const createBug = async (req, res) => {
             },
         });
         (0, socket_1.getIO)().emit(`project:${projectId}:bug_created`, bug);
-        const projectMembers = await database_1.prisma.projectMember.findMany({
-            where: {
-                projectId,
-                userId: { not: userId },
-                role: { in: ['DEVELOPER', 'PROJECT_MANAGER'] },
-            },
-        });
-        for (const member of projectMembers) {
+        if (assignedToId && assignedToId !== userId) {
             await database_1.prisma.notification.create({
                 data: {
-                    userId: member.userId,
-                    title: 'New Bug Reported',
-                    message: `Bug reported: ${title}`,
-                    type: 'BUG_REPORTED',
+                    userId: assignedToId,
+                    title: 'Bug Assigned to You',
+                    message: `You have been assigned to fix bug: ${title}`,
+                    type: 'BUG_ASSIGNED',
                     referenceType: 'BUG',
                     referenceId: bug.id,
                 },
             });
+        }
+        else if (!assignedToId) {
+            const projectPMs = await database_1.prisma.projectMember.findMany({
+                where: { projectId, role: 'PROJECT_MANAGER' },
+            });
+            for (const pm of projectPMs) {
+                if (pm.userId === userId)
+                    continue;
+                await database_1.prisma.notification.create({
+                    data: {
+                        userId: pm.userId,
+                        title: 'New Unassigned Bug',
+                        message: `New bug reported: ${title}. Please assign a developer.`,
+                        type: 'BUG_REPORTED',
+                        referenceType: 'BUG',
+                        referenceId: bug.id,
+                    },
+                });
+            }
         }
         await (0, activityController_1.logActivity)(userId, 'REPORTED', 'BUG', bug.id, `Reported bug: ${title}`, projectId);
         res.status(201).json(bug);
@@ -79,10 +95,13 @@ const getBugs = async (req, res) => {
         }
         if (userRole === 'ADMIN') {
         }
-        else if (userRole === 'PROJECT_MANAGER' || userRole === 'DEVELOPER') {
+        else if (userRole === 'PROJECT_MANAGER') {
             if (!projectId) {
                 whereClause.project = { members: { some: { userId } } };
             }
+        }
+        else if (userRole === 'DEVELOPER') {
+            whereClause.assignedToId = userId;
         }
         else if (userRole === 'TESTER') {
             if (!projectId) {
@@ -91,21 +110,21 @@ const getBugs = async (req, res) => {
                     { project: { members: { some: { userId } } } },
                 ];
             }
+            else {
+                whereClause.reportedById = userId;
+            }
+            const bugs = await database_1.prisma.bug.findMany({
+                where: whereClause,
+                include: {
+                    assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                    reportedBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                    project: { select: { id: true, name: true } },
+                },
+                orderBy: { createdAt: 'desc' },
+            });
+            bugs.sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99));
+            res.json(bugs);
         }
-        else {
-            whereClause.reportedById = userId;
-        }
-        const bugs = await database_1.prisma.bug.findMany({
-            where: whereClause,
-            include: {
-                assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
-                reportedBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
-                project: { select: { id: true, name: true } },
-            },
-            orderBy: { createdAt: 'desc' },
-        });
-        bugs.sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99));
-        res.json(bugs);
     }
     catch (error) {
         console.error(error);
@@ -126,18 +145,45 @@ const updateBug = async (req, res) => {
         }
         let cleanData = {};
         if (userRole === 'DEVELOPER') {
+            if (existingBug.assignedToId !== userId) {
+                res.status(403).json({ message: 'You can only update bugs assigned to you' });
+                return;
+            }
             if (updateData.status !== undefined) {
-                cleanData.status = updateData.status;
-                if (updateData.status === 'RESOLVED' || updateData.status === 'CLOSED') {
-                    cleanData.resolvedAt = new Date();
+                const allowedStatuses = ['IN_PROGRESS', 'RESOLVED', 'WONT_FIX'];
+                if (!allowedStatuses.includes(updateData.status) && updateData.status !== existingBug.status) {
+                    res.status(400).json({ message: 'Developers can only set status to IN_PROGRESS, RESOLVED, or WONT_FIX' });
+                    return;
                 }
+                cleanData.status = updateData.status;
             }
             else {
                 res.status(403).json({ message: 'Developers can only update bug status' });
                 return;
             }
         }
-        else if (userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER') {
+        else if (userRole === 'PROJECT_MANAGER') {
+            if (updateData.assignedToId !== undefined) {
+                if (updateData.assignedToId) {
+                    const assigneeMember = await database_1.prisma.projectMember.findUnique({
+                        where: { projectId_userId: { projectId: existingBug.projectId, userId: updateData.assignedToId } }
+                    });
+                    if (!assigneeMember || assigneeMember.role !== 'DEVELOPER') {
+                        res.status(400).json({ message: 'Can only assign bugs to Developers of this project' });
+                        return;
+                    }
+                    cleanData.assignedToId = updateData.assignedToId;
+                }
+                else {
+                    cleanData.assignedToId = null;
+                }
+            }
+            else {
+                res.status(403).json({ message: 'Project Managers can only assign bugs' });
+                return;
+            }
+        }
+        else if (userRole === 'ADMIN') {
             if (updateData.title !== undefined)
                 cleanData.title = updateData.title;
             if (updateData.description !== undefined)
@@ -146,14 +192,9 @@ const updateBug = async (req, res) => {
                 cleanData.severity = updateData.severity;
             if (updateData.status !== undefined) {
                 cleanData.status = updateData.status;
-                if (updateData.status === 'RESOLVED' || updateData.status === 'CLOSED') {
-                    cleanData.resolvedAt = new Date();
-                }
             }
             if (updateData.assignedToId !== undefined)
                 cleanData.assignedToId = updateData.assignedToId || null;
-            if (updateData.resolutionNotes !== undefined)
-                cleanData.resolutionNotes = updateData.resolutionNotes;
             if (updateData.stepsToReproduce !== undefined)
                 cleanData.stepsToReproduce = updateData.stepsToReproduce;
             if (updateData.expectedBehavior !== undefined)
@@ -172,8 +213,20 @@ const updateBug = async (req, res) => {
                 cleanData.description = updateData.description;
             if (updateData.severity !== undefined)
                 cleanData.severity = updateData.severity;
-            if (updateData.status !== undefined)
+            if (updateData.status !== undefined) {
+                if (existingBug.status === 'OPEN') {
+                    if (updateData.status !== 'OPEN') {
+                        res.status(400).json({ message: 'Testers can only update status after Developer action (cannot change from OPEN)' });
+                        return;
+                    }
+                }
+                const allowedStatuses = ['VERIFIED', 'CLOSED', 'UNRESOLVED'];
+                if (updateData.status !== existingBug.status && !allowedStatuses.includes(updateData.status)) {
+                    res.status(400).json({ message: 'Testers can only set status to VERIFIED, CLOSED, or UNRESOLVED' });
+                    return;
+                }
                 cleanData.status = updateData.status;
+            }
             if (updateData.stepsToReproduce !== undefined)
                 cleanData.stepsToReproduce = updateData.stepsToReproduce;
             if (updateData.expectedBehavior !== undefined)
@@ -207,14 +260,25 @@ const updateBug = async (req, res) => {
                 },
             });
         }
-        if (updateData.status !== undefined && userRole === 'DEVELOPER') {
+        if (updateData.status !== undefined && updateData.status !== existingBug.status) {
+            const recipients = new Set();
+            if (existingBug.reportedById && existingBug.reportedById !== userId) {
+                recipients.add(existingBug.reportedById);
+            }
+            if (bug.assignedToId && bug.assignedToId !== userId) {
+                recipients.add(bug.assignedToId);
+            }
             const projectPMs = await database_1.prisma.projectMember.findMany({
                 where: { projectId: bug.projectId, role: 'PROJECT_MANAGER' },
             });
-            for (const pm of projectPMs) {
+            projectPMs.forEach(pm => {
+                if (pm.userId !== userId)
+                    recipients.add(pm.userId);
+            });
+            for (const recipientId of recipients) {
                 await database_1.prisma.notification.create({
                     data: {
-                        userId: pm.userId,
+                        userId: recipientId,
                         title: 'Bug Status Updated',
                         message: `Bug "${bug.title}" status changed to ${updateData.status}`,
                         type: 'STATUS_UPDATE',
@@ -237,8 +301,8 @@ const deleteBug = async (req, res) => {
     try {
         const id = req.params.id;
         const userRole = req.user.role;
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
-            res.status(403).json({ message: 'Only Project Managers and Admins can delete bugs' });
+        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER' && userRole !== 'TESTER') {
+            res.status(403).json({ message: 'Only Admins, Project Managers, and Testers can delete bugs' });
             return;
         }
         const bug = await database_1.prisma.bug.delete({ where: { id } });

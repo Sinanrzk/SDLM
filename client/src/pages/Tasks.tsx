@@ -256,9 +256,9 @@ const Tasks: React.FC = () => {
 
         if (!task) return;
 
-        // RBAC: Dev/Tester can only drag their own tasks
-        if (!isPMOrAdmin && task.assignedToId !== user?.id) {
-            setSnackbar({ open: true, message: 'You can only move tasks assigned to you', severity: 'error' });
+        // Only the assigned team member can drag and update status
+        if (task.assignedToId !== user?.id) {
+            setSnackbar({ open: true, message: 'Only the assigned team member can update the task status', severity: 'error' });
             return;
         }
 
@@ -633,6 +633,7 @@ const Tasks: React.FC = () => {
                                             value={formData.status}
                                             onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                                             label="Status"
+                                            disabled={editingTask.assignedToId !== user?.id}
                                         >
                                             <MenuItem value="TODO">To Do</MenuItem>
                                             <MenuItem value="IN_PROGRESS">In Progress</MenuItem>

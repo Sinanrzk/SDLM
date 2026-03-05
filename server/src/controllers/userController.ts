@@ -46,9 +46,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
                 firstName: true,
                 lastName: true,
                 globalRole: true,
-                phone: true,
                 avatarUrl: true,
-                timezone: true,
                 isActive: true,
                 createdAt: true,
             },
@@ -66,78 +64,9 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// Update user role (Admin or Project Manager)
+// Update user role (Disabled per requirements of immutable global roles)
 export const updateUserRole = async (req: AuthRequest, res: Response) => {
-    try {
-        const { id } = req.params;
-        const { role } = req.body;
-        const requesterId = req.user.id;
-        const requesterRole = req.user.role;
-
-        const validRoles = ['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER', 'TESTER', 'USER'];
-
-        if (!validRoles.includes(role)) {
-            res.status(400).json({ message: 'Invalid role' });
-            return;
-        }
-
-        // Admin can assign any role
-        if (requesterRole === 'ADMIN') {
-            // Prevent removing own admin role
-            if (id === requesterId && role !== 'ADMIN') {
-                res.status(400).json({ message: 'Cannot remove your own admin role' });
-                return;
-            }
-        }
-        // Project Manager checks
-        else if (requesterRole === 'PROJECT_MANAGER') {
-            // PM cannot change their own role
-            if (id === requesterId) {
-                res.status(403).json({ message: 'Project Managers cannot change their own role' });
-                return;
-            }
-
-            const targetUser = await prisma.user.findUnique({ where: { id: String(id) } });
-            if (!targetUser) {
-                res.status(404).json({ message: 'User not found' });
-                return;
-            }
-
-            // PM cannot modify ADMIN or other PM
-            if (targetUser.globalRole === 'ADMIN' || targetUser.globalRole === 'PROJECT_MANAGER') {
-                res.status(403).json({ message: 'Project Managers cannot modify Admins or other Project Managers' });
-                return;
-            }
-
-            // PM can only assign DEVELOPER, TESTER, or USER
-            if (!['DEVELOPER', 'TESTER', 'USER'].includes(role)) {
-                res.status(403).json({ message: 'Project Managers can only assign Developer, Tester, or User roles' });
-                return;
-            }
-        } else {
-            res.status(403).json({ message: 'Unauthorized to change roles' });
-            return;
-        }
-
-        const user = await prisma.user.update({
-            where: { id: String(id) },
-            data: { globalRole: role },
-            select: {
-                id: true,
-                email: true,
-                firstName: true,
-                lastName: true,
-                globalRole: true,
-            },
-        });
-
-        await logActivity(requesterId, 'ROLE_CHANGED', 'USER', user.id, `Changed role of ${user.firstName} ${user.lastName} to ${role}`);
-
-        res.json(user);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
-    }
+    res.status(403).json({ message: 'Global roles cannot be changed after onboarding' });
 };
 
 // Toggle user active status (Admin only)

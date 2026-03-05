@@ -112,7 +112,6 @@ const roleColorMap: Record<string, string> = {
     PROJECT_MANAGER: '#8b5cf6',
     DEVELOPER: '#3b82f6',
     TESTER: '#f59e0b',
-    USER: '#6b7280',
 };
 
 const MainLayout: React.FC = () => {
@@ -126,7 +125,7 @@ const MainLayout: React.FC = () => {
     const { user } = useSelector((state: RootState) => state.auth);
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-    const userRole = user?.globalRole || 'USER';
+    const userRole = user?.globalRole || 'DEVELOPER';
     const isAdminOrPM = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
 
     const fetchUnreadCount = useCallback(async () => {
