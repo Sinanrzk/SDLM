@@ -11,7 +11,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
 import api from '../services/api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
 import usePresence from '../hooks/usePresence';
@@ -67,6 +67,7 @@ const Team: React.FC = () => {
     const [confirmText, setConfirmText] = useState('');
     const [accessDenied, setAccessDenied] = useState(false);
     const navigate = useNavigate();
+    const { projectId: routeProjectId } = useParams<{ projectId: string }>();
     const { isOnline } = usePresence();
     const { user: currentUser } = useSelector((state: RootState) => state.auth);
     const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
@@ -97,7 +98,9 @@ const Team: React.FC = () => {
         try {
             const response = await api.get('/projects');
             setProjects(response.data);
-            if (response.data.length > 0 && !selectedProject) {
+            if (routeProjectId) {
+                setSelectedProject(routeProjectId);
+            } else if (response.data.length > 0 && !selectedProject) {
                 setSelectedProject(response.data[0].id);
             }
         } catch (error) {
@@ -199,20 +202,22 @@ const Team: React.FC = () => {
             {/* Project Selector and Search */}
             <Paper sx={{ p: 2, mb: 3 }}>
                 <Box display="flex" gap={2} flexWrap="wrap" alignItems="center">
-                    <FormControl sx={{ minWidth: 250 }}>
-                        <InputLabel>Select Project</InputLabel>
-                        <Select
-                            value={selectedProject}
-                            onChange={(e) => setSelectedProject(e.target.value)}
-                            label="Select Project"
-                        >
-                            {projects.map(p => (
-                                <MenuItem key={p.id} value={p.id}>
-                                    {p.name} ({p.projectCode})
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
+                    {!routeProjectId && (
+                        <FormControl sx={{ minWidth: 250 }}>
+                            <InputLabel>Select Project</InputLabel>
+                            <Select
+                                value={selectedProject}
+                                onChange={(e) => setSelectedProject(e.target.value)}
+                                label="Select Project"
+                            >
+                                {projects.map(p => (
+                                    <MenuItem key={p.id} value={p.id}>
+                                        {p.name} ({p.projectCode})
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        </FormControl>
+                    )}
                     <TextField
                         placeholder="Search members..."
                         value={searchQuery}

@@ -1,0 +1,392 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import {
+    Box, Typography, Paper, Card, CardContent, Grid, Chip,
+    LinearProgress, Skeleton, useTheme, Table, TableBody,
+    TableCell, TableContainer, TableHead, TableRow, alpha,
+} from '@mui/material';
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import BugReportIcon from '@mui/icons-material/BugReport';
+import GroupIcon from '@mui/icons-material/Group';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import api from '../services/api';
+
+interface TaskSummary {
+    status: string;
+    _count: { id: number };
+}
+
+interface RecentTask {
+    id: string;
+    title: string;
+    status: string;
+    priority: string;
+    taskType: string;
+    assignedTo?: { firstName: string; lastName: string } | null;
+}
+
+interface RecentBug {
+    id: string;
+    title: string;
+    severity: string;
+    status: string;
+    assignedTo?: { firstName: string; lastName: string } | null;
+}
+
+interface MemberInfo {
+    id: string;
+    role: string;
+    user: { firstName: string; lastName: string };
+}
+
+const TASK_STATUS_COLORS: Record<string, string> = {
+    TODO: '#64748b',
+    IN_PROGRESS: '#3b82f6',
+    IN_REVIEW: '#8b5cf6',
+    COMPLETED: '#22c55e',
+};
+
+const TASK_STATUS_LABELS: Record<string, string> = {
+    TODO: 'To Do',
+    IN_PROGRESS: 'In Progress',
+    IN_REVIEW: 'In Review',
+    COMPLETED: 'Completed',
+};
+
+const SEVERITY_COLORS: Record<string, string> = {
+    LOW: '#22c55e',
+    MEDIUM: '#f59e0b',
+    HIGH: '#ef4444',
+    CRITICAL: '#dc2626',
+};
+
+const BUG_STATUS_COLORS: Record<string, string> = {
+    OPEN: '#ef4444',
+    IN_PROGRESS: '#f59e0b',
+    RESOLVED: '#22c55e',
+    VERIFIED: '#3b82f6',
+    CLOSED: '#64748b',
+};
+
+const PRIORITY_COLORS: Record<string, string> = {
+    LOW: '#22c55e',
+    MEDIUM: '#3b82f6',
+    HIGH: '#f59e0b',
+    CRITICAL: '#ef4444',
+};
+
+const ProjectDashboard: React.FC = () => {
+    const { projectId } = useParams<{ projectId: string }>();
+    const theme = useTheme();
+    const isDark = theme.palette.mode === 'dark';
+
+    const [loading, setLoading] = useState(true);
+    const [taskSummary, setTaskSummary] = useState<TaskSummary[]>([]);
+    const [recentTasks, setRecentTasks] = useState<RecentTask[]>([]);
+    const [recentBugs, setRecentBugs] = useState<RecentBug[]>([]);
+    const [members, setMembers] = useState<MemberInfo[]>([]);
+    const [totalTasks, setTotalTasks] = useState(0);
+
+    useEffect(() => {
+        if (projectId) {
+            fetchDashboardData();
+        }
+    }, [projectId]);
+
+    const fetchDashboardData = async () => {
+        try {
+            setLoading(true);
+            const [tasksRes, bugsRes, membersRes] = await Promise.all([
+                api.get(`/tasks?projectId=${projectId}`),
+                api.get(`/bugs?projectId=${projectId}`),
+                api.get(`/users/project/${projectId}/members`).catch(() => ({ data: [] })),
+            ]);
+
+            const tasks: RecentTask[] = tasksRes.data;
+            const bugs: RecentBug[] = bugsRes.data;
+
+            // Compute task summary by status
+            const statusCounts: Record<string, number> = {};
+            tasks.forEach((t) => {
+                statusCounts[t.status] = (statusCounts[t.status] || 0) + 1;
+            });
+            setTaskSummary(
+                Object.entries(statusCounts).map(([status, count]) => ({
+                    status,
+                    _count: { id: count },
+                }))
+            );
+            setTotalTasks(tasks.length);
+            setRecentTasks(tasks.slice(0, 8));
+
+            setRecentBugs(bugs.slice(0, 8));
+
+            setMembers(membersRes.data);
+        } catch (error) {
+            console.error('Error fetching project dashboard:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const completedTasks = taskSummary.find(s => s.status === 'COMPLETED')?._count.id || 0;
+    const openBugs = recentBugs.filter(b => b.status === 'OPEN' || b.status === 'IN_PROGRESS').length;
+
+    const cardSx = {
+        borderRadius: 3,
+        background: isDark
+            ? 'linear-gradient(135deg, rgba(15,33,55,0.9), rgba(21,42,70,0.9))'
+            : '#fff',
+        border: isDark ? '1px solid rgba(59,130,246,0.15)' : '1px solid #e2e8f0',
+        boxShadow: isDark ? '0 4px 24px rgba(0,0,0,0.3)' : '0 1px 8px rgba(0,0,0,0.06)',
+        transition: 'all 0.3s ease',
+        '&:hover': {
+            transform: 'translateY(-2px)',
+            boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.4)' : '0 4px 16px rgba(0,0,0,0.1)',
+        },
+    };
+
+    if (loading) {
+        return (
+            <Box>
+                <Box display="flex" gap={3} flexWrap="wrap" mb={3}>
+                    {[1, 2, 3, 4].map(i => (
+                        <Box key={i} sx={{ flex: '1 1 200px', minWidth: 180 }}>
+                            <Skeleton variant="rectangular" height={100} sx={{ borderRadius: 2 }} />
+                        </Box>
+                    ))}
+                </Box>
+                <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 2 }} />
+            </Box>
+        );
+    }
+
+    const summaryCards = [
+        {
+            label: 'Total Tasks',
+            value: totalTasks,
+            icon: <AssignmentIcon sx={{ fontSize: 32 }} />,
+            color: '#3b82f6',
+            gradient: 'linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)',
+        },
+        {
+            label: 'Completed',
+            value: completedTasks,
+            icon: <CheckCircleIcon sx={{ fontSize: 32 }} />,
+            color: '#22c55e',
+            gradient: 'linear-gradient(135deg, #14532d 0%, #22c55e 100%)',
+        },
+        {
+            label: 'Open Bugs',
+            value: openBugs,
+            icon: <BugReportIcon sx={{ fontSize: 32 }} />,
+            color: '#ef4444',
+            gradient: 'linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%)',
+        },
+        {
+            label: 'Members',
+            value: members.length,
+            icon: <GroupIcon sx={{ fontSize: 32 }} />,
+            color: '#8b5cf6',
+            gradient: 'linear-gradient(135deg, #3b0764 0%, #8b5cf6 100%)',
+        },
+    ];
+
+    return (
+        <Box>
+            {/* Summary Cards */}
+            <Box display="flex" gap={3} flexWrap="wrap" mb={4}>
+                {summaryCards.map((card) => (
+                    <Box key={card.label} sx={{ flex: '1 1 200px', minWidth: 180 }}>
+                        <Card sx={{ background: card.gradient, color: 'white', borderRadius: 3 }}>
+                            <CardContent sx={{ py: 2.5 }}>
+                                <Box display="flex" justifyContent="space-between" alignItems="center">
+                                    <Box>
+                                        <Typography variant="body2" sx={{ opacity: 0.85, fontWeight: 500, mb: 0.5 }}>
+                                            {card.label}
+                                        </Typography>
+                                        <Typography variant="h3" fontWeight={700}>
+                                            {card.value}
+                                        </Typography>
+                                    </Box>
+                                    <Box sx={{ opacity: 0.3 }}>{card.icon}</Box>
+                                </Box>
+                            </CardContent>
+                        </Card>
+                    </Box>
+                ))}
+            </Box>
+
+            {/* Task Status Breakdown */}
+            <Box display="flex" gap={2} mb={3} flexWrap="wrap">
+                {['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'COMPLETED'].map(status => {
+                    const count = taskSummary.find(s => s.status === status)?._count.id || 0;
+                    const pct = totalTasks > 0 ? Math.round((count / totalTasks) * 100) : 0;
+                    return (
+                        <Paper key={status} sx={{ ...cardSx, flex: '1 1 140px', minWidth: 140, p: 2 }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+                                {TASK_STATUS_LABELS[status] || status}
+                            </Typography>
+                            <Typography variant="h5" fontWeight={700} sx={{ color: TASK_STATUS_COLORS[status], my: 0.5 }}>
+                                {count}
+                            </Typography>
+                            <LinearProgress
+                                variant="determinate"
+                                value={pct}
+                                sx={{
+                                    height: 4,
+                                    borderRadius: 2,
+                                    bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
+                                    '& .MuiLinearProgress-bar': {
+                                        borderRadius: 2,
+                                        bgcolor: TASK_STATUS_COLORS[status],
+                                    },
+                                }}
+                            />
+                        </Paper>
+                    );
+                })}
+            </Box>
+
+            <Grid container spacing={3}>
+                {/* Recent Tasks */}
+                <Grid size={{ xs: 12, md: 6 }}>
+                    <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
+                        <Typography variant="h6" sx={{ fontWeight: 600, p: 2.5, pb: 1 }}>
+                            Recent Tasks
+                        </Typography>
+                        <TableContainer>
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell sx={{ fontWeight: 600 }}>Task</TableCell>
+                                        <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                                        <TableCell sx={{ fontWeight: 600 }}>Priority</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {recentTasks.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={3} align="center">
+                                                <Typography color="text.secondary" py={2}>No tasks yet</Typography>
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        recentTasks.map(task => (
+                                            <TableRow key={task.id} hover>
+                                                <TableCell>
+                                                    <Typography variant="body2" fontWeight={500}>
+                                                        {task.title}
+                                                    </Typography>
+                                                    {task.assignedTo && (
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {task.assignedTo.firstName} {task.assignedTo.lastName}
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Chip
+                                                        label={TASK_STATUS_LABELS[task.status] || task.status}
+                                                        size="small"
+                                                        sx={{
+                                                            bgcolor: alpha(TASK_STATUS_COLORS[task.status] || '#ccc', 0.15),
+                                                            color: TASK_STATUS_COLORS[task.status] || '#ccc',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.7rem',
+                                                        }}
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Chip
+                                                        label={task.priority}
+                                                        size="small"
+                                                        sx={{
+                                                            bgcolor: PRIORITY_COLORS[task.priority] || '#ccc',
+                                                            color: 'white',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.7rem',
+                                                        }}
+                                                    />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    </Paper>
+                </Grid>
+
+                {/* Recent Bugs */}
+                <Grid size={{ xs: 12, md: 6 }}>
+                    <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
+                        <Typography variant="h6" sx={{ fontWeight: 600, p: 2.5, pb: 1 }}>
+                            Recent Bugs
+                        </Typography>
+                        <TableContainer>
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell sx={{ fontWeight: 600 }}>Bug</TableCell>
+                                        <TableCell sx={{ fontWeight: 600 }}>Severity</TableCell>
+                                        <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {recentBugs.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={3} align="center">
+                                                <Typography color="text.secondary" py={2}>No bugs reported</Typography>
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        recentBugs.map(bug => (
+                                            <TableRow key={bug.id} hover>
+                                                <TableCell>
+                                                    <Typography variant="body2" fontWeight={500}>
+                                                        {bug.title}
+                                                    </Typography>
+                                                    {bug.assignedTo && (
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {bug.assignedTo.firstName} {bug.assignedTo.lastName}
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Chip
+                                                        label={bug.severity}
+                                                        size="small"
+                                                        sx={{
+                                                            bgcolor: SEVERITY_COLORS[bug.severity] || '#ccc',
+                                                            color: 'white',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.7rem',
+                                                        }}
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Chip
+                                                        label={bug.status.replace('_', ' ')}
+                                                        size="small"
+                                                        sx={{
+                                                            bgcolor: BUG_STATUS_COLORS[bug.status] || '#ccc',
+                                                            color: 'white',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.7rem',
+                                                        }}
+                                                    />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    </Paper>
+                </Grid>
+            </Grid>
+        </Box>
+    );
+};
+
+export default ProjectDashboard;

@@ -15,6 +15,7 @@ import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-p
 import api from '../services/api';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { useParams } from 'react-router-dom';
 
 
 interface Task {
@@ -87,6 +88,7 @@ const formatDueDate = (dueDate: string): string => {
 };
 
 const Tasks: React.FC = () => {
+    const { projectId } = useParams<{ projectId: string }>();
     const [tasks, setTasks] = useState<Task[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -99,7 +101,7 @@ const Tasks: React.FC = () => {
     const [formData, setFormData] = useState({
         title: '',
         description: '',
-        projectId: '',
+        projectId: projectId || '',
         taskType: 'DEVELOPMENT',
         priority: 'MEDIUM',
         status: 'TODO',
@@ -124,11 +126,12 @@ const Tasks: React.FC = () => {
         }
         // Trigger overdue check to create notifications
         api.post('/notifications/check-overdue').catch(() => { });
-    }, []);
+    }, [projectId]);
 
     const fetchTasks = async () => {
         try {
-            const response = await api.get('/tasks');
+            const url = projectId ? `/tasks?projectId=${projectId}` : '/tasks';
+            const response = await api.get(url);
             setTasks(response.data);
         } catch (error) {
             console.error('Error fetching tasks:', error);
@@ -171,7 +174,7 @@ const Tasks: React.FC = () => {
             setFormData({
                 title: '',
                 description: '',
-                projectId: projects.length > 0 ? projects[0].id : '',
+                projectId: projectId || (projects.length > 0 ? projects[0].id : ''),
                 taskType: 'DEVELOPMENT',
                 priority: 'MEDIUM',
                 status: 'TODO',
@@ -239,7 +242,7 @@ const Tasks: React.FC = () => {
         (status: string) => tasks.filter((t) => t.status === status),
         [tasks]
     );
-    const getProjectName = (projectId: string) => projects.find((p) => p.id === projectId)?.name || 'Unknown';
+    const getProjectName = (pId: string) => projects.find((p) => p.id === pId)?.name || 'Unknown';
 
     // Drag and Drop handler
     const handleDragEnd = async (result: DropResult) => {
@@ -574,6 +577,7 @@ const Tasks: React.FC = () => {
                                         value={formData.projectId}
                                         onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
                                         label="Project"
+                                        disabled={!!projectId}
                                     >
                                         {projects.map((p) => (
                                             <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>

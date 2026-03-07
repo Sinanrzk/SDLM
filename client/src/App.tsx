@@ -9,6 +9,8 @@ import { CircularProgress, Box, Typography } from '@mui/material';
 const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Projects = lazy(() => import('./pages/Projects'));
+const ProjectLayout = lazy(() => import('./components/layout/ProjectLayout'));
+const ProjectDashboard = lazy(() => import('./pages/ProjectDashboard'));
 const Tasks = lazy(() => import('./pages/Tasks'));
 const Bugs = lazy(() => import('./pages/Bugs'));
 const Team = lazy(() => import('./pages/Team'));
@@ -68,15 +70,18 @@ const App: React.FC = () => {
         }>
           <Route index element={<Dashboard />} />
           <Route path="projects" element={<Projects />} />
-          <Route path="tasks" element={<Tasks />} />
-          <Route path="bugs" element={<Bugs />} />
-          <Route path="team" element={<Team />} />
+          <Route path="projects/:projectId" element={<ProjectLayout />}>
+            <Route index element={<ProjectDashboard />} />
+            <Route path="tasks" element={<Tasks />} />
+            <Route path="bugs" element={<Bugs />} />
+            <Route path="members" element={<Team />} />
+            <Route path="activity" element={<Activity />} />
+            <Route path="analytics" element={<Analytics />} />
+          </Route>
           <Route path="users" element={<UserManagement />} />
           <Route path="profile" element={<Profile />} />
-          <Route path="activity" element={<Activity />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="analytics" element={<Analytics />} />
           <Route path="chat" element={<Chat />} />
         </Route>
       </Routes>

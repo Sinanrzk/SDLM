@@ -13,6 +13,7 @@ import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { useParams } from 'react-router-dom';
 
 interface Bug {
     id: string;
@@ -63,6 +64,7 @@ const statusColors: Record<string, string> = {
 };
 
 const Bugs: React.FC = () => {
+    const { projectId } = useParams<{ projectId: string }>();
     const [bugs, setBugs] = useState<Bug[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -96,11 +98,12 @@ const Bugs: React.FC = () => {
         if (isPMOrAdmin) {
             fetchTeamMembers();
         }
-    }, []);
+    }, [projectId]);
 
     const fetchBugs = async () => {
         try {
-            const response = await api.get('/bugs');
+            const url = projectId ? `/bugs?projectId=${projectId}` : '/bugs';
+            const response = await api.get(url);
             setBugs(response.data);
         } catch (error) {
             console.error('Error fetching bugs:', error);
@@ -144,7 +147,7 @@ const Bugs: React.FC = () => {
             setFormData({
                 title: '',
                 description: '',
-                projectId: projects[0]?.id || '',
+                projectId: projectId || projects[0]?.id || '',
                 severity: 'MEDIUM',
                 status: 'OPEN',
                 assignedToId: '',
@@ -205,7 +208,7 @@ const Bugs: React.FC = () => {
         }
     };
 
-    const getProjectName = (projectId: string) => projects.find((p) => p.id === projectId)?.name || 'Unknown';
+    const getProjectName = (pId: string) => projects.find((p) => p.id === pId)?.name || 'Unknown';
 
     // Developers editing: only show status field
     const isDevEditing = userRole === 'DEVELOPER' && editingBug;
@@ -550,6 +553,7 @@ const Bugs: React.FC = () => {
                                             onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
                                             label="Project"
                                             required
+                                            disabled={!!projectId}
                                         >
                                             {projects.map((p) => (
                                                 <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>

@@ -6,6 +6,7 @@ import {
 import HistoryIcon from '@mui/icons-material/History';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
+import { useParams } from 'react-router-dom';
 
 interface ActivityLog {
     id: string;
@@ -33,6 +34,7 @@ const entityTypeColors: Record<string, string> = {
 };
 
 const Activity: React.FC = () => {
+    const { projectId } = useParams<{ projectId: string }>();
     const [activities, setActivities] = useState<ActivityLog[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(0);
@@ -41,12 +43,14 @@ const Activity: React.FC = () => {
 
     useEffect(() => {
         fetchActivities();
-    }, [page, rowsPerPage]);
+    }, [page, rowsPerPage, projectId]);
 
     const fetchActivities = async () => {
         try {
             setLoading(true);
-            const response = await api.get(`/activities?page=${page + 1}&limit=${rowsPerPage}`);
+            let url = `/activities?page=${page + 1}&limit=${rowsPerPage}`;
+            if (projectId) url += `&projectId=${projectId}`;
+            const response = await api.get(url);
             setActivities(response.data.activities);
             setTotal(response.data.total);
         } catch (error) {

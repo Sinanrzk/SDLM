@@ -23,15 +23,10 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import DashboardIcon from '@mui/icons-material/Dashboard';
-import AssignmentIcon from '@mui/icons-material/Assignment';
-import BugReportIcon from '@mui/icons-material/BugReport';
 import LayersIcon from '@mui/icons-material/Layers';
-import GroupIcon from '@mui/icons-material/Group';
 import PersonIcon from '@mui/icons-material/Person';
 import NotificationsIcon from '@mui/icons-material/Notifications';
-import HistoryIcon from '@mui/icons-material/History';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import BarChartIcon from '@mui/icons-material/BarChart';
 import ChatIcon from '@mui/icons-material/Chat';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
@@ -184,14 +179,9 @@ const MainLayout: React.FC = () => {
     const navItems = [
         { path: '/', label: 'Dashboard', icon: <DashboardIcon />, show: true },
         { path: '/projects', label: 'Projects', icon: <LayersIcon />, show: true },
-        { path: '/tasks', label: 'Tasks', icon: <AssignmentIcon />, show: true },
-        { path: '/bugs', label: 'Bugs', icon: <BugReportIcon />, show: true },
-        { path: '/team', label: 'Team', icon: <GroupIcon />, show: true },
         { path: '/users', label: 'Users', icon: <PersonIcon />, show: isAdminOrPM },
-        { path: '/activity', label: 'Activity', icon: <HistoryIcon />, show: isAdminOrPM },
         { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: true },
         { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: true },
-        { path: '/analytics', label: 'Analytics', icon: <BarChartIcon />, show: isAdminOrPM },
         { path: '/chat', label: 'Chat', icon: <ChatIcon />, show: true },
     ];
 

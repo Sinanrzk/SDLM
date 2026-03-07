@@ -5,6 +5,7 @@ import {
     Select, MenuItem, FormControl, InputLabel, Chip, IconButton,
     InputAdornment, Fade, Stack, Slider, useTheme, useMediaQuery, Menu
 } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -87,6 +88,7 @@ const Projects: React.FC = () => {
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const navigate = useNavigate();
     const { user } = useSelector((state: RootState) => state.auth);
     const canEdit = user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER';
 
@@ -252,12 +254,14 @@ const Projects: React.FC = () => {
                                     display: 'flex',
                                     flexDirection: 'column',
                                     transition: 'all 0.3s ease',
+                                    cursor: 'pointer',
                                     '&:hover': {
                                         transform: 'translateY(-4px)',
                                         boxShadow: 6,
                                     },
                                     borderTop: `4px solid ${statusColors[project.status] || '#667eea'}`,
                                 }}
+                                onClick={() => navigate(`/projects/${project.id}`)}
                             >
                                 <CardContent sx={{ flex: 1 }}>
                                     <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
@@ -323,10 +327,10 @@ const Projects: React.FC = () => {
                                 </CardContent>
                                 {canEdit && (
                                     <CardActions sx={{ justifyContent: 'flex-end', px: 2, pb: 2 }}>
-                                        <IconButton size="small" onClick={() => handleOpenDialog(project)} color="primary">
+                                        <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleOpenDialog(project); }} color="primary">
                                             <EditIcon fontSize="small" />
                                         </IconButton>
-                                        <IconButton size="small" onClick={() => handleDelete(project.id)} color="error">
+                                        <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleDelete(project.id); }} color="error">
                                             <DeleteIcon fontSize="small" />
                                         </IconButton>
                                     </CardActions>
