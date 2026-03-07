@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
     Box, Typography, Paper, Card, CardContent, Grid, Chip,
-    LinearProgress, Skeleton, useTheme, Table, TableBody,
+    Skeleton, useTheme, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow, alpha,
 } from '@mui/material';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -217,36 +217,7 @@ const ProjectDashboard: React.FC = () => {
                 ))}
             </Box>
 
-            {/* Task Status Breakdown */}
-            <Box display="flex" gap={2} mb={3} flexWrap="wrap">
-                {['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'COMPLETED'].map(status => {
-                    const count = taskSummary.find(s => s.status === status)?._count.id || 0;
-                    const pct = totalTasks > 0 ? Math.round((count / totalTasks) * 100) : 0;
-                    return (
-                        <Paper key={status} sx={{ ...cardSx, flex: '1 1 140px', minWidth: 140, p: 2 }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
-                                {TASK_STATUS_LABELS[status] || status}
-                            </Typography>
-                            <Typography variant="h5" fontWeight={700} sx={{ color: TASK_STATUS_COLORS[status], my: 0.5 }}>
-                                {count}
-                            </Typography>
-                            <LinearProgress
-                                variant="determinate"
-                                value={pct}
-                                sx={{
-                                    height: 4,
-                                    borderRadius: 2,
-                                    bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
-                                    '& .MuiLinearProgress-bar': {
-                                        borderRadius: 2,
-                                        bgcolor: TASK_STATUS_COLORS[status],
-                                    },
-                                }}
-                            />
-                        </Paper>
-                    );
-                })}
-            </Box>
+
 
             <Grid container spacing={3}>
                 {/* Recent Tasks */}

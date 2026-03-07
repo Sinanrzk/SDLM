@@ -8,43 +8,66 @@ const getProjectFilter = (userId: string, role: string) => {
     return { members: { some: { userId } } };
 };
 
-// GET /api/analytics/overview
+// Helper: build scoped filters when an optional projectId is provided
+const getScopedFilters = (userId: string, role: string, projectId?: string) => {
+    const projectFilter = getProjectFilter(userId, role);
+
+    if (projectId) {
+        // When projectId is provided, scope everything to that single project
+        return {
+            projectWhere: { id: projectId, ...projectFilter },
+            taskWhere: { projectId, ...(role === 'ADMIN' ? {} : { project: projectFilter }) },
+            bugWhere: { projectId, ...(role === 'ADMIN' ? {} : { project: projectFilter }) },
+            memberWhere: { projectId, ...(role === 'ADMIN' ? {} : { project: projectFilter }) },
+        };
+    }
+
+    // Global scope
+    return {
+        projectWhere: projectFilter,
+        taskWhere: role === 'ADMIN' ? {} : { project: projectFilter },
+        bugWhere: role === 'ADMIN' ? {} : { project: projectFilter },
+        memberWhere: role === 'ADMIN' ? {} : { project: projectFilter },
+    };
+};
+
+// GET /api/analytics/overview?projectId=xxx
 export const getAnalyticsOverview = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const role = req.user.role;
-        const projectFilter = getProjectFilter(userId, role);
+        const projectId = req.query.projectId as string | undefined;
+        const { projectWhere, taskWhere, bugWhere, memberWhere } = getScopedFilters(userId, role, projectId);
 
-        const [totalProjects, activeProjects, totalTasks, completedTasks, totalBugs, openBugs, totalMembers] =
+        const [totalProjects, activeProjects, totalTasks, completedTasks, totalBugs, openBugs, resolvedBugs, totalMembers] =
             await Promise.all([
-                prisma.project.count({ where: projectFilter }),
-                prisma.project.count({ where: { ...projectFilter, status: 'ACTIVE' } }),
-                prisma.task.count({
-                    where: role === 'ADMIN' ? {} : { project: projectFilter },
-                }),
-                prisma.task.count({
-                    where: {
-                        ...(role === 'ADMIN' ? {} : { project: projectFilter }),
-                        status: 'COMPLETED',
-                    },
-                }),
-                prisma.bug.count({
-                    where: role === 'ADMIN' ? {} : { project: projectFilter },
-                }),
-                prisma.bug.count({
-                    where: {
-                        ...(role === 'ADMIN' ? {} : { project: projectFilter }),
-                        status: { in: ['OPEN', 'IN_PROGRESS'] },
-                    },
-                }),
+                prisma.project.count({ where: projectWhere }),
+                prisma.project.count({ where: { ...projectWhere, status: 'ACTIVE' } }),
+                prisma.task.count({ where: taskWhere }),
+                prisma.task.count({ where: { ...taskWhere, status: 'COMPLETED' } }),
+                prisma.bug.count({ where: bugWhere }),
+                prisma.bug.count({ where: { ...bugWhere, status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+                prisma.bug.count({ where: { ...bugWhere, status: { in: ['RESOLVED', 'VERIFIED', 'CLOSED'] } } }),
                 prisma.projectMember.findMany({
-                    where: role === 'ADMIN' ? {} : { project: projectFilter },
+                    where: memberWhere,
                     select: { userId: true },
                     distinct: ['userId'],
                 }),
             ]);
 
         const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+        const bugResolutionRate = totalBugs > 0 ? Math.round((resolvedBugs / totalBugs) * 100) : 0;
+
+        // Task status breakdown
+        const tasksByStatus = await prisma.task.groupBy({
+            by: ['status'],
+            where: taskWhere,
+            _count: { id: true },
+        });
+        const statusBreakdown: Record<string, number> = {};
+        tasksByStatus.forEach((g) => {
+            statusBreakdown[g.status] = g._count.id;
+        });
 
         res.json({
             totalProjects,
@@ -54,7 +77,10 @@ export const getAnalyticsOverview = async (req: AuthRequest, res: Response) => {
             completionRate,
             totalBugs,
             openBugs,
+            resolvedBugs,
+            bugResolutionRate,
             activeDevs: totalMembers.length,
+            statusBreakdown,
         });
     } catch (error) {
         console.error('Analytics overview error:', error);
@@ -62,13 +88,13 @@ export const getAnalyticsOverview = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// GET /api/analytics/tasks-over-time
+// GET /api/analytics/tasks-over-time?projectId=xxx
 export const getTasksOverTime = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const role = req.user.role;
-        const projectFilter = getProjectFilter(userId, role);
-        const taskFilter = role === 'ADMIN' ? {} : { project: projectFilter };
+        const projectId = req.query.projectId as string | undefined;
+        const { taskWhere } = getScopedFilters(userId, role, projectId);
 
         // Last 12 weeks
         const weeks: { week: string; created: number; completed: number }[] = [];
@@ -78,7 +104,6 @@ export const getTasksOverTime = async (req: AuthRequest, res: Response) => {
             const weekStart = new Date(now);
             weekStart.setDate(now.getDate() - i * 7);
             weekStart.setHours(0, 0, 0, 0);
-            // Set to Monday of that week
             const dayOfWeek = weekStart.getDay();
             const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
             weekStart.setDate(weekStart.getDate() + diff);
@@ -89,13 +114,13 @@ export const getTasksOverTime = async (req: AuthRequest, res: Response) => {
             const [created, completed] = await Promise.all([
                 prisma.task.count({
                     where: {
-                        ...taskFilter,
+                        ...taskWhere,
                         createdAt: { gte: weekStart, lt: weekEnd },
                     },
                 }),
                 prisma.task.count({
                     where: {
-                        ...taskFilter,
+                        ...taskWhere,
                         status: 'COMPLETED',
                         updatedAt: { gte: weekStart, lt: weekEnd },
                     },
@@ -113,17 +138,17 @@ export const getTasksOverTime = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// GET /api/analytics/bugs-by-severity
+// GET /api/analytics/bugs-by-severity?projectId=xxx
 export const getBugsBySeverity = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const role = req.user.role;
-        const projectFilter = getProjectFilter(userId, role);
-        const bugFilter = role === 'ADMIN' ? {} : { project: projectFilter };
+        const projectId = req.query.projectId as string | undefined;
+        const { bugWhere } = getScopedFilters(userId, role, projectId);
 
         const grouped = await prisma.bug.groupBy({
             by: ['severity'],
-            where: bugFilter,
+            where: bugWhere,
             _count: { id: true },
         });
 
@@ -174,16 +199,16 @@ export const getProjectProgress = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// GET /api/analytics/developer-workload
+// GET /api/analytics/developer-workload?projectId=xxx
 export const getDeveloperWorkload = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const role = req.user.role;
-        const projectFilter = getProjectFilter(userId, role);
+        const projectId = req.query.projectId as string | undefined;
+        const { memberWhere } = getScopedFilters(userId, role, projectId);
 
-        // Get all members across relevant projects
         const members = await prisma.projectMember.findMany({
-            where: role === 'ADMIN' ? {} : { project: projectFilter },
+            where: memberWhere,
             select: {
                 userId: true,
                 user: {
@@ -195,14 +220,17 @@ export const getDeveloperWorkload = async (req: AuthRequest, res: Response) => {
 
         const workload = await Promise.all(
             members.map(async (member) => {
-                const taskFilter = role === 'ADMIN'
-                    ? { assignedToId: member.userId }
-                    : { assignedToId: member.userId, project: projectFilter };
+                const baseFilter: any = { assignedToId: member.userId };
+                if (projectId) {
+                    baseFilter.projectId = projectId;
+                } else if (role !== 'ADMIN') {
+                    baseFilter.project = getProjectFilter(userId, role);
+                }
 
                 const [total, completed, inProgress] = await Promise.all([
-                    prisma.task.count({ where: taskFilter }),
-                    prisma.task.count({ where: { ...taskFilter, status: 'COMPLETED' } }),
-                    prisma.task.count({ where: { ...taskFilter, status: 'IN_PROGRESS' } }),
+                    prisma.task.count({ where: baseFilter }),
+                    prisma.task.count({ where: { ...baseFilter, status: 'COMPLETED' } }),
+                    prisma.task.count({ where: { ...baseFilter, status: 'IN_PROGRESS' } }),
                 ]);
 
                 return {
@@ -215,7 +243,6 @@ export const getDeveloperWorkload = async (req: AuthRequest, res: Response) => {
             })
         );
 
-        // Sort by total tasks descending
         workload.sort((a, b) => b.total - a.total);
 
         res.json(workload);

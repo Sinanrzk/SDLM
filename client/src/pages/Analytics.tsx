@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import {
     Box, Typography, Paper, Grid, CircularProgress, useTheme,
-    Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-    LinearProgress, Chip,
+    LinearProgress,
 } from '@mui/material';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import GroupIcon from '@mui/icons-material/Group';
 import AssessmentIcon from '@mui/icons-material/Assessment';
+import VerifiedIcon from '@mui/icons-material/Verified';
 import {
-    LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
     PieChart, Pie, Cell,
     BarChart, Bar,
 } from 'recharts';
 import api from '../services/api';
+
+/* ───────────────────────── Interfaces ───────────────────────── */
 
 interface OverviewData {
     totalProjects: number;
@@ -23,19 +26,19 @@ interface OverviewData {
     completionRate: number;
     totalBugs: number;
     openBugs: number;
+    resolvedBugs: number;
+    bugResolutionRate: number;
     activeDevs: number;
+    statusBreakdown: Record<string, number>;
 }
 
 interface TaskOverTime { week: string; created: number; completed: number; }
 interface BugBySeverity { severity: string; count: number; }
-interface ProjectProgress {
-    id: string; name: string; projectCode: string; status: string;
-    progressPercent: number;
-    _count: { tasks: number; bugs: number; members: number; };
-}
 interface DevWorkload {
     name: string; total: number; completed: number; inProgress: number; completionRate: number;
 }
+
+/* ───────────────────────── Palette ───────────────────────── */
 
 const SEVERITY_COLORS: Record<string, string> = {
     CRITICAL: '#ef4444',
@@ -44,15 +47,39 @@ const SEVERITY_COLORS: Record<string, string> = {
     LOW: '#22c55e',
 };
 
-const STATUS_COLORS: Record<string, string> = {
-    PLANNING: '#8b5cf6',
-    ACTIVE: '#3b82f6',
-    ON_HOLD: '#f59e0b',
-    COMPLETED: '#22c55e',
-    CANCELLED: '#6b7280',
+const GRADIENTS = {
+    blue: ['#3b82f6', '#1d4ed8'],
+    green: ['#22c55e', '#16a34a'],
+    red: ['#ef4444', '#dc2626'],
+    purple: ['#8b5cf6', '#7c3aed'],
+    amber: ['#f59e0b', '#d97706'],
+    cyan: ['#06b6d4', '#0891b2'],
 };
 
+/* ───────────────────────── AnimatedNumber ───────────────────────── */
+
+const AnimatedNumber: React.FC<{ value: number; suffix?: string }> = ({ value, suffix = '' }) => {
+    const [display, setDisplay] = useState(0);
+    useEffect(() => {
+        let start = 0;
+        const duration = 800;
+        const stepTime = 16;
+        const steps = duration / stepTime;
+        const increment = value / steps;
+        const timer = setInterval(() => {
+            start += increment;
+            if (start >= value) { setDisplay(value); clearInterval(timer); }
+            else { setDisplay(Math.floor(start)); }
+        }, stepTime);
+        return () => clearInterval(timer);
+    }, [value]);
+    return <>{display}{suffix}</>;
+};
+
+/* ───────────────────────── Component ───────────────────────── */
+
 const Analytics: React.FC = () => {
+    const { projectId } = useParams<{ projectId?: string }>();
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
 
@@ -60,23 +87,22 @@ const Analytics: React.FC = () => {
     const [overview, setOverview] = useState<OverviewData | null>(null);
     const [tasksOverTime, setTasksOverTime] = useState<TaskOverTime[]>([]);
     const [bugsBySeverity, setBugsBySeverity] = useState<BugBySeverity[]>([]);
-    const [projects, setProjects] = useState<ProjectProgress[]>([]);
     const [workload, setWorkload] = useState<DevWorkload[]>([]);
+
+    const qs = projectId ? `?projectId=${projectId}` : '';
 
     useEffect(() => {
         const fetchAll = async () => {
             try {
-                const [overviewRes, tasksRes, bugsRes, projRes, devRes] = await Promise.all([
-                    api.get('/analytics/overview'),
-                    api.get('/analytics/tasks-over-time'),
-                    api.get('/analytics/bugs-by-severity'),
-                    api.get('/analytics/project-progress'),
-                    api.get('/analytics/developer-workload'),
+                const [overviewRes, tasksRes, bugsRes, devRes] = await Promise.all([
+                    api.get(`/analytics/overview${qs}`),
+                    api.get(`/analytics/tasks-over-time${qs}`),
+                    api.get(`/analytics/bugs-by-severity${qs}`),
+                    api.get(`/analytics/developer-workload${qs}`),
                 ]);
                 setOverview(overviewRes.data);
                 setTasksOverTime(tasksRes.data);
                 setBugsBySeverity(bugsRes.data);
-                setProjects(projRes.data);
                 setWorkload(devRes.data);
             } catch (err) {
                 console.error('Analytics fetch error:', err);
@@ -85,8 +111,11 @@ const Analytics: React.FC = () => {
             }
         };
         fetchAll();
-    }, []);
+    }, [qs]);
 
+
+
+    /* ── Styles ── */
     if (loading) {
         return (
             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
@@ -99,82 +128,174 @@ const Analytics: React.FC = () => {
         p: 3,
         borderRadius: 3,
         background: isDark
-            ? 'linear-gradient(135deg, rgba(15,33,55,0.9), rgba(21,42,70,0.9))'
-            : '#fff',
+            ? 'linear-gradient(135deg, rgba(15,33,55,0.95), rgba(21,42,70,0.95))'
+            : 'linear-gradient(135deg, #ffffff, #f8fafc)',
         border: isDark ? '1px solid rgba(59,130,246,0.15)' : '1px solid #e2e8f0',
-        boxShadow: isDark ? '0 4px 24px rgba(0,0,0,0.3)' : '0 1px 8px rgba(0,0,0,0.06)',
+        boxShadow: isDark ? '0 4px 24px rgba(0,0,0,0.35)' : '0 2px 12px rgba(0,0,0,0.06)',
+        transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
+        '&:hover': {
+            transform: 'translateY(-2px)',
+            boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.5)' : '0 6px 24px rgba(0,0,0,0.1)',
+        },
     };
 
     const chartPaperSx = {
         ...cardSx,
         p: 3,
-        height: 380,
+        height: 400,
         display: 'flex',
         flexDirection: 'column' as const,
     };
 
-    const summaryCards = [
-        {
-            label: 'Total Projects',
-            value: overview?.totalProjects ?? 0,
-            sub: `${overview?.activeProjects ?? 0} active`,
-            icon: <AssessmentIcon sx={{ fontSize: 36 }} />,
-            color: '#3b82f6',
-        },
-        {
-            label: 'Completion Rate',
-            value: `${overview?.completionRate ?? 0}%`,
-            sub: `${overview?.completedTasks ?? 0} / ${overview?.totalTasks ?? 0} tasks`,
-            icon: <TrendingUpIcon sx={{ fontSize: 36 }} />,
-            color: '#22c55e',
-        },
-        {
-            label: 'Open Bugs',
-            value: overview?.openBugs ?? 0,
-            sub: `${overview?.totalBugs ?? 0} total`,
-            icon: <BugReportIcon sx={{ fontSize: 36 }} />,
-            color: '#ef4444',
-        },
-        {
-            label: 'Active Members',
-            value: overview?.activeDevs ?? 0,
-            sub: 'across projects',
-            icon: <GroupIcon sx={{ fontSize: 36 }} />,
-            color: '#8b5cf6',
-        },
-    ];
-
     const tooltipStyle = {
         backgroundColor: isDark ? '#1e293b' : '#fff',
         border: `1px solid ${isDark ? 'rgba(59,130,246,0.3)' : '#e2e8f0'}`,
-        borderRadius: 8,
+        borderRadius: 10,
         color: isDark ? '#e2e8f0' : '#1e293b',
+        padding: '10px 14px',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
     };
+
+    /* ── Summary cards – context-aware ── */
+    const summaryCards = projectId
+        ? [
+            {
+                label: 'Total Tasks',
+                value: overview?.totalTasks ?? 0,
+                sub: `${overview?.statusBreakdown?.['IN_PROGRESS'] ?? 0} in progress`,
+                icon: <AssessmentIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.blue,
+            },
+            {
+                label: 'Completion Rate',
+                value: overview?.completionRate ?? 0,
+                sub: `${overview?.completedTasks ?? 0} / ${overview?.totalTasks ?? 0} done`,
+                icon: <TrendingUpIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.green,
+                suffix: '%',
+            },
+            {
+                label: 'Open Bugs',
+                value: overview?.openBugs ?? 0,
+                sub: `${overview?.totalBugs ?? 0} total bugs`,
+                icon: <BugReportIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.red,
+            },
+            {
+                label: 'Bug Resolution',
+                value: overview?.bugResolutionRate ?? 0,
+                sub: `${overview?.resolvedBugs ?? 0} resolved`,
+                icon: <VerifiedIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.cyan,
+                suffix: '%',
+            },
+            {
+                label: 'Team Members',
+                value: overview?.activeDevs ?? 0,
+                sub: 'on this project',
+                icon: <GroupIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.purple,
+            },
+        ]
+        : [
+            {
+                label: 'Total Projects',
+                value: overview?.totalProjects ?? 0,
+                sub: `${overview?.activeProjects ?? 0} active`,
+                icon: <AssessmentIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.blue,
+            },
+            {
+                label: 'Completion Rate',
+                value: overview?.completionRate ?? 0,
+                sub: `${overview?.completedTasks ?? 0} / ${overview?.totalTasks ?? 0} tasks`,
+                icon: <TrendingUpIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.green,
+                suffix: '%',
+            },
+            {
+                label: 'Open Bugs',
+                value: overview?.openBugs ?? 0,
+                sub: `${overview?.totalBugs ?? 0} total`,
+                icon: <BugReportIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.red,
+            },
+            {
+                label: 'Active Members',
+                value: overview?.activeDevs ?? 0,
+                sub: 'across projects',
+                icon: <GroupIcon sx={{ fontSize: 36 }} />,
+                gradient: GRADIENTS.purple,
+            },
+        ];
 
     return (
         <Box>
-            <Typography variant="h4" sx={{ fontWeight: 700, mb: 3, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                Analytics & Reports
+            {/* Page Title */}
+            <Typography
+                variant="h4"
+                sx={{
+                    fontWeight: 700,
+                    mb: 0.5,
+                    color: isDark ? '#e2e8f0' : '#1e293b',
+                    letterSpacing: '-0.02em',
+                }}
+            >
+                {projectId ? 'Project Analytics' : 'Analytics & Reports'}
+            </Typography>
+            <Typography variant="body2" sx={{ mb: 3, opacity: 0.6 }}>
+                {projectId
+                    ? 'Performance metrics and insights for this project'
+                    : 'Organization-wide performance overview'}
             </Typography>
 
-            {/* Summary Cards */}
-            <Grid container spacing={3} sx={{ mb: 3 }}>
+            {/* ─── Summary Cards ─── */}
+            <Grid container spacing={2.5} sx={{ mb: 3 }}>
                 {summaryCards.map((card) => (
-                    <Grid size={{ xs: 12, sm: 6, md: 3 }} key={card.label}>
-                        <Paper sx={cardSx}>
+                    <Grid size={{ xs: 12, sm: 6, md: projectId ? 2.4 : 3 }} key={card.label}>
+                        <Paper
+                            sx={{
+                                p: 2.5,
+                                borderRadius: 3,
+                                background: `linear-gradient(135deg, ${card.gradient[0]}22, ${card.gradient[1]}11)`,
+                                border: `1px solid ${card.gradient[0]}33`,
+                                boxShadow: isDark
+                                    ? `0 4px 20px ${card.gradient[0]}15`
+                                    : `0 2px 12px ${card.gradient[0]}10`,
+                                transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
+                                '&:hover': {
+                                    transform: 'translateY(-3px)',
+                                    boxShadow: isDark
+                                        ? `0 8px 32px ${card.gradient[0]}25`
+                                        : `0 6px 24px ${card.gradient[0]}18`,
+                                },
+                            }}
+                        >
                             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <Box>
-                                    <Typography variant="body2" sx={{ opacity: 0.7, mb: 0.5 }}>
+                                    <Typography variant="caption" sx={{ opacity: 0.7, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.65rem' }}>
                                         {card.label}
                                     </Typography>
-                                    <Typography variant="h4" sx={{ fontWeight: 700, color: card.color }}>
-                                        {card.value}
+                                    <Typography variant="h4" sx={{ fontWeight: 700, color: card.gradient[0], my: 0.5 }}>
+                                        <AnimatedNumber value={card.value} suffix={(card as any).suffix || ''} />
                                     </Typography>
-                                    <Typography variant="caption" sx={{ opacity: 0.5 }}>
+                                    <Typography variant="caption" sx={{ opacity: 0.5, fontSize: '0.7rem' }}>
                                         {card.sub}
                                     </Typography>
                                 </Box>
-                                <Box sx={{ color: card.color, opacity: 0.3 }}>
+                                <Box
+                                    sx={{
+                                        color: card.gradient[0],
+                                        opacity: 0.25,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        width: 48,
+                                        height: 48,
+                                        borderRadius: '50%',
+                                        background: `${card.gradient[0]}10`,
+                                    }}
+                                >
                                     {card.icon}
                                 </Box>
                             </Box>
@@ -183,170 +304,176 @@ const Analytics: React.FC = () => {
                 ))}
             </Grid>
 
-            {/* Charts Row */}
+            {/* ─── Charts Row 1: Area Chart ─── */}
             <Grid container spacing={3} sx={{ mb: 3 }}>
-                {/* Tasks Over Time */}
-                <Grid size={{ xs: 12, md: 8 }}>
+                {/* Tasks Over Time – Gradient Area Chart */}
+                <Grid size={{ xs: 12 }}>
                     <Paper sx={chartPaperSx}>
-                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                            Tasks Over Time (12 weeks)
+                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, letterSpacing: '-0.01em' }}>
+                            Tasks Over Time
+                            <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.5 }}>
+                                Last 12 weeks
+                            </Typography>
                         </Typography>
                         <Box sx={{ flexGrow: 1 }}>
                             <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={tasksOverTime}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'} />
-                                    <XAxis dataKey="week" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} />
-                                    <YAxis tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} allowDecimals={false} />
+                                <AreaChart data={tasksOverTime}>
+                                    <defs>
+                                        <linearGradient id="gradCreated" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                        </linearGradient>
+                                        <linearGradient id="gradCompleted" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
+                                            <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'} />
+                                    <XAxis dataKey="week" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
+                                    <YAxis tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} allowDecimals={false} tickLine={false} axisLine={false} />
                                     <Tooltip contentStyle={tooltipStyle} />
-                                    <Legend />
-                                    <Line type="monotone" dataKey="created" stroke="#3b82f6" strokeWidth={2} name="Created" dot={{ r: 4 }} />
-                                    <Line type="monotone" dataKey="completed" stroke="#22c55e" strokeWidth={2} name="Completed" dot={{ r: 4 }} />
-                                </LineChart>
+                                    <Legend wrapperStyle={{ paddingTop: 8 }} />
+                                    <Area type="monotone" dataKey="created" stroke="#3b82f6" strokeWidth={2.5} fill="url(#gradCreated)" name="Created" dot={{ r: 3, fill: '#3b82f6' }} activeDot={{ r: 6, strokeWidth: 2, stroke: '#fff' }} />
+                                    <Area type="monotone" dataKey="completed" stroke="#22c55e" strokeWidth={2.5} fill="url(#gradCompleted)" name="Completed" dot={{ r: 3, fill: '#22c55e' }} activeDot={{ r: 6, strokeWidth: 2, stroke: '#fff' }} />
+                                </AreaChart>
                             </ResponsiveContainer>
                         </Box>
                     </Paper>
                 </Grid>
+            </Grid>
 
-                {/* Bugs by Severity */}
+            {/* ─── Charts Row 2: Bugs by Severity + Developer Workload ─── */}
+            <Grid container spacing={3} sx={{ mb: 3 }}>
+                {/* Bugs by Severity – Donut */}
                 <Grid size={{ xs: 12, md: 4 }}>
-                    <Paper sx={chartPaperSx}>
+                    <Paper sx={{ ...chartPaperSx, height: 420 }}>
                         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
                             Bugs by Severity
                         </Typography>
-                        <Box sx={{ flexGrow: 1 }}>
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={bugsBySeverity}
-                                        dataKey="count"
-                                        nameKey="severity"
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={60}
-                                        outerRadius={90}
-                                        paddingAngle={5}
-                                        label={(entry: any) => `${entry.severity} (${entry.count})`}
-                                    >
+                        <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                            {bugsBySeverity.length === 0 ? (
+                                <Typography variant="body2" sx={{ opacity: 0.5 }}>No bugs reported</Typography>
+                            ) : (
+                                <>
+                                    <ResponsiveContainer width="100%" height={220}>
+                                        <PieChart>
+                                            <Pie
+                                                data={bugsBySeverity}
+                                                dataKey="count"
+                                                nameKey="severity"
+                                                cx="50%"
+                                                cy="50%"
+                                                innerRadius={55}
+                                                outerRadius={85}
+                                                paddingAngle={4}
+                                                strokeWidth={0}
+                                            >
+                                                {bugsBySeverity.map((entry) => (
+                                                    <Cell key={entry.severity} fill={SEVERITY_COLORS[entry.severity] || '#6b7280'} />
+                                                ))}
+                                            </Pie>
+                                            <Tooltip contentStyle={tooltipStyle} />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                    {/* Legend */}
+                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: 'center', mt: 1 }}>
                                         {bugsBySeverity.map((entry) => (
-                                            <Cell key={entry.severity} fill={SEVERITY_COLORS[entry.severity] || '#6b7280'} />
+                                            <Box key={entry.severity} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: SEVERITY_COLORS[entry.severity] || '#6b7280' }} />
+                                                <Typography variant="caption" sx={{ fontWeight: 500, opacity: 0.8 }}>
+                                                    {entry.severity} ({entry.count})
+                                                </Typography>
+                                            </Box>
                                         ))}
-                                    </Pie>
-                                    <Tooltip contentStyle={tooltipStyle} />
-                                </PieChart>
-                            </ResponsiveContainer>
+                                    </Box>
+                                </>
+                            )}
                         </Box>
                     </Paper>
                 </Grid>
-            </Grid>
 
-            {/* Developer Workload Bar Chart */}
-            <Grid container spacing={3} sx={{ mb: 3 }}>
-                <Grid size={{ xs: 12 }}>
-                    <Paper sx={{ ...chartPaperSx, height: 400 }}>
+                {/* Developer Workload – Stacked Bar */}
+                <Grid size={{ xs: 12, md: 8 }}>
+                    <Paper sx={{ ...chartPaperSx, height: 420 }}>
                         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                            Developer Workload (Task Distribution)
+                            Developer Workload
+                            <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.5 }}>
+                                Task distribution
+                            </Typography>
                         </Typography>
                         <Box sx={{ flexGrow: 1 }}>
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={workload.map(d => ({ ...d, todo: d.total - d.completed - d.inProgress }))} layout="vertical" barSize={30}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'} />
-                                    <XAxis type="number" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} allowDecimals={false} />
-                                    <YAxis type="category" dataKey="name" width={120} tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} />
-                                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }} />
-                                    <Legend />
-                                    <Bar dataKey="todo" stackId="a" fill="#f59e0b" name="To Do" />
-                                    <Bar dataKey="inProgress" stackId="a" fill="#3b82f6" name="In Progress" />
-                                    <Bar dataKey="completed" stackId="a" fill="#22c55e" name="Completed" radius={[0, 4, 4, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                            {workload.length === 0 ? (
+                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                    <Typography variant="body2" sx={{ opacity: 0.5 }}>No workload data</Typography>
+                                </Box>
+                            ) : (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={workload.map(d => ({ ...d, todo: d.total - d.completed - d.inProgress }))} layout="vertical" barSize={24}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'} horizontal={false} />
+                                        <XAxis type="number" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} allowDecimals={false} tickLine={false} axisLine={false} />
+                                        <YAxis type="category" dataKey="name" width={110} tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} tickLine={false} axisLine={false} />
+                                        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)' }} />
+                                        <Legend wrapperStyle={{ paddingTop: 8 }} />
+                                        <Bar dataKey="todo" stackId="a" fill="#f59e0b" name="To Do" radius={[0, 0, 0, 0]} />
+                                        <Bar dataKey="inProgress" stackId="a" fill="#3b82f6" name="In Progress" />
+                                        <Bar dataKey="completed" stackId="a" fill="#22c55e" name="Completed" radius={[0, 4, 4, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            )}
                         </Box>
                     </Paper>
                 </Grid>
             </Grid>
 
-            {/* Project Progress Table */}
-            <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, p: 3, pb: 1 }}>
-                    Project Progress Overview
-                </Typography>
-                <TableContainer>
-                    <Table>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell sx={{ fontWeight: 600 }}>Project</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }}>Progress</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }} align="right">Tasks</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }} align="right">Bugs</TableCell>
-                                <TableCell sx={{ fontWeight: 600 }} align="right">Members</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {projects.map((proj) => (
-                                <TableRow key={proj.id} hover>
-                                    <TableCell>
-                                        <Box>
-                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                                {proj.name}
-                                            </Typography>
-                                            <Typography variant="caption" sx={{ opacity: 0.5 }}>
-                                                {proj.projectCode}
-                                            </Typography>
-                                        </Box>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Chip
-                                            label={proj.status.replace('_', ' ')}
-                                            size="small"
+            {/* ─── Task Status Breakdown (chips) ─── */}
+            {overview?.statusBreakdown && Object.keys(overview.statusBreakdown).length > 0 && (
+                <Paper sx={{ ...cardSx, p: 3 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                        Task Status Distribution
+                    </Typography>
+                    <Grid container spacing={2}>
+                        {[
+                            { key: 'TODO', label: 'To Do', color: '#64748b' },
+                            { key: 'IN_PROGRESS', label: 'In Progress', color: '#3b82f6' },
+                            { key: 'IN_REVIEW', label: 'In Review', color: '#8b5cf6' },
+                            { key: 'COMPLETED', label: 'Completed', color: '#22c55e' },
+                            { key: 'BLOCKED', label: 'Blocked', color: '#ef4444' },
+                        ].map(({ key, label, color }) => {
+                            const count = overview.statusBreakdown[key] || 0;
+                            const pct = overview.totalTasks > 0 ? Math.round((count / overview.totalTasks) * 100) : 0;
+                            return (
+                                <Grid size={{ xs: 6, sm: 4, md: 2.4 }} key={key}>
+                                    <Box sx={{
+                                        p: 2,
+                                        borderRadius: 2,
+                                        background: `${color}08`,
+                                        border: `1px solid ${color}22`,
+                                        textAlign: 'center',
+                                    }}>
+                                        <Typography variant="h5" sx={{ fontWeight: 700, color, mb: 0.5 }}>
+                                            {count}
+                                        </Typography>
+                                        <Typography variant="caption" sx={{ fontWeight: 500, opacity: 0.7 }}>
+                                            {label}
+                                        </Typography>
+                                        <LinearProgress
+                                            variant="determinate"
+                                            value={pct}
                                             sx={{
-                                                bgcolor: STATUS_COLORS[proj.status] || '#6b7280',
-                                                color: '#fff',
-                                                fontWeight: 600,
-                                                fontSize: '0.7rem',
+                                                mt: 1,
+                                                height: 4,
+                                                borderRadius: 2,
+                                                bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                                                '& .MuiLinearProgress-bar': { borderRadius: 2, bgcolor: color },
                                             }}
                                         />
-                                    </TableCell>
-                                    <TableCell sx={{ minWidth: 150 }}>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <LinearProgress
-                                                variant="determinate"
-                                                value={proj.progressPercent}
-                                                sx={{
-                                                    flexGrow: 1,
-                                                    height: 8,
-                                                    borderRadius: 4,
-                                                    bgcolor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
-                                                    '& .MuiLinearProgress-bar': {
-                                                        borderRadius: 4,
-                                                        background: proj.progressPercent >= 75
-                                                            ? '#22c55e'
-                                                            : proj.progressPercent >= 40
-                                                                ? '#3b82f6'
-                                                                : '#f59e0b',
-                                                    },
-                                                }}
-                                            />
-                                            <Typography variant="caption" sx={{ minWidth: 35 }}>
-                                                {proj.progressPercent}%
-                                            </Typography>
-                                        </Box>
-                                    </TableCell>
-                                    <TableCell align="right">{proj._count.tasks}</TableCell>
-                                    <TableCell align="right">{proj._count.bugs}</TableCell>
-                                    <TableCell align="right">{proj._count.members}</TableCell>
-                                </TableRow>
-                            ))}
-                            {projects.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={6} align="center" sx={{ py: 4, opacity: 0.5 }}>
-                                        No projects found
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            </Paper>
+                                    </Box>
+                                </Grid>
+                            );
+                        })}
+                    </Grid>
+                </Paper>
+            )}
         </Box>
     );
 };
