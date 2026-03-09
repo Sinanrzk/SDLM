@@ -11,6 +11,7 @@ import BugReportIcon from '@mui/icons-material/BugReport';
 import HistoryIcon from '@mui/icons-material/History';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ChatIcon from '@mui/icons-material/Chat';
 import api from '../../services/api';
 
 interface ProjectInfo {
@@ -37,6 +38,7 @@ const tabConfig = [
     { label: 'Bugs', icon: <BugReportIcon />, path: 'bugs' },
     { label: 'Activity', icon: <HistoryIcon />, path: 'activity' },
     { label: 'Analytics', icon: <BarChartIcon />, path: 'analytics' },
+    { label: 'Discussion', icon: <ChatIcon />, path: 'discussion' },
 ];
 
 const ProjectLayout: React.FC = () => {

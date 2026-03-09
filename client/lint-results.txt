@@ -1,0 +1,539 @@
+
+> client@0.0.0 lint
+> eslint .
+
+
+C:\Work\New P\client\src\components\layout\MainLayout.tsx
+  129:18  error  'error' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-unused-vars
+  135:9   error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Work\New P\client\src\components\layout\MainLayout.tsx:135:9
+  133 |
+  134 |     useEffect(() => {
+> 135 |         fetchUnreadCount();
+      |         ^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  136 |         const interval = setInterval(fetchUnreadCount, 30000);
+  137 |         return () => clearInterval(interval);
+  138 |     }, [fetchUnreadCount]);  react-hooks/set-state-in-effect
+  142:13  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Work\New P\client\src\components\layout\MainLayout.tsx:142:13
+  140 |     useEffect(() => {
+  141 |         if (isMobile) {
+> 142 |             setOpen(false);
+      |             ^^^^^^^ Avoid calling setState() directly within an effect
+  143 |         }
+  144 |     }, [location.pathname, isMobile]);
+  145 |                                                                      react-hooks/set-state-in-effect
+
+C:\Work\New P\client\src\components\layout\ProjectLayout.tsx
+  58:8  warning  React Hook useEffect has a missing dependency: 'fetchProject'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Work\New P\client\src\components\project\GitHubSettings.tsx
+  34:8   warning  React Hook useEffect has a missing dependency: 'fetchProject'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  42:47  error    Unexpected any. Specify a different type                                                                         @typescript-eslint/no-explicit-any
+  47:18  error    'err' is defined but never used                                                                                  @typescript-eslint/no-unused-vars
+  47:23  error    Unexpected any. Specify a different type                                                                         @typescript-eslint/no-explicit-any
+  64:23  error    Unexpected any. Specify a different type                                                                         @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\Activity.tsx
+  46:8  warning  React Hook useEffect has a missing dependency: 'fetchActivities'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Work\New P\client\src\pages\Analytics.tsx
+  280:93  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\Bugs.tsx
+   96:9    error    Error: Cannot access variable before it is declared
+
+`fetchBugs` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Bugs.tsx:96:9
+  94 |
+  95 |     useEffect(() => {
+> 96 |         fetchBugs();
+     |         ^^^^^^^^^ `fetchBugs` accessed before it is declared
+  97 |         fetchProjects();
+  98 |         if (isPMOrAdmin) {
+  99 |             fetchTeamMembers();
+
+C:\Work\New P\client\src\pages\Bugs.tsx:103:5
+  101 |     }, [projectId]);
+  102 |
+> 103 |     const fetchBugs = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 104 |         try {
+      | ^^^^^^^^^^^^^
+> 105 |             const url = projectId ? `/bugs?projectId=${projectId}` : '/bugs';
+      | ^^^^^^^^^^^^^
+> 106 |             const response = await api.get(url);
+      | ^^^^^^^^^^^^^
+> 107 |             setBugs(response.data);
+      | ^^^^^^^^^^^^^
+> 108 |         } catch (error) {
+      | ^^^^^^^^^^^^^
+> 109 |             console.error('Error fetching bugs:', error);
+      | ^^^^^^^^^^^^^
+> 110 |         }
+      | ^^^^^^^^^^^^^
+> 111 |     };
+      | ^^^^^^^ `fetchBugs` is declared here
+  112 |
+  113 |     const fetchProjects = async () => {
+  114 |         try {  react-hooks/immutability
+   97:9    error    Error: Cannot access variable before it is declared
+
+`fetchProjects` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Bugs.tsx:97:9
+   95 |     useEffect(() => {
+   96 |         fetchBugs();
+>  97 |         fetchProjects();
+      |         ^^^^^^^^^^^^^ `fetchProjects` accessed before it is declared
+   98 |         if (isPMOrAdmin) {
+   99 |             fetchTeamMembers();
+  100 |         }
+
+C:\Work\New P\client\src\pages\Bugs.tsx:113:5
+  111 |     };
+  112 |
+> 113 |     const fetchProjects = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 114 |         try {
+      | ^^^^^^^^^^^^^
+> 115 |             const response = await api.get('/projects');
+      | ^^^^^^^^^^^^^
+> 116 |             setProjects(response.data);
+      | ^^^^^^^^^^^^^
+> 117 |         } catch (error) {
+      | ^^^^^^^^^^^^^
+> 118 |             console.error('Error fetching projects:', error);
+      | ^^^^^^^^^^^^^
+> 119 |         }
+      | ^^^^^^^^^^^^^
+> 120 |     };
+      | ^^^^^^^ `fetchProjects` is declared here
+  121 |
+  122 |     const fetchTeamMembers = async () => {
+  123 |         try {                                                                react-hooks/immutability
+   99:13   error    Error: Cannot access variable before it is declared
+
+`fetchTeamMembers` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Bugs.tsx:99:13
+   97 |         fetchProjects();
+   98 |         if (isPMOrAdmin) {
+>  99 |             fetchTeamMembers();
+      |             ^^^^^^^^^^^^^^^^ `fetchTeamMembers` accessed before it is declared
+  100 |         }
+  101 |     }, [projectId]);
+  102 |
+
+C:\Work\New P\client\src\pages\Bugs.tsx:122:5
+  120 |     };
+  121 |
+> 122 |     const fetchTeamMembers = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 123 |         try {
+      | ^^^^^^^^^^^^^
+> 124 |             const response = await api.get('/users');
+      | ^^^^^^^^^^^^^
+> 125 |             setTeamMembers(response.data);
+      | ^^^^^^^^^^^^^
+> 126 |         } catch (error) {
+      | ^^^^^^^^^^^^^
+> 127 |             console.error('Error fetching team members:', error);
+      | ^^^^^^^^^^^^^
+> 128 |         }
+      | ^^^^^^^^^^^^^
+> 129 |     };
+      | ^^^^^^^ `fetchTeamMembers` is declared here
+  130 |
+  131 |     const handleOpenDialog = (bug?: Bug) => {
+  132 |         if (bug) {                                                   react-hooks/immutability
+  101:8    warning  React Hook useEffect has missing dependencies: 'fetchBugs' and 'isPMOrAdmin'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          react-hooks/exhaustive-deps
+  169:31   error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  184:25   error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  194:25   error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  413:128  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  414:120  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+  488:115  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\Calendar.tsx
+   66:9   error  Error: Cannot access variable before it is declared
+
+`fetchTasks` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Calendar.tsx:66:9
+  64 |
+  65 |     useEffect(() => {
+> 66 |         fetchTasks();
+     |         ^^^^^^^^^^ `fetchTasks` accessed before it is declared
+  67 |         fetchProjects();
+  68 |     }, []);
+  69 |
+
+C:\Work\New P\client\src\pages\Calendar.tsx:70:5
+  68 |     }, []);
+  69 |
+> 70 |     const fetchTasks = async () => {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 71 |         try {
+     | ^^^^^^^^^^^^^
+> 72 |             const response = await api.get('/tasks');
+     | ^^^^^^^^^^^^^
+> 73 |             setTasks(response.data);
+     | ^^^^^^^^^^^^^
+> 74 |         } catch (error) {
+     | ^^^^^^^^^^^^^
+> 75 |             console.error('Error fetching tasks:', error);
+     | ^^^^^^^^^^^^^
+> 76 |         }
+     | ^^^^^^^^^^^^^
+> 77 |     };
+     | ^^^^^^^ `fetchTasks` is declared here
+  78 |
+  79 |     const fetchProjects = async () => {
+  80 |         try {                                                                                                                       react-hooks/immutability
+   67:9   error  Error: Cannot access variable before it is declared
+
+`fetchProjects` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Calendar.tsx:67:9
+  65 |     useEffect(() => {
+  66 |         fetchTasks();
+> 67 |         fetchProjects();
+     |         ^^^^^^^^^^^^^ `fetchProjects` accessed before it is declared
+  68 |     }, []);
+  69 |
+  70 |     const fetchTasks = async () => {
+
+C:\Work\New P\client\src\pages\Calendar.tsx:79:5
+  77 |     };
+  78 |
+> 79 |     const fetchProjects = async () => {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 80 |         try {
+     | ^^^^^^^^^^^^^
+> 81 |             const response = await api.get('/projects');
+     | ^^^^^^^^^^^^^
+> 82 |             setProjects(response.data);
+     | ^^^^^^^^^^^^^
+> 83 |         } catch (error) {
+     | ^^^^^^^^^^^^^
+> 84 |             console.error('Error fetching projects:', error);
+     | ^^^^^^^^^^^^^
+> 85 |         }
+     | ^^^^^^^^^^^^^
+> 86 |     };
+     | ^^^^^^^ `fetchProjects` is declared here
+  87 |
+  88 |     const getProjectName = (projectId: string) =>
+  89 |         projects.find((p) => p.id === projectId)?.name || '';  react-hooks/immutability
+  179:25  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+  222:67  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\Login.tsx
+  33:60  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  41:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  59:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  79:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\ProjectDashboard.tsx
+  105:8  warning  React Hook useEffect has a missing dependency: 'fetchDashboardData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Work\New P\client\src\pages\ProjectDiscussion.tsx
+   35:11  error    'ProjectOption' is defined but never used                                                                           @typescript-eslint/no-unused-vars
+  107:8   warning  React Hook useEffect has a missing dependency: 'selectedChannel'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Work\New P\client\src\pages\Projects.tsx
+   82:13  error  Error: Cannot access variable before it is declared
+
+`fetchProjects` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Projects.tsx:82:13
+  80 |             };
+  81 |             await api.put(`/projects/${project.id}`, updateData);
+> 82 |             fetchProjects();
+     |             ^^^^^^^^^^^^^ `fetchProjects` accessed before it is declared
+  83 |         } catch (error: any) {
+  84 |             console.error('Error updating status:', error);
+  85 |             alert(error.response?.data?.message || 'Error updating status');
+
+C:\Work\New P\client\src\pages\Projects.tsx:108:5
+  106 |     }, [searchQuery, projects]);
+  107 |
+> 108 |     const fetchProjects = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 109 |         try {
+      | ^^^^^^^^^^^^^
+> 110 |             const response = await api.get('/projects');
+      | ^^^^^^^^^^^^^
+> 111 |             setProjects(response.data);
+      | ^^^^^^^^^^^^^
+> 112 |         } catch (error) {
+      | ^^^^^^^^^^^^^
+> 113 |             console.error('Error fetching projects:', error);
+      | ^^^^^^^^^^^^^
+> 114 |         }
+      | ^^^^^^^^^^^^^
+> 115 |     };
+      | ^^^^^^^ `fetchProjects` is declared here
+  116 |
+  117 |     const handleOpenDialog = (project?: Project) => {
+  118 |         if (project) {  react-hooks/immutability
+   83:25  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-explicit-any
+  176:25  error  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\RoleSelect.tsx
+  55:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\Tasks.tsx
+  122:9   error    Error: Cannot access variable before it is declared
+
+`fetchTasks` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Tasks.tsx:122:9
+  120 |
+  121 |     useEffect(() => {
+> 122 |         fetchTasks();
+      |         ^^^^^^^^^^ `fetchTasks` accessed before it is declared
+  123 |         fetchProjects();
+  124 |         if (isPMOrAdmin) {
+  125 |             fetchTeamMembers();
+
+C:\Work\New P\client\src\pages\Tasks.tsx:131:5
+  129 |     }, [projectId]);
+  130 |
+> 131 |     const fetchTasks = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 132 |         try {
+      | ^^^^^^^^^^^^^
+> 133 |             const url = projectId ? `/tasks?projectId=${projectId}` : '/tasks';
+      | ^^^^^^^^^^^^^
+> 134 |             const response = await api.get(url);
+      | ^^^^^^^^^^^^^
+> 135 |             setTasks(response.data);
+      | ^^^^^^^^^^^^^
+> 136 |         } catch (error) {
+      | ^^^^^^^^^^^^^
+> 137 |             console.error('Error fetching tasks:', error);
+      | ^^^^^^^^^^^^^
+> 138 |         }
+      | ^^^^^^^^^^^^^
+> 139 |     };
+      | ^^^^^^^ `fetchTasks` is declared here
+  140 |
+  141 |     const fetchProjects = async () => {
+  142 |         try {                                         react-hooks/immutability
+  123:9   error    Error: Cannot access variable before it is declared
+
+`fetchProjects` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Tasks.tsx:123:9
+  121 |     useEffect(() => {
+  122 |         fetchTasks();
+> 123 |         fetchProjects();
+      |         ^^^^^^^^^^^^^ `fetchProjects` accessed before it is declared
+  124 |         if (isPMOrAdmin) {
+  125 |             fetchTeamMembers();
+  126 |         }
+
+C:\Work\New P\client\src\pages\Tasks.tsx:141:5
+  139 |     };
+  140 |
+> 141 |     const fetchProjects = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 142 |         try {
+      | ^^^^^^^^^^^^^
+> 143 |             const response = await api.get('/projects');
+      | ^^^^^^^^^^^^^
+> 144 |             setProjects(response.data);
+      | ^^^^^^^^^^^^^
+> 145 |         } catch (error) {
+      | ^^^^^^^^^^^^^
+> 146 |             console.error('Error fetching projects:', error);
+      | ^^^^^^^^^^^^^
+> 147 |         }
+      | ^^^^^^^^^^^^^
+> 148 |     };
+      | ^^^^^^^ `fetchProjects` is declared here
+  149 |
+  150 |     const fetchTeamMembers = async () => {
+  151 |         try {                                                                                                                        react-hooks/immutability
+  125:13  error    Error: Cannot access variable before it is declared
+
+`fetchTeamMembers` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Tasks.tsx:125:13
+  123 |         fetchProjects();
+  124 |         if (isPMOrAdmin) {
+> 125 |             fetchTeamMembers();
+      |             ^^^^^^^^^^^^^^^^ `fetchTeamMembers` accessed before it is declared
+  126 |         }
+  127 |         // Trigger overdue check to create notifications
+  128 |         api.post('/notifications/check-overdue').catch(() => { });
+
+C:\Work\New P\client\src\pages\Tasks.tsx:150:5
+  148 |     };
+  149 |
+> 150 |     const fetchTeamMembers = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 151 |         try {
+      | ^^^^^^^^^^^^^
+> 152 |             const response = await api.get('/users');
+      | ^^^^^^^^^^^^^
+> 153 |             setTeamMembers(response.data);
+      | ^^^^^^^^^^^^^
+> 154 |         } catch (error) {
+      | ^^^^^^^^^^^^^
+> 155 |             console.error('Error fetching team members:', error);
+      | ^^^^^^^^^^^^^
+> 156 |         }
+      | ^^^^^^^^^^^^^
+> 157 |     };
+      | ^^^^^^^ `fetchTeamMembers` is declared here
+  158 |
+  159 |     const handleOpenDialog = (task?: Task) => {
+  160 |         if (task) {  react-hooks/immutability
+  129:8   warning  React Hook useEffect has missing dependencies: 'fetchTasks' and 'isPMOrAdmin'. Either include them or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     react-hooks/exhaustive-deps
+  208:31  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+  224:25  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+  277:25  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\Team.tsx
+   78:9   error    Error: Cannot access variable before it is declared
+
+`fetchUsers` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Team.tsx:78:9
+  76 |
+  77 |     useEffect(() => {
+> 78 |         fetchUsers();
+     |         ^^^^^^^^^^ `fetchUsers` accessed before it is declared
+  79 |         fetchProjects();
+  80 |     }, []);
+  81 |
+
+C:\Work\New P\client\src\pages\Team.tsx:88:5
+  86 |     }, [selectedProject]);
+  87 |
+> 88 |     const fetchUsers = async () => {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 89 |         try {
+     | ^^^^^^^^^^^^^
+> 90 |             const response = await api.get('/users');
+     | ^^^^^^^^^^^^^
+> 91 |             setUsers(response.data);
+     | ^^^^^^^^^^^^^
+> 92 |         } catch (error) {
+     | ^^^^^^^^^^^^^
+> 93 |             console.error('Error fetching users:', error);
+     | ^^^^^^^^^^^^^
+> 94 |         }
+     | ^^^^^^^^^^^^^
+> 95 |     };
+     | ^^^^^^^ `fetchUsers` is declared here
+  96 |
+  97 |     const fetchProjects = async () => {
+  98 |         try {                            react-hooks/immutability
+   79:9   error    Error: Cannot access variable before it is declared
+
+`fetchProjects` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Team.tsx:79:9
+  77 |     useEffect(() => {
+  78 |         fetchUsers();
+> 79 |         fetchProjects();
+     |         ^^^^^^^^^^^^^ `fetchProjects` accessed before it is declared
+  80 |     }, []);
+  81 |
+  82 |     useEffect(() => {
+
+C:\Work\New P\client\src\pages\Team.tsx:97:5
+   95 |     };
+   96 |
+>  97 |     const fetchProjects = async () => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>  98 |         try {
+      | ^^^^^^^^^^^^^
+>  99 |             const response = await api.get('/projects');
+      ΓÇª
+      | ^^^^^^^^^^^^^
+> 108 |         }
+      | ^^^^^^^^^^^^^
+> 109 |     };
+      | ^^^^^^^ `fetchProjects` is declared here
+  110 |
+  111 |     const fetchProjectMembers = async (projectId: string) => {
+  112 |         try {                                                                                                                                                                     react-hooks/immutability
+   80:8   warning  React Hook useEffect has a missing dependency: 'fetchProjects'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       react-hooks/exhaustive-deps
+   84:13  error    Error: Cannot access variable before it is declared
+
+`fetchProjectMembers` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.
+
+C:\Work\New P\client\src\pages\Team.tsx:84:13
+  82 |     useEffect(() => {
+  83 |         if (selectedProject) {
+> 84 |             fetchProjectMembers(selectedProject);
+     |             ^^^^^^^^^^^^^^^^^^^ `fetchProjectMembers` accessed before it is declared
+  85 |         }
+  86 |     }, [selectedProject]);
+  87 |
+
+C:\Work\New P\client\src\pages\Team.tsx:111:5
+  109 |     };
+  110 |
+> 111 |     const fetchProjectMembers = async (projectId: string) => {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 112 |         try {
+      | ^^^^^^^^^^^^^
+> 113 |             const response = await api.get(`/users/project/${projectId}/members`);
+      ΓÇª
+      | ^^^^^^^^^^^^^
+> 123 |         }
+      | ^^^^^^^^^^^^^
+> 124 |     };
+      | ^^^^^^^ `fetchProjectMembers` is declared here
+  125 |
+  126 |     const handleAddMember = async () => {
+  127 |         if (!newMember.userId || !selectedProject) return;  react-hooks/immutability
+  116:25  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               @typescript-eslint/no-explicit-any
+  134:25  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               @typescript-eslint/no-explicit-any
+  161:25  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\pages\UserManagement.tsx
+  43:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Work\New P\client\src\theme\ThemeProvider.tsx
+  15:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react-refresh/only-export-components
+  24:13  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Work\New P\client\src\theme\ThemeProvider.tsx:24:13
+  22 |         const savedMode = localStorage.getItem('themeMode') as 'light' | 'dark' | null;
+  23 |         if (savedMode) {
+> 24 |             setMode(savedMode);
+     |             ^^^^^^^ Avoid calling setState() directly within an effect
+  25 |         }
+  26 |     }, []);
+  27 |  react-hooks/set-state-in-effect
+
+Γ£û 53 problems (45 errors, 8 warnings)
+

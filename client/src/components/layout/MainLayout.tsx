@@ -27,7 +27,6 @@ import LayersIcon from '@mui/icons-material/Layers';
 import PersonIcon from '@mui/icons-material/Person';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import ChatIcon from '@mui/icons-material/Chat';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
@@ -182,7 +181,6 @@ const MainLayout: React.FC = () => {
         { path: '/users', label: 'Users', icon: <PersonIcon />, show: isAdminOrPM },
         { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: true },
         { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: true },
-        { path: '/chat', label: 'Chat', icon: <ChatIcon />, show: true },
     ];
 
     const renderNavItems = (withToggle = false) => (

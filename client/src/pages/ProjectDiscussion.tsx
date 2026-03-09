@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
 import {
     Box, Typography, Paper, TextField, IconButton, List, ListItemButton,
     ListItemText, Divider, Avatar, CircularProgress, useTheme, Button,
-    Dialog, DialogTitle, DialogContent, DialogActions, MenuItem, Select,
-    InputLabel, FormControl,
+    Dialog, DialogTitle, DialogContent, DialogActions,
 } from '@mui/material';
 import SendIcon from '@mui/icons-material/Send';
 import AddIcon from '@mui/icons-material/Add';
@@ -32,12 +32,9 @@ interface Message {
     sender: { id: string; firstName: string; lastName: string; avatarUrl: string | null };
 }
 
-interface ProjectOption {
-    id: string;
-    name: string;
-}
 
-const Chat: React.FC = () => {
+const ProjectDiscussion: React.FC = () => {
+    const { projectId } = useParams<{ projectId: string }>();
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
     const user = useSelector((state: RootState) => state.auth.user);
@@ -52,8 +49,6 @@ const Chat: React.FC = () => {
     // Create channel dialog
     const [dialogOpen, setDialogOpen] = useState(false);
     const [newChannelName, setNewChannelName] = useState('');
-    const [selectedProject, setSelectedProject] = useState('');
-    const [projects, setProjects] = useState<ProjectOption[]>([]);
 
     const socketRef = useRef<Socket | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -87,11 +82,13 @@ const Chat: React.FC = () => {
         };
     }, [user?.id, scrollToBottom]);
 
-    // Fetch channels
+    // Fetch channels scoped to projectId
     useEffect(() => {
+        if (!projectId) return;
+
         const fetchChannels = async () => {
             try {
-                const res = await api.get('/chat/channels');
+                const res = await api.get(`/chat/channels?projectId=${projectId}`);
                 setChannels(res.data);
                 if (res.data.length > 0 && !selectedChannel) {
                     setSelectedChannel(res.data[0].id);
@@ -103,7 +100,7 @@ const Chat: React.FC = () => {
             }
         };
         fetchChannels();
-    }, []);
+    }, [projectId]);
 
     // Fetch messages when channel changes
     useEffect(() => {
@@ -157,42 +154,24 @@ const Chat: React.FC = () => {
 
     // Create channel
     const handleCreateChannel = async () => {
-        if (!newChannelName.trim() || !selectedProject) return;
+        if (!newChannelName.trim() || !projectId) return;
         try {
             const res = await api.post('/chat/channels', {
-                projectId: selectedProject,
+                projectId,
                 name: newChannelName.trim(),
             });
             setChannels((prev) => [res.data, ...prev]);
             setSelectedChannel(res.data.id);
             setDialogOpen(false);
             setNewChannelName('');
-            setSelectedProject('');
         } catch (err) {
             console.error('Create channel error:', err);
         }
     };
 
-    const openCreateDialog = async () => {
-        try {
-            const res = await api.get('/projects');
-            setProjects(res.data.map((p: any) => ({ id: p.id, name: p.name })));
-        } catch { /* ignore */ }
+    const openCreateDialog = () => {
         setDialogOpen(true);
     };
-
-    // Group channels by project
-    const groupedChannels = channels.reduce<Record<string, { projectName: string; channels: Channel[] }>>(
-        (acc, ch) => {
-            const key = ch.projectId;
-            if (!acc[key]) {
-                acc[key] = { projectName: ch.project.name, channels: [] };
-            }
-            acc[key].channels.push(ch);
-            return acc;
-        },
-        {}
-    );
 
     const selectedChannelData = channels.find((c) => c.id === selectedChannel);
 
@@ -235,46 +214,32 @@ const Chat: React.FC = () => {
                 </Box>
                 <Divider />
                 <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
-                    {Object.entries(groupedChannels).map(([projectId, group]) => (
-                        <Box key={projectId}>
-                            <Typography
-                                variant="caption"
+                    <List disablePadding>
+                        {channels.map((ch) => (
+                            <ListItemButton
+                                key={ch.id}
+                                selected={ch.id === selectedChannel}
+                                onClick={() => setSelectedChannel(ch.id)}
                                 sx={{
-                                    px: 2, pt: 1.5, pb: 0.5, display: 'block',
-                                    fontWeight: 700, opacity: 0.5, textTransform: 'uppercase',
-                                    letterSpacing: 1, fontSize: '0.65rem',
+                                    py: 1, px: 2,
+                                    '&.Mui-selected': {
+                                        bgcolor: isDark ? 'rgba(59,130,246,0.2)' : 'rgba(37,99,235,0.1)',
+                                        borderLeft: '3px solid #3b82f6',
+                                    },
                                 }}
                             >
-                                {group.projectName}
-                            </Typography>
-                            <List disablePadding>
-                                {group.channels.map((ch) => (
-                                    <ListItemButton
-                                        key={ch.id}
-                                        selected={ch.id === selectedChannel}
-                                        onClick={() => setSelectedChannel(ch.id)}
-                                        sx={{
-                                            py: 0.75, px: 2,
-                                            '&.Mui-selected': {
-                                                bgcolor: isDark ? 'rgba(59,130,246,0.2)' : 'rgba(37,99,235,0.1)',
-                                                borderLeft: '3px solid #3b82f6',
-                                            },
-                                        }}
-                                    >
-                                        <TagIcon sx={{ mr: 1, fontSize: 18, opacity: 0.5 }} />
-                                        <ListItemText
-                                            primary={ch.name}
-                                            primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: ch.id === selectedChannel ? 600 : 400 }}
-                                        />
-                                    </ListItemButton>
-                                ))}
-                            </List>
-                        </Box>
-                    ))}
+                                <TagIcon sx={{ mr: 1, fontSize: 18, opacity: 0.5 }} />
+                                <ListItemText
+                                    primary={ch.name}
+                                    primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: ch.id === selectedChannel ? 600 : 400 }}
+                                />
+                            </ListItemButton>
+                        ))}
+                    </List>
                     {channels.length === 0 && (
                         <Box sx={{ p: 3, textAlign: 'center', opacity: 0.5 }}>
                             <Typography variant="body2">No channels yet</Typography>
-                            <Typography variant="caption">Create one to start chatting</Typography>
+                            <Typography variant="caption">Create one to start discussion</Typography>
                         </Box>
                     )}
                 </Box>
@@ -306,11 +271,6 @@ const Chat: React.FC = () => {
                     <Typography variant="h6" sx={{ fontWeight: 600 }}>
                         {selectedChannelData ? selectedChannelData.name : 'Select a channel'}
                     </Typography>
-                    {selectedChannelData && (
-                        <Typography variant="caption" sx={{ opacity: 0.5, ml: 1 }}>
-                            {selectedChannelData.project.name}
-                        </Typography>
-                    )}
                 </Box>
 
                 {/* Messages Area */}
@@ -439,19 +399,8 @@ const Chat: React.FC = () => {
             <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
                 <DialogTitle sx={{ fontWeight: 700 }}>Create Channel</DialogTitle>
                 <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
-                    <FormControl fullWidth>
-                        <InputLabel>Project</InputLabel>
-                        <Select
-                            value={selectedProject}
-                            label="Project"
-                            onChange={(e) => setSelectedProject(e.target.value)}
-                        >
-                            {projects.map((p) => (
-                                <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
                     <TextField
+                        autoFocus
                         label="Channel Name"
                         fullWidth
                         value={newChannelName}
@@ -464,7 +413,7 @@ const Chat: React.FC = () => {
                     <Button
                         variant="contained"
                         onClick={handleCreateChannel}
-                        disabled={!newChannelName.trim() || !selectedProject}
+                        disabled={!newChannelName.trim()}
                     >
                         Create
                     </Button>
@@ -474,4 +423,4 @@ const Chat: React.FC = () => {
     );
 };
 
-export default Chat;
+export default ProjectDiscussion;

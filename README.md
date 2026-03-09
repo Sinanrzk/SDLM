@@ -35,8 +35,8 @@
 | Module | Description |
 |--------|-------------|
 | 📊 **Dashboard** | Real-time overview with project stats, task summaries, bug metrics, and interactive Recharts visualizations |
-| � **Advanced Analytics** | Deep insights and reporting generated dynamically from project metrics |
-| �📁 **Project Management** | Full CRUD with status tracking, priority levels, budget tracking, and progress percentages |
+|  **Advanced Analytics** | Deep insights and reporting generated dynamically from project metrics |
+| 📁 **Project Management** | Full CRUD with status tracking, priority levels, and progress percentages |
 | ✅ **Task Management** | Create, assign, and track tasks with types, story points, subtasks, and time logging |
 | 🐛 **Bug Tracking** | Report and manage bugs with severity/priority levels, reproduction steps, expected vs actual behavior, file attachments, and resolution notes |
 | 💬 **Real-time Chat** | Integrated project chat rooms using Socket.IO for seamless team communication |
@@ -72,7 +72,7 @@ SDLM/
 │   │   │   ├── Dashboard.tsx        #   ├─ Overview stats
 │   │   │   ├── Analytics.tsx        #   ├─ Advanced reporting charts
 │   │   │   ├── ProjectDashboard.tsx #   ├─ Individual project stats
-│   │   │   ├── Chat.tsx             #   ├─ Real-time project chat
+│   │   │   ├── ProjectDiscussion.tsx#   ├─ Real-time project discussions
 │   │   │   ├── Activity.tsx         #   ├─ Activity logs & audit trail
 │   │   │   ├── Notifications.tsx    #   ├─ User notifications
 │   │   │   ├── Calendar.tsx         #   ├─ Schedule and deadlines
@@ -299,14 +299,17 @@ All endpoints are prefixed with `/api`. Protected routes require a Bearer token 
 | `PUT` | `/:id/role` | ✅ Admin | Update user role |
 | `DELETE` | `/profile` | ✅ | Delete own account |
 
-### Comments (`/api/comments`)
+### Activities (`/api/activities`)
 
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| `GET` | `/task/:taskId` | ✅ | Get comments for a task |
-| `GET` | `/bug/:bugId` | ✅ | Get comments for a bug |
-| `POST` | `/` | ✅ | Add a new comment |
-| `DELETE` | `/:id` | ✅ | Delete a comment |
+| `GET` | `/` | ✅ PM+ | Get activity logs |
+
+### Search (`/api/search`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/` | ✅ | Global search across projects, tasks, bugs |
 
 ### Dashboard (`/api/dashboard`)
 
@@ -359,39 +362,37 @@ The application uses **12 Prisma models** with PostgreSQL:
 │ • email      │  │   │ • name       │  │   │ • title      │
 │ • globalRole │  │   │ • status     │  │   │ • status     │
 │ • googleId   │  │   │ • priority   │  │   │ • priority   │
-│ • department │  │   │ • budget     │  │   │ • storyPoints│
-└──────┬───────┘  │   │ • progress % │  │   │ • subtasks   │
-       │          │   └──────┬───────┘  │   └──────┬───────┘
-       │          │          │          │          │
-       ▼          │          ▼          │          ▼
-┌──────────────┐  │   ┌──────────────┐  │   ┌──────────────┐
-│ProjectMember │  │   │     Bug      │  │   │   Comment    │
-│              │  │   │              │  │   │              │
-│ • role       │  │   │ • severity   │  │   │ • content    │
-│ • hourlyRate │  │   │ • status     │  │   │ • mentions   │
-│ • isActive   │  │   │ • attachments│  │   └──────────────┘
-└──────────────┘  │   └──────────────┘  │
-                  │                     │
-                  ▼                     ▼
-           ┌──────────────┐      ┌──────────────┐
-           │   TimeLog    │      │  Milestone   │
-           │              │      │              │
-           │ • hours      │      │ • dueDate    │
-           │ • billable   │      │ • status     │
-           └──────────────┘      └──────────────┘
-
-           ┌──────────────┐      ┌──────────────┐
-           │ Notification │      │ ActivityLog  │
-           │              │      │              │
-           │ • type       │      │ • action     │
-           │ • isRead     │      │ • entityType │
-           └──────────────┘      └──────────────┘
+│ • department │  │   │ • progress % │  │   │ • taskType   │
+└──────┬───────┘  │   └──────┬───────┘  │   └──────────────┘
+       │          │          │          │
+       │          │          ▼          │          ▼
+       ▼          │   ┌──────────────┐  │   ┌──────────────┐
+┌──────────────┐  │   │     Bug      │  │   │ ChatChannel  │
+│ProjectMember │  │   │              │  │   │              │
+│              │  │   │ • severity   │  │   │ • name       │
+│ • role       │  │   │ • status     │  │   └──────┬───────┘
+│ • isActive   │  │   └──────────────┘  │          │
+└──────────────┘  │                     │          ▼
+                  │                     │   ┌──────────────┐
+                  ▼                     │   │ ChatMessage  │
+           ┌──────────────┐             │   │              │
+           │ Notification │             │   │ • content    │
+           │              │             │   └──────────────┘
+           │ • type       │             │
+           │ • isRead     │             ▼
+           └──────────────┘      ┌──────────────┐
+                                 │ ActivityLog  │
+                                 │              │
+                                 │ • action     │
+                                 │ • entityType │
+                                 └──────────────┘
 
            ┌──────────────┐
-           │BugAttachment │
+           │    Commit    │
            │              │
-           │ • fileName   │
-           │ • fileUrl    │
+           │ • hash       │
+           │ • message    │
+           │ • authorName │
            └──────────────┘
 ```
 

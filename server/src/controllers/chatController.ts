@@ -7,10 +7,15 @@ export const getChannels = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const role = req.user.role;
+        const projectId = req.query.projectId as string | undefined;
 
-        const projectFilter = role === 'ADMIN'
+        let projectFilter: any = role === 'ADMIN'
             ? {}
             : { members: { some: { userId } } };
+
+        if (projectId) {
+            projectFilter = { ...projectFilter, id: projectId };
+        }
 
         const channels = await prisma.chatChannel.findMany({
             where: { project: projectFilter },
