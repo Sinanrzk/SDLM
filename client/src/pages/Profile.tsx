@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     Box, Typography, Paper, Avatar, Button,
-    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
     Chip, Stack
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import LogoutIcon from '@mui/icons-material/Logout';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../services/api';
 import { formatDate } from '../utils/formatDate';
 import { logout } from '../store/slices/authSlice';
@@ -17,7 +17,8 @@ const Profile: React.FC = () => {
     const { user } = useSelector((state: RootState) => state.auth);
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const [deleteStep, setDeleteStep] = useState(0); // 0: closed, 1: warning (PM), 2: confirmation
+    const [deleteWarningOpen, setDeleteWarningOpen] = useState(false);
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [loading, setLoading] = useState(false);
 
     if (!user) return null;
@@ -26,9 +27,9 @@ const Profile: React.FC = () => {
 
     const handleDeleteClick = () => {
         if (isPM) {
-            setDeleteStep(1);
+            setDeleteWarningOpen(true);
         } else {
-            setDeleteStep(2);
+            setConfirmDeleteOpen(true);
         }
     };
 
@@ -43,7 +44,7 @@ const Profile: React.FC = () => {
             alert('Failed to delete account. Please try again.');
         } finally {
             setLoading(false);
-            setDeleteStep(0);
+            setConfirmDeleteOpen(false);
         }
     };
 
@@ -99,35 +100,30 @@ const Profile: React.FC = () => {
                 </Box>
             </Paper>
 
-            {/* Delete Confirmation Dialog */}
-            <Dialog
-                open={deleteStep > 0}
-                onClose={() => setDeleteStep(0)}
-            >
-                <DialogTitle sx={{ color: 'error.main' }}>
-                    {deleteStep === 1 ? 'Critical Warning' : 'Delete Account?'}
-                </DialogTitle>
-                <DialogContent>
-                    <DialogContentText>
-                        {deleteStep === 1
-                            ? "Warning: You are a Project Manager. Deleting your account requires you to assign a new PM to your projects, or they may become inaccessible. Are you sure you want to proceed?"
-                            : "Are you sure you want to permanently delete your account? This action cannot be undone and will remove all your data, including cascading deletion of your assigned tasks and bugs."
-                        }
-                    </DialogContentText>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setDeleteStep(0)}>Cancel</Button>
-                    {deleteStep === 1 ? (
-                        <Button onClick={() => setDeleteStep(2)} color="error" variant="outlined">
-                            Proceed to Delete
-                        </Button>
-                    ) : (
-                        <Button onClick={handleDeleteAccount} color="error" variant="contained" autoFocus disabled={loading}>
-                            {loading ? 'Deleting...' : 'Delete Permanently'}
-                        </Button>
-                    )}
-                </DialogActions>
-            </Dialog>
+            {/* PM Warning Dialog */}
+            <ConfirmDialog
+                open={deleteWarningOpen}
+                title="Critical Warning"
+                content="Warning: You are a Project Manager. Deleting your account requires you to assign a new PM to your projects, or they may become inaccessible. Are you sure you want to proceed?"
+                confirmText="Proceed to Delete"
+                isDangerous
+                onConfirm={() => {
+                    setDeleteWarningOpen(false);
+                    setConfirmDeleteOpen(true);
+                }}
+                onClose={() => setDeleteWarningOpen(false)}
+            />
+
+            {/* Final Confirmation Dialog */}
+            <ConfirmDialog
+                open={confirmDeleteOpen}
+                title="Delete Account?"
+                content="Are you sure you want to permanently delete your account? This action cannot be undone and will remove all your data, including cascading deletion of your assigned tasks and bugs."
+                confirmText={loading ? 'Deleting...' : 'Delete Permanently'}
+                isDangerous
+                onConfirm={handleDeleteAccount}
+                onClose={() => setConfirmDeleteOpen(false)}
+            />
         </Box>
     );
 };

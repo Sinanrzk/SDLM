@@ -7,6 +7,7 @@ import {
     deleteUser,
     getProjectMembers,
     addProjectMember,
+    addProjectMembersBulk,
     updateProjectMemberRole,
     removeProjectMember,
     completeOnboarding,
@@ -36,6 +37,7 @@ router.delete('/:id', adminOnly, deleteUser);
 // Project member management
 router.get('/project/:projectId/members', getProjectMembers);
 router.post('/project/:projectId/members', addProjectMember);
+router.post('/project/:projectId/members/bulk', addProjectMembersBulk);
 router.put('/project-member/:memberId/role', updateProjectMemberRole);
 router.delete('/project-member/:memberId', removeProjectMember);
 

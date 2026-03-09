@@ -13,6 +13,7 @@ import CircleIcon from '@mui/icons-material/Circle';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
+import { useNavigate } from 'react-router-dom';
 
 interface Notification {
     id: string;
@@ -21,6 +22,9 @@ interface Notification {
     message: string;
     isRead: boolean;
     createdAt: string;
+    referenceType?: string | null;
+    referenceId?: string | null;
+    projectId?: string | null;
 }
 
 const typeIcons: Record<string, React.ReactNode> = {
@@ -38,6 +42,7 @@ const Notifications: React.FC = () => {
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
     useEffect(() => {
         fetchNotifications();
@@ -75,6 +80,24 @@ const Notifications: React.FC = () => {
             setUnreadCount(0);
         } catch (error) {
             console.error('Error marking all as read:', error);
+        }
+    };
+
+    const handleNotificationClick = (notification: Notification) => {
+        // Mark as read if unread
+        if (!notification.isRead) {
+            markAsRead(notification.id);
+        }
+
+        // Navigate based on reference type
+        if (notification.projectId) {
+            if (notification.referenceType === 'TASK') {
+                navigate(`/projects/${notification.projectId}/tasks`);
+            } else if (notification.referenceType === 'BUG') {
+                navigate(`/projects/${notification.projectId}/bugs`);
+            } else if (notification.referenceType === 'PROJECT') {
+                navigate(`/projects/${notification.projectId}`);
+            }
         }
     };
 
@@ -131,17 +154,17 @@ const Notifications: React.FC = () => {
                                 <ListItem
                                     sx={{
                                         bgcolor: notification.isRead ? 'transparent' : 'action.hover',
-                                        cursor: notification.isRead ? 'default' : 'pointer',
+                                        cursor: 'pointer',
                                         transition: 'background-color 0.2s',
                                         '&:hover': {
                                             bgcolor: 'action.selected',
                                         },
                                         py: 2,
                                     }}
-                                    onClick={() => !notification.isRead && markAsRead(notification.id)}
+                                    onClick={() => handleNotificationClick(notification)}
                                     secondaryAction={
                                         !notification.isRead ? (
-                                            <IconButton size="small" onClick={() => markAsRead(notification.id)}>
+                                            <IconButton size="small" onClick={(e) => { e.stopPropagation(); markAsRead(notification.id); }}>
                                                 <CircleIcon sx={{ fontSize: 10, color: 'primary.main' }} />
                                             </IconButton>
                                         ) : null

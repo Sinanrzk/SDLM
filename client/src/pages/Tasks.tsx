@@ -11,6 +11,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import CloseIcon from '@mui/icons-material/Close';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import WorkTimerPanel from '../components/tasks/WorkTimerPanel';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
 import api from '../services/api';
 import { useSelector } from 'react-redux';
@@ -94,6 +96,7 @@ const Tasks: React.FC = () => {
     const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
     const [openDialog, setOpenDialog] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
+    const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
     const [showOverdueBanner, setShowOverdueBanner] = useState(true);
     const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
         open: false, message: '', severity: 'success',
@@ -121,8 +124,8 @@ const Tasks: React.FC = () => {
     useEffect(() => {
         fetchTasks();
         fetchProjects();
-        if (isPMOrAdmin) {
-            fetchTeamMembers();
+        if (isPMOrAdmin && projectId) {
+            fetchTeamMembers(projectId);
         }
         // Trigger overdue check to create notifications
         api.post('/notifications/check-overdue').catch(() => { });
@@ -147,9 +150,11 @@ const Tasks: React.FC = () => {
         }
     };
 
-    const fetchTeamMembers = async () => {
+    const fetchTeamMembers = async (pid?: string) => {
+        const targetProjectId = pid || projectId;
+        if (!targetProjectId) return;
         try {
-            const response = await api.get('/users');
+            const response = await api.get(`/projects/${targetProjectId}/members`);
             setTeamMembers(response.data);
         } catch (error) {
             console.error('Error fetching team members:', error);
@@ -157,12 +162,14 @@ const Tasks: React.FC = () => {
     };
 
     const handleOpenDialog = (task?: Task) => {
+        let initialProjectId = '';
         if (task) {
             setEditingTask(task);
+            initialProjectId = task.projectId;
             setFormData({
                 title: task.title,
                 description: task.description || '',
-                projectId: task.projectId,
+                projectId: initialProjectId,
                 taskType: task.taskType,
                 priority: task.priority,
                 status: task.status,
@@ -171,16 +178,21 @@ const Tasks: React.FC = () => {
             });
         } else {
             setEditingTask(null);
+            initialProjectId = projectId || (projects.length > 0 ? projects[0].id : '');
             setFormData({
                 title: '',
                 description: '',
-                projectId: projectId || (projects.length > 0 ? projects[0].id : ''),
+                projectId: initialProjectId,
                 taskType: 'DEVELOPMENT',
                 priority: 'MEDIUM',
                 status: 'TODO',
                 dueDate: '',
                 assignedToId: '',
             });
+        }
+
+        if (isPMOrAdmin && initialProjectId) {
+            fetchTeamMembers(initialProjectId);
         }
         setOpenDialog(true);
     };
@@ -227,14 +239,16 @@ const Tasks: React.FC = () => {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (window.confirm('Are you sure you want to delete this task?')) {
-            try {
-                await api.delete(`/tasks/${id}`);
-                fetchTasks();
-            } catch (error) {
-                console.error('Error deleting task:', error);
-            }
+    const handleConfirmDelete = async () => {
+        if (!taskToDelete) return;
+        try {
+            await api.delete(`/tasks/${taskToDelete.id}`);
+            fetchTasks();
+        } catch (error: any) {
+            console.error('Error deleting task:', error);
+            alert(error.response?.data?.message || 'Error deleting task');
+        } finally {
+            setTaskToDelete(null);
         }
     };
 
@@ -505,7 +519,7 @@ const Tasks: React.FC = () => {
                                                                             <EditIcon sx={{ fontSize: 16 }} />
                                                                         </IconButton>
                                                                         {isPMOrAdmin && (
-                                                                            <IconButton size="small" onClick={() => handleDelete(task.id)} color="error">
+                                                                            <IconButton size="small" onClick={() => setTaskToDelete(task)} color="error">
                                                                                 <DeleteIcon sx={{ fontSize: 16 }} />
                                                                             </IconButton>
                                                                         )}
@@ -575,7 +589,13 @@ const Tasks: React.FC = () => {
                                     <InputLabel>Project</InputLabel>
                                     <Select
                                         value={formData.projectId}
-                                        onChange={(e) => setFormData({ ...formData, projectId: e.target.value })}
+                                        onChange={(e) => {
+                                            const newProjectId = e.target.value;
+                                            setFormData({ ...formData, projectId: newProjectId, assignedToId: '' });
+                                            if (isPMOrAdmin && newProjectId) {
+                                                fetchTeamMembers(newProjectId);
+                                            }
+                                        }}
                                         label="Project"
                                         disabled={!!projectId}
                                     >
@@ -657,6 +677,13 @@ const Tasks: React.FC = () => {
                                 />
                             </>
                         )}
+
+                        {/* Render Timer Panel only when editing an existing task */}
+                        {editingTask && (
+                            <Box mt={3} pt={2} borderTop="1px solid #e2e8f0">
+                                <WorkTimerPanel taskId={editingTask.id} />
+                            </Box>
+                        )}
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -681,6 +708,16 @@ const Tasks: React.FC = () => {
                     {snackbar.message}
                 </Alert>
             </Snackbar>
+
+            <ConfirmDialog
+                open={!!taskToDelete}
+                title="Delete Task"
+                content={`Are you sure you want to delete the task "${taskToDelete?.title}"? This action cannot be undone.`}
+                confirmText="Delete Task"
+                isDangerous
+                onConfirm={handleConfirmDelete}
+                onClose={() => setTaskToDelete(null)}
+            />
         </Box >
     );
 };

@@ -5,6 +5,7 @@ import {
     getBugsBySeverity,
     getProjectProgress,
     getDeveloperWorkload,
+    getWorkSummary,
 } from '../controllers/analyticsController';
 import { authenticate } from '../middleware/auth';
 
@@ -17,5 +18,6 @@ router.get('/tasks-over-time', getTasksOverTime);
 router.get('/bugs-by-severity', getBugsBySeverity);
 router.get('/project-progress', getProjectProgress);
 router.get('/developer-workload', getDeveloperWorkload);
+router.get('/work-summary', getWorkSummary);
 
 export default router;

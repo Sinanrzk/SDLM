@@ -11,6 +11,8 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../services/api';
 import { formatDate } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
@@ -61,6 +63,7 @@ const Projects: React.FC = () => {
     });
 
     const [statusMenuAnchorEl, setStatusMenuAnchorEl] = useState<{ element: HTMLElement | null, projectId: string | null }>({ element: null, projectId: null });
+    const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
 
     const handleStatusMenuOpen = (event: React.MouseEvent<HTMLElement>, projectId: string) => {
         setStatusMenuAnchorEl({ element: event.currentTarget, projectId });
@@ -179,14 +182,16 @@ const Projects: React.FC = () => {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (window.confirm('Are you sure you want to delete this project?')) {
-            try {
-                await api.delete(`/projects/${id}`);
-                fetchProjects();
-            } catch (error) {
-                console.error('Error deleting project:', error);
-            }
+    const handleConfirmDelete = async () => {
+        if (!projectToDelete) return;
+        try {
+            await api.delete(`/projects/${projectToDelete.id}`);
+            fetchProjects();
+        } catch (error: any) {
+            console.error('Error deleting project:', error);
+            alert(error.response?.data?.message || 'Error deleting project');
+        } finally {
+            setProjectToDelete(null);
         }
     };
 
@@ -316,6 +321,8 @@ const Projects: React.FC = () => {
                                                 setProjects(updated);
                                             }}
                                             onChangeCommitted={(_, value) => handleQuickProgressUpdate(project, value as number)}
+                                            onMouseDown={(e) => e.stopPropagation()}
+                                            onClick={(e) => e.stopPropagation()}
                                             disabled={!canEdit || project.status !== 'ACTIVE'}
                                             sx={{
                                                 p: 0,
@@ -327,10 +334,13 @@ const Projects: React.FC = () => {
                                 </CardContent>
                                 {canEdit && (
                                     <CardActions sx={{ justifyContent: 'flex-end', px: 2, pb: 2 }}>
+                                        <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleStatusMenuOpen(e, project.id); }} color="info" title="Update Status">
+                                            <SwapHorizIcon fontSize="small" />
+                                        </IconButton>
                                         <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleOpenDialog(project); }} color="primary">
                                             <EditIcon fontSize="small" />
                                         </IconButton>
-                                        <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleDelete(project.id); }} color="error">
+                                        <IconButton size="small" onClick={(e) => { e.stopPropagation(); setProjectToDelete(project); }} color="error">
                                             <DeleteIcon fontSize="small" />
                                         </IconButton>
                                     </CardActions>
@@ -473,6 +483,26 @@ const Projects: React.FC = () => {
                     </MenuItem>
                 ))}
             </Menu>
+
+            <ConfirmDialog
+                open={!!projectToDelete}
+                title="Delete Project"
+                content={
+                    <>
+                        <Typography variant="body1" paragraph>
+                            Are you sure you want to <strong>permanently delete</strong> the project "{projectToDelete?.name}"?
+                        </Typography>
+                        <Typography variant="body2" color="error">
+                            This action cannot be undone. All tasks, bugs, chat channels, and activity logs associated with this project will also be deleted immediately.
+                        </Typography>
+                    </>
+                }
+                confirmText="Delete Project"
+                isDangerous
+                requireInput={projectToDelete?.name}
+                onConfirm={handleConfirmDelete}
+                onClose={() => setProjectToDelete(null)}
+            />
         </Box>
     );
 };

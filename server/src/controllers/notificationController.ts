@@ -14,11 +14,36 @@ export const getNotifications = async (req: AuthRequest, res: Response) => {
             take: 50,
         });
 
+        // Enrich notifications with projectId for navigation
+        const enriched = await Promise.all(
+            notifications.map(async (n) => {
+                let projectId: string | null = null;
+                if (n.referenceId) {
+                    if (n.referenceType === 'TASK') {
+                        const task = await prisma.task.findUnique({
+                            where: { id: n.referenceId },
+                            select: { projectId: true },
+                        });
+                        projectId = task?.projectId || null;
+                    } else if (n.referenceType === 'BUG') {
+                        const bug = await prisma.bug.findUnique({
+                            where: { id: n.referenceId },
+                            select: { projectId: true },
+                        });
+                        projectId = bug?.projectId || null;
+                    } else if (n.referenceType === 'PROJECT') {
+                        projectId = n.referenceId;
+                    }
+                }
+                return { ...n, projectId };
+            })
+        );
+
         const unreadCount = await prisma.notification.count({
             where: { userId, isRead: false },
         });
 
-        res.json({ notifications, unreadCount });
+        res.json({ notifications: enriched, unreadCount });
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: 'Server error' });

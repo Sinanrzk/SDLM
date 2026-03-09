@@ -164,6 +164,76 @@ export const getBugsBySeverity = async (req: AuthRequest, res: Response) => {
     }
 };
 
+// GET /api/analytics/work-summary
+export const getWorkSummary = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user.id;
+        const role = req.user.role;
+        const projectId = req.query.projectId as string | undefined;
+
+        if (role !== 'ADMIN' && role !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Managers and Admins can view work summary analytics' });
+            return;
+        }
+
+        const filters = getScopedFilters(userId, role, projectId);
+
+        // Find tasks accessible to this user
+        const tasks = await prisma.task.findMany({
+            where: filters.taskWhere,
+            select: { id: true, title: true }
+        });
+        const taskIds = tasks.map(t => t.id);
+
+        // Fetch logs for these tasks
+        const logs = await prisma.taskWorkLog.findMany({
+            where: {
+                taskId: { in: taskIds },
+                durationMinutes: { not: null }
+            },
+            include: {
+                user: { select: { firstName: true, lastName: true } },
+                task: { select: { title: true } }
+            }
+        });
+
+        let totalMinutes = 0;
+        const userHours: Record<string, number> = {};
+        const taskHours: Record<string, number> = {};
+
+        logs.forEach((log: any) => {
+            const mins = log.durationMinutes || 0;
+            totalMinutes += mins;
+
+            const userName = `${log.user.firstName} ${log.user.lastName}`;
+            userHours[userName] = (userHours[userName] || 0) + mins;
+
+            const taskName = log.task.title;
+            taskHours[taskName] = (taskHours[taskName] || 0) + mins;
+        });
+
+        // Convert user/task minutes to hours for chart ease
+        const hoursPerUser = Object.entries(userHours).map(([name, mins]) => ({
+            name,
+            hours: Number((mins / 60).toFixed(2))
+        }));
+
+        const hoursPerTask = Object.entries(taskHours).map(([name, mins]) => ({
+            name,
+            hours: Number((mins / 60).toFixed(2))
+        })).sort((a, b) => b.hours - a.hours).slice(0, 10); // Top 10 tasks
+
+        res.json({
+            totalHours: Number((totalMinutes / 60).toFixed(2)),
+            hoursPerUser,
+            hoursPerTask
+        });
+    } catch (error) {
+        console.error('Error fetching work summary:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
 // GET /api/analytics/project-progress
 export const getProjectProgress = async (req: AuthRequest, res: Response) => {
     try {

@@ -101,3 +101,15 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Server error' });
     }
 };
+
+// GET /api/chat/:projectId/unread
+export const getUnreadMessages = async (req: AuthRequest, res: Response) => {
+    try {
+        // Placeholder for unread count since read receipts are not currently in the schema.
+        // To implement fully, we would need a ChatReadReceipt model.
+        res.json({ count: 0 });
+    } catch (error) {
+        console.error('Get unread messages error:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};

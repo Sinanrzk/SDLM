@@ -36,7 +36,7 @@ const Login: React.FC = () => {
             const response = await api.post('/auth/google', { token: credentialResponse.credential });
             dispatch(loginSuccess(response.data));
 
-            const isNew = response.data.isNewUser || response.data.user?.globalRole === 'DEVELOPER';
+            const isNew = response.data.isNewUser;
             navigate(isNew ? '/select-role' : '/');
         } catch (err: any) {
             dispatch(loginFailure(err.response?.data?.message || 'Google Login failed'));
@@ -54,7 +54,7 @@ const Login: React.FC = () => {
             });
             dispatch(loginSuccess(response.data));
 
-            const isNew = response.data.isNewUser || response.data.user?.globalRole === 'DEVELOPER';
+            const isNew = response.data.isNewUser;
             navigate(isNew ? '/select-role' : '/');
         } catch (err: any) {
             dispatch(loginFailure(err.response?.data?.message || 'Login failed'));

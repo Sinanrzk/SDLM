@@ -262,6 +262,79 @@ export const addProjectMember = async (req: AuthRequest, res: Response) => {
     }
 };
 
+// Add multiple members to project at once (Admin or PM only)
+export const addProjectMembersBulk = async (req: AuthRequest, res: Response) => {
+    try {
+        const projectId = String(req.params.projectId);
+        const { userIds } = req.body;
+        const requesterId = req.user.id;
+        const globalRole = req.user.role;
+
+        if (!Array.isArray(userIds) || userIds.length === 0) {
+            res.status(400).json({ message: 'userIds must be a non-empty array' });
+            return;
+        }
+
+        // Check authorization
+        if (globalRole !== 'ADMIN') {
+            const requesterMembership = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId, userId: requesterId } },
+            });
+            if (!requesterMembership || requesterMembership.role !== 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Only Admin or Project Manager can add members' });
+                return;
+            }
+        }
+
+        const roleMap: Record<string, 'PROJECT_MANAGER' | 'DEVELOPER' | 'TESTER'> = {
+            ADMIN: 'PROJECT_MANAGER',
+            PROJECT_MANAGER: 'PROJECT_MANAGER',
+            DEVELOPER: 'DEVELOPER',
+            TESTER: 'TESTER',
+        };
+
+        const added: any[] = [];
+        const skipped: string[] = [];
+
+        for (const userId of userIds) {
+            // Skip if already a member
+            const existing = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId, userId } },
+            });
+            if (existing) {
+                skipped.push(userId);
+                continue;
+            }
+
+            const targetUser = await prisma.user.findUnique({
+                where: { id: userId },
+                select: { globalRole: true },
+            });
+            if (!targetUser) {
+                skipped.push(userId);
+                continue;
+            }
+
+            const projectRole = roleMap[targetUser.globalRole] || 'DEVELOPER' as const;
+
+            const member = await prisma.projectMember.create({
+                data: { projectId, userId, role: projectRole },
+                include: {
+                    user: {
+                        select: { id: true, email: true, firstName: true, lastName: true, avatarUrl: true },
+                    },
+                },
+            });
+            added.push(member);
+        }
+
+        res.status(201).json({ added, skipped });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
 // Update member role in project (Admin or PM only)
 export const updateProjectMemberRole = async (req: AuthRequest, res: Response) => {
     try {

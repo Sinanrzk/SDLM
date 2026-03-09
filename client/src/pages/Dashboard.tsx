@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, alpha } from '@mui/material';
+import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, alpha, Button } from '@mui/material';
 import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import type { RootState } from '../store/store';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -26,7 +27,8 @@ interface DashboardStats {
     openBugs: number;
     projects?: Project[];
     tasksByStatus?: Array<{ status: string; count: number }>;
-    recentTasks?: { id: string; title: string; status: string; priority: string; taskType: string; assignedTo?: { firstName: string; lastName: string } | null }[];
+    recentTasks?: { id: string; title: string; status: string; priority: string; taskType: string; assignedTo?: { firstName: string; lastName: string } | null; project?: { id: string; name: string } }[];
+    recentBugs?: { id: string; title: string; status: string; severity: string; assignedTo?: { firstName: string; lastName: string } | null; project?: { id: string; name: string } }[];
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -66,6 +68,26 @@ const PRIORITY_COLORS: Record<string, string> = {
     MEDIUM: '#3b82f6',
     HIGH: '#f59e0b',
     CRITICAL: '#ef4444',
+};
+
+const BUG_STATUS_COLORS: Record<string, string> = {
+    OPEN: '#ef4444',
+    IN_PROGRESS: '#3b82f6',
+    RESOLVED: '#8b5cf6',
+    VERIFIED: '#10b981',
+    CLOSED: '#64748b',
+    WONT_FIX: '#94a3b8',
+    UNRESOLVED: '#f59e0b',
+};
+
+const BUG_STATUS_LABELS: Record<string, string> = {
+    OPEN: 'Open',
+    IN_PROGRESS: 'In Progress',
+    RESOLVED: 'Resolved',
+    VERIFIED: 'Verified',
+    CLOSED: 'Closed',
+    WONT_FIX: 'Won\'t Fix',
+    UNRESOLVED: 'Unresolved',
 };
 
 interface StatCardProps {
@@ -117,6 +139,7 @@ const Dashboard: React.FC = () => {
     });
     const [loading, setLoading] = useState(true);
     const { user } = useSelector((state: RootState) => state.auth);
+    const navigate = useNavigate();
     const isProjectManager = user?.globalRole === 'PROJECT_MANAGER' || user?.globalRole === 'ADMIN';
 
     useEffect(() => {
@@ -273,75 +296,166 @@ const Dashboard: React.FC = () => {
                 )}
             </Paper>
 
-            {/* Recent Tasks List */}
-            <Paper sx={{ p: 3, borderRadius: 2 }}>
-                <Typography variant="h6" fontWeight="bold" gutterBottom>
-                    Recent Tasks
-                </Typography>
-                {stats.recentTasks && stats.recentTasks.length > 0 ? (
-                    <TableContainer>
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>Task Name</TableCell>
-                                    {isProjectManager && <TableCell>Assigned To</TableCell>}
-                                    <TableCell>Status</TableCell>
-                                    <TableCell>Type</TableCell>
-                                    <TableCell>Priority</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {stats.recentTasks.map((task) => (
-                                    <TableRow key={task.id} hover>
-                                        <TableCell>
-                                            <Typography variant="body2" fontWeight="500">
-                                                {task.title}
-                                            </Typography>
-                                        </TableCell>
-                                        {isProjectManager && (
-                                            <TableCell>
-                                                <Typography variant="body2" color="text.secondary">
-                                                    {task.assignedTo
-                                                        ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}`
-                                                        : 'Unassigned'}
+            {/* Recent Tasks & Bugs Layout */}
+            <Box display="flex" gap={3} flexDirection={{ xs: 'column', lg: 'row' }}>
+                {/* Recent Tasks List */}
+                <Paper sx={{ p: 3, borderRadius: 2, flex: 1, overflow: 'hidden' }}>
+                    <Typography variant="h6" fontWeight="bold" gutterBottom>
+                        Top Tasks
+                    </Typography>
+                    {stats.recentTasks && stats.recentTasks.length > 0 ? (
+                        <TableContainer>
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell>Task Name</TableCell>
+                                        <TableCell>Project</TableCell>
+                                        {isProjectManager && <TableCell>Assigned To</TableCell>}
+                                        <TableCell>Status</TableCell>
+                                        <TableCell>Priority</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {stats.recentTasks.map((task) => (
+                                        <TableRow key={task.id} hover>
+                                            <TableCell sx={{ maxWidth: 200, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                <Typography variant="body2" fontWeight="500" noWrap>
+                                                    {task.title}
                                                 </Typography>
                                             </TableCell>
-                                        )}
-                                        <TableCell>
-                                            <Chip
-                                                label={TASK_STATUS_LABELS[task.status] || task.status}
-                                                size="small"
-                                                sx={{
-                                                    bgcolor: alpha(TASK_STATUS_COLORS[task.status] || '#ccc', 0.1),
-                                                    color: TASK_STATUS_COLORS[task.status] || '#ccc',
-                                                    fontWeight: 600
-                                                }}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            <Chip label={task.taskType} size="small" variant="outlined" />
-                                        </TableCell>
-                                        <TableCell>
-                                            <Chip
-                                                label={task.priority}
-                                                size="small"
-                                                sx={{
-                                                    bgcolor: PRIORITY_COLORS[task.priority] || '#ccc',
-                                                    color: 'white',
-                                                    fontWeight: 600,
-                                                    fontSize: '0.75rem'
-                                                }}
-                                            />
-                                        </TableCell>
+                                            <TableCell sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                {task.project ? (
+                                                    <Button
+                                                        variant="text"
+                                                        size="small"
+                                                        onClick={() => navigate(`/projects/${task.project?.id}`)}
+                                                        sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, p: 0 }}
+                                                    >
+                                                        {task.project.name}
+                                                    </Button>
+                                                ) : '-'}
+                                            </TableCell>
+                                            {isProjectManager && (
+                                                <TableCell sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                    <Typography variant="body2" color="text.secondary" noWrap>
+                                                        {task.assignedTo
+                                                            ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}`
+                                                            : 'Unassigned'}
+                                                    </Typography>
+                                                </TableCell>
+                                            )}
+                                            <TableCell>
+                                                <Chip
+                                                    label={TASK_STATUS_LABELS[task.status] || task.status}
+                                                    size="small"
+                                                    sx={{
+                                                        bgcolor: alpha(TASK_STATUS_COLORS[task.status] || '#ccc', 0.1),
+                                                        color: TASK_STATUS_COLORS[task.status] || '#ccc',
+                                                        fontWeight: 600
+                                                    }}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Chip
+                                                    label={task.priority}
+                                                    size="small"
+                                                    sx={{
+                                                        bgcolor: PRIORITY_COLORS[task.priority] || '#ccc',
+                                                        color: 'white',
+                                                        fontWeight: 600,
+                                                        fontSize: '0.75rem'
+                                                    }}
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    ) : (
+                        <Typography color="text.secondary" align="center" py={3}>No recent tasks found.</Typography>
+                    )}
+                </Paper>
+
+                {/* Recent Bugs List */}
+                <Paper sx={{ p: 3, borderRadius: 2, flex: 1, overflow: 'hidden' }}>
+                    <Typography variant="h6" fontWeight="bold" gutterBottom>
+                        Top Bugs
+                    </Typography>
+                    {stats.recentBugs && stats.recentBugs.length > 0 ? (
+                        <TableContainer>
+                            <Table size="small">
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell>Bug Title</TableCell>
+                                        <TableCell>Project</TableCell>
+                                        {isProjectManager && <TableCell>Assigned To</TableCell>}
+                                        <TableCell>Status</TableCell>
+                                        <TableCell>Severity</TableCell>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                ) : (
-                    <Typography color="text.secondary" align="center" py={3}>No recent tasks found.</Typography>
-                )}
-            </Paper>
+                                </TableHead>
+                                <TableBody>
+                                    {stats.recentBugs.map((bug) => (
+                                        <TableRow key={bug.id} hover>
+                                            <TableCell sx={{ maxWidth: 200, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                <Typography variant="body2" fontWeight="500" noWrap>
+                                                    {bug.title}
+                                                </Typography>
+                                            </TableCell>
+                                            <TableCell sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                {bug.project ? (
+                                                    <Button
+                                                        variant="text"
+                                                        size="small"
+                                                        onClick={() => navigate(`/projects/${bug.project?.id}`)}
+                                                        sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, p: 0 }}
+                                                    >
+                                                        {bug.project.name}
+                                                    </Button>
+                                                ) : '-'}
+                                            </TableCell>
+                                            {isProjectManager && (
+                                                <TableCell sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                    <Typography variant="body2" color="text.secondary" noWrap>
+                                                        {bug.assignedTo
+                                                            ? `${bug.assignedTo.firstName} ${bug.assignedTo.lastName}`
+                                                            : 'Unassigned'}
+                                                    </Typography>
+                                                </TableCell>
+                                            )}
+                                            <TableCell>
+                                                <Chip
+                                                    label={BUG_STATUS_LABELS[bug.status] || bug.status}
+                                                    size="small"
+                                                    sx={{
+                                                        bgcolor: alpha(BUG_STATUS_COLORS[bug.status] || '#ccc', 0.1),
+                                                        color: BUG_STATUS_COLORS[bug.status] || '#ccc',
+                                                        fontWeight: 600
+                                                    }}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                <Chip
+                                                    label={bug.severity}
+                                                    size="small"
+                                                    sx={{
+                                                        bgcolor: PRIORITY_COLORS[bug.severity] || '#ccc',
+                                                        color: 'white',
+                                                        fontWeight: 600,
+                                                        fontSize: '0.75rem'
+                                                    }}
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    ) : (
+                        <Typography color="text.secondary" align="center" py={3}>No recent bugs found.</Typography>
+                    )}
+                </Paper>
+            </Box>
         </Box>
     );
 };

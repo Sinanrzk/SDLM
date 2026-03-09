@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
     Box, Typography, Tabs, Tab, Chip, Skeleton, IconButton, useTheme,
-    LinearProgress, Paper
+    LinearProgress, Paper, Badge
 } from '@mui/material';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssignmentIcon from '@mui/icons-material/Assignment';
@@ -13,6 +13,8 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ChatIcon from '@mui/icons-material/Chat';
 import api from '../../services/api';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../store/store';
 
 interface ProjectInfo {
     id: string;
@@ -36,8 +38,8 @@ const tabConfig = [
     { label: 'Tasks', icon: <AssignmentIcon />, path: 'tasks' },
     { label: 'Members', icon: <GroupIcon />, path: 'members' },
     { label: 'Bugs', icon: <BugReportIcon />, path: 'bugs' },
-    { label: 'Activity', icon: <HistoryIcon />, path: 'activity' },
-    { label: 'Analytics', icon: <BarChartIcon />, path: 'analytics' },
+    { label: 'Activity', icon: <HistoryIcon />, path: 'activity', pmOnly: true },
+    { label: 'Analytics', icon: <BarChartIcon />, path: 'analytics', pmOnly: true },
     { label: 'Discussion', icon: <ChatIcon />, path: 'discussion' },
 ];
 
@@ -50,10 +52,18 @@ const ProjectLayout: React.FC = () => {
 
     const [project, setProject] = useState<ProjectInfo | null>(null);
     const [loading, setLoading] = useState(true);
+    const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+    const { user } = useSelector((state: RootState) => state.auth);
+    const isPMOrAdmin = user?.globalRole === 'PROJECT_MANAGER' || user?.globalRole === 'ADMIN';
+
+    // Filter tabs based on role
+    const visibleTabs = tabConfig.filter(tab => !tab.pmOnly || isPMOrAdmin);
 
     useEffect(() => {
         if (projectId) {
             fetchProject();
+            fetchUnreadChat();
         }
     }, [projectId]);
 
@@ -69,16 +79,26 @@ const ProjectLayout: React.FC = () => {
         }
     };
 
-    // Determine active tab from URL
+    const fetchUnreadChat = async () => {
+        try {
+            // Check general chat unread messages for this project
+            const response = await api.get(`/chat/${projectId}/unread`);
+            setUnreadChatCount(response.data.count || 0);
+        } catch {
+            // Ignore if endpoint not explicitly defined yet
+        }
+    };
+
+    // Determine active tab from URL using visibleTabs
     const getActiveTab = (): number => {
         const pathAfterProject = location.pathname.split(`/projects/${projectId}`)[1] || '';
         const cleanPath = pathAfterProject.replace(/^\//, '');
-        const tabIndex = tabConfig.findIndex(t => t.path === cleanPath);
+        const tabIndex = visibleTabs.findIndex(t => t.path === cleanPath);
         return tabIndex >= 0 ? tabIndex : 0;
     };
 
     const handleTabChange = (_: React.SyntheticEvent, newValue: number) => {
-        const tab = tabConfig[newValue];
+        const tab = visibleTabs[newValue];
         const basePath = `/projects/${projectId}`;
         navigate(tab.path ? `${basePath}/${tab.path}` : basePath);
     };
@@ -243,10 +263,18 @@ const ProjectLayout: React.FC = () => {
                         },
                     }}
                 >
-                    {tabConfig.map((tab) => (
+                    {visibleTabs.map((tab) => (
                         <Tab
                             key={tab.path}
-                            icon={tab.icon}
+                            icon={
+                                tab.path === 'discussion' && unreadChatCount > 0 ? (
+                                    <Badge badgeContent={unreadChatCount} color="error">
+                                        {tab.icon}
+                                    </Badge>
+                                ) : (
+                                    tab.icon
+                                )
+                            }
                             label={tab.label}
                             iconPosition="start"
                         />

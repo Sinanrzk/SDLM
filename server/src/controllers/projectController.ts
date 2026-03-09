@@ -218,7 +218,7 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
             }
         }
 
-        // Get all task and bug IDs for this project (to clean up notifications)
+        // Get all task and bug IDs for this project (to clean up polymorphic notifications)
         const taskIds = (await prisma.task.findMany({ where: { projectId: id }, select: { id: true } })).map(t => t.id);
         const bugIds = (await prisma.bug.findMany({ where: { projectId: id }, select: { id: true } })).map(b => b.id);
         const allReferenceIds = [...taskIds, ...bugIds, id];
@@ -229,21 +229,9 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
                 await tx.notification.deleteMany({ where: { referenceId: { in: allReferenceIds } } });
             }
 
-            // Delete comments on tasks and bugs (cascade handles this, but being explicit)
-            if (taskIds.length > 0) {
-                await tx.comment.deleteMany({ where: { taskId: { in: taskIds } } });
-            }
-            if (bugIds.length > 0) {
-                await tx.comment.deleteMany({ where: { bugId: { in: bugIds } } });
-            }
-
-            // Delete activity logs for this project
-            await tx.activityLog.deleteMany({ where: { projectId: id } });
-
-            // Delete bugs, tasks, and members
-            await tx.bug.deleteMany({ where: { projectId: id } });
-            await tx.task.deleteMany({ where: { projectId: id } });
-            await tx.projectMember.deleteMany({ where: { projectId: id } });
+            // Bugs, Tasks, Members, ActivityLogs, ChatChannels, and Commits 
+            // are automatically deleted by Prisma due to `onDelete: Cascade` 
+            // defined in schema.prisma.
 
             // Finally delete the project
             return tx.project.delete({ where: { id } });
@@ -253,7 +241,43 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
 
         res.json({ message: 'Project and all related tasks/bugs deleted successfully' });
     } catch (error) {
-        console.error(error);
+        console.error('Error deleting project:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// GET /api/projects/:id/members
+export const getProjectMembers = async (req: AuthRequest, res: Response) => {
+    try {
+        const id = req.params.id as string;
+
+        const members = await prisma.projectMember.findMany({
+            where: { projectId: id, isActive: true },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        email: true,
+                        firstName: true,
+                        lastName: true,
+                        globalRole: true,
+                    },
+                },
+            },
+        });
+
+        const result = members.map((m: any) => ({
+            id: m.user.id,
+            email: m.user.email,
+            firstName: m.user.firstName,
+            lastName: m.user.lastName,
+            globalRole: m.user.globalRole,
+            projectRole: m.role,
+        }));
+
+        res.json(result);
+    } catch (error) {
+        console.error('Error fetching project members:', error);
         res.status(500).json({ message: 'Server error' });
     }
 };

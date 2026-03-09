@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
 import { authorize } from '../middleware/rbac';
-import { createTask, getTasks, updateTask, deleteTask } from '../controllers/taskController';
+import { createTask, getTasks, updateTask, deleteTask, getTaskWorkLogs } from '../controllers/taskController';
 
 const router = Router();
 
@@ -12,6 +12,7 @@ router.post('/', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER']), createTa
 router.get('/', authenticate, getTasks);
 
 // All authenticated users can update tasks (role-based field restrictions in controller)
+router.get('/:id/worklogs', getTaskWorkLogs);
 router.put('/:id', authenticate, updateTask);
 
 // Only PM/Admin can delete tasks

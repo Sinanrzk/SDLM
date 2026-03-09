@@ -9,6 +9,7 @@ import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import BugReportIcon from '@mui/icons-material/BugReport';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
@@ -71,6 +72,7 @@ const Bugs: React.FC = () => {
     const [openDialog, setOpenDialog] = useState(false);
     const [showClosed, setShowClosed] = useState(false);
     const [editingBug, setEditingBug] = useState<Bug | null>(null);
+    const [bugToDelete, setBugToDelete] = useState<Bug | null>(null);
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -78,9 +80,6 @@ const Bugs: React.FC = () => {
         severity: 'MEDIUM',
         status: 'OPEN',
         assignedToId: '',
-        stepsToReproduce: '',
-        expectedBehavior: '',
-        actualBehavior: '',
     });
 
     const theme = useTheme();
@@ -138,9 +137,6 @@ const Bugs: React.FC = () => {
                 severity: bug.severity,
                 status: bug.status,
                 assignedToId: bug.assignedToId || '',
-                stepsToReproduce: '',
-                expectedBehavior: '',
-                actualBehavior: '',
             });
         } else {
             setEditingBug(null);
@@ -151,9 +147,6 @@ const Bugs: React.FC = () => {
                 severity: 'MEDIUM',
                 status: 'OPEN',
                 assignedToId: '',
-                stepsToReproduce: '',
-                expectedBehavior: '',
-                actualBehavior: '',
             });
         }
         setOpenDialog(true);
@@ -197,14 +190,16 @@ const Bugs: React.FC = () => {
         }
     };
 
-    const handleDelete = async (id: string) => {
-        if (window.confirm('Are you sure you want to delete this bug?')) {
-            try {
-                await api.delete(`/bugs/${id}`);
-                fetchBugs();
-            } catch (error) {
-                console.error('Error deleting bug:', error);
-            }
+    const handleConfirmDelete = async () => {
+        if (!bugToDelete) return;
+        try {
+            await api.delete(`/bugs/${bugToDelete.id}`);
+            fetchBugs();
+        } catch (error: any) {
+            console.error('Error deleting bug:', error);
+            alert(error.response?.data?.message || 'Error deleting bug');
+        } finally {
+            setBugToDelete(null);
         }
     };
 
@@ -215,6 +210,16 @@ const Bugs: React.FC = () => {
     const isTesterEditing = userRole === 'TESTER' && editingBug;
 
     const filteredBugs = bugs.filter(bug => showClosed ? bug.status === 'CLOSED' : bug.status !== 'CLOSED');
+
+    const handleQuickStatusUpdate = async (bugId: string, newStatus: string) => {
+        try {
+            await api.put(`/bugs/${bugId}`, { status: newStatus });
+            fetchBugs();
+        } catch (error: any) {
+            console.error('Error updating bug status:', error);
+            alert(error.response?.data?.message || 'Error updating bug status');
+        }
+    };
 
     return (
         <Box>
@@ -247,6 +252,34 @@ const Bugs: React.FC = () => {
                         </Button>
                     )}
                 </Box>
+            </Box>
+
+            {/* Bug Status Indicators */}
+            <Box display="flex" gap={1} mb={2} flexWrap="wrap">
+                {[
+                    { key: 'OPEN', label: 'Open', color: '#ef4444' },
+                    { key: 'IN_PROGRESS', label: 'In Progress', color: '#f59e0b' },
+                    { key: 'RESOLVED', label: 'Resolved', color: '#22c55e' },
+                    { key: 'VERIFIED', label: 'Verified', color: '#3b82f6' },
+                    { key: 'CLOSED', label: 'Closed', color: '#6b7280' },
+                    { key: 'UNRESOLVED', label: 'Unresolved', color: '#dc2626' },
+                ].map(({ key, label, color }) => {
+                    const count = bugs.filter(b => b.status === key).length;
+                    if (count === 0) return null;
+                    return (
+                        <Chip
+                            key={key}
+                            label={`${count} ${label}`}
+                            size="small"
+                            sx={{
+                                bgcolor: color,
+                                color: 'white',
+                                fontWeight: 600,
+                                fontSize: '0.75rem',
+                            }}
+                        />
+                    );
+                })}
             </Box>
 
             {projects.length === 0 ? (
@@ -292,11 +325,37 @@ const Bugs: React.FC = () => {
                                         />
                                     </TableCell>
                                     <TableCell>
-                                        <Chip
-                                            label={bug.status.replace('_', ' ')}
-                                            size="small"
-                                            sx={{ bgcolor: statusColors[bug.status], color: 'white' }}
-                                        />
+                                        {(userRole === 'DEVELOPER' || userRole === 'TESTER') && bug.status !== 'CLOSED' ? (
+                                            <FormControl size="small" sx={{ minWidth: 120 }}>
+                                                <Select
+                                                    value={bug.status}
+                                                    onChange={(e) => handleQuickStatusUpdate(bug.id, e.target.value)}
+                                                    sx={{
+                                                        fontSize: '0.75rem',
+                                                        height: 30,
+                                                        fontWeight: 600,
+                                                        color: 'white',
+                                                        bgcolor: statusColors[bug.status],
+                                                        '& .MuiSelect-icon': { color: 'white' },
+                                                        '& .MuiOutlinedInput-notchedOutline': { border: 'none' }
+                                                    }}
+                                                >
+                                                    <MenuItem value="OPEN">Open</MenuItem>
+                                                    <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                                                    <MenuItem value="RESOLVED">Resolved</MenuItem>
+                                                    {userRole === 'TESTER' && <MenuItem value="VERIFIED">Verified</MenuItem>}
+                                                    {userRole === 'TESTER' && <MenuItem value="CLOSED">Closed</MenuItem>}
+                                                    {userRole === 'TESTER' && <MenuItem value="UNRESOLVED">Unresolved</MenuItem>}
+                                                    {userRole === 'DEVELOPER' && <MenuItem value="WONT_FIX">Won't Fix</MenuItem>}
+                                                </Select>
+                                            </FormControl>
+                                        ) : (
+                                            <Chip
+                                                label={bug.status.replace('_', ' ')}
+                                                size="small"
+                                                sx={{ bgcolor: statusColors[bug.status], color: 'white' }}
+                                            />
+                                        )}
                                     </TableCell>
                                     <TableCell>
                                         {(userRole === 'PROJECT_MANAGER' || userRole === 'ADMIN') && !bug.assignedTo ? (
@@ -350,7 +409,7 @@ const Bugs: React.FC = () => {
                                             <EditIcon fontSize="small" />
                                         </IconButton>
                                         {canDeleteBugs && (
-                                            <IconButton size="small" onClick={() => handleDelete(bug.id)} color="error">
+                                            <IconButton size="small" onClick={() => setBugToDelete(bug)} color="error">
                                                 <DeleteIcon fontSize="small" />
                                             </IconButton>
                                         )}
@@ -500,32 +559,6 @@ const Bugs: React.FC = () => {
                                         )}
                                     </FormControl>
                                 </Box>
-                                <TextField
-                                    label="Steps to Reproduce"
-                                    multiline
-                                    rows={2}
-                                    value={formData.stepsToReproduce}
-                                    onChange={(e) => setFormData({ ...formData, stepsToReproduce: e.target.value })}
-                                    fullWidth
-                                />
-                                <Box display="flex" gap={2} flexWrap="wrap">
-                                    <TextField
-                                        label="Expected Behavior"
-                                        multiline
-                                        rows={2}
-                                        value={formData.expectedBehavior}
-                                        onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
-                                        sx={{ flex: '1 1 200px' }}
-                                    />
-                                    <TextField
-                                        label="Actual Behavior"
-                                        multiline
-                                        rows={2}
-                                        value={formData.actualBehavior}
-                                        onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
-                                        sx={{ flex: '1 1 200px' }}
-                                    />
-                                </Box>
                             </>
                         ) : (
                             <>
@@ -602,32 +635,6 @@ const Bugs: React.FC = () => {
                                         </Select>
                                     </FormControl>
                                 )}
-                                <TextField
-                                    label="Steps to Reproduce"
-                                    multiline
-                                    rows={2}
-                                    value={formData.stepsToReproduce}
-                                    onChange={(e) => setFormData({ ...formData, stepsToReproduce: e.target.value })}
-                                    fullWidth
-                                />
-                                <Box display="flex" gap={2} flexWrap="wrap">
-                                    <TextField
-                                        label="Expected Behavior"
-                                        multiline
-                                        rows={2}
-                                        value={formData.expectedBehavior}
-                                        onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
-                                        sx={{ flex: '1 1 200px' }}
-                                    />
-                                    <TextField
-                                        label="Actual Behavior"
-                                        multiline
-                                        rows={2}
-                                        value={formData.actualBehavior}
-                                        onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
-                                        sx={{ flex: '1 1 200px' }}
-                                    />
-                                </Box>
                             </>
                         )}
                     </Stack>
@@ -639,6 +646,16 @@ const Bugs: React.FC = () => {
                     </Button>
                 </DialogActions>
             </Dialog>
+
+            <ConfirmDialog
+                open={!!bugToDelete}
+                title="Delete Bug"
+                content={`Are you sure you want to delete the bug "${bugToDelete?.title}"? This action cannot be undone.`}
+                confirmText="Delete Bug"
+                isDangerous
+                onConfirm={handleConfirmDelete}
+                onClose={() => setBugToDelete(null)}
+            />
         </Box>
     );
 };

@@ -10,6 +10,14 @@ const PRIORITY_ORDER: Record<string, number> = {
     LOW: 3,
 };
 
+// Severity order for sorting bugs
+const SEVERITY_ORDER: Record<string, number> = {
+    CRITICAL: 0,
+    HIGH: 1,
+    MEDIUM: 2,
+    LOW: 3,
+};
+
 export const getDashboardData = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
@@ -119,11 +127,36 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
                 assignedTo: {
                     select: { firstName: true, lastName: true },
                 },
+                project: {
+                    select: { id: true, name: true },
+                },
             },
         });
 
         // Sort recent tasks by priority
         recentTasks.sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 99) - (PRIORITY_ORDER[b.priority] ?? 99));
+
+        // Recent bugs (sorted by severity)
+        const recentBugs = await prisma.bug.findMany({
+            where: bugWhere,
+            orderBy: { updatedAt: 'desc' },
+            take: 10,
+            select: {
+                id: true,
+                title: true,
+                status: true,
+                severity: true,
+                assignedTo: {
+                    select: { firstName: true, lastName: true },
+                },
+                project: {
+                    select: { id: true, name: true },
+                },
+            },
+        });
+
+        // Sort recent bugs by severity
+        recentBugs.sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99));
 
         res.json({
             totalProjects,
@@ -135,6 +168,7 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
             projects,
             tasksByStatus,
             recentTasks,
+            recentBugs,
         });
     } catch (error) {
         console.error(error);

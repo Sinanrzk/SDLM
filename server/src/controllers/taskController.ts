@@ -286,6 +286,35 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
     }
 };
 
+// GET /api/tasks/:id/worklogs
+export const getTaskWorkLogs = async (req: AuthRequest, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const workLogs = await prisma.taskWorkLog.findMany({
+            where: { taskId: id },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true
+                    }
+                }
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+        });
+
+        res.json(workLogs);
+    } catch (error) {
+        console.error('Error fetching task work logs:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
 export const deleteTask = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;

@@ -3,13 +3,14 @@ import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
     TableBody, TableRow, TableCell, IconButton, Paper, TableContainer,
-    Avatar, Stack, Card, CardContent, InputAdornment, Alert, Chip
+    Avatar, Stack, Card, CardContent, InputAdornment, Alert, Chip,
+    Checkbox, List, ListItem, ListItemButton, ListItemIcon, ListItemText
 } from '@mui/material';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../services/api';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -59,20 +60,18 @@ const Team: React.FC = () => {
     const [projectMembers, setProjectMembers] = useState<ProjectMember[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [openDialog, setOpenDialog] = useState(false);
-    const [newMember, setNewMember] = useState({ userId: '' });
+    const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+    const [memberSearchQuery, setMemberSearchQuery] = useState('');
     const [removeDialog, setRemoveDialog] = useState<{ open: boolean; member: ProjectMember | null }>({
         open: false, member: null,
     });
     const [reassignToId, setReassignToId] = useState('');
-    const [confirmText, setConfirmText] = useState('');
     const [accessDenied, setAccessDenied] = useState(false);
     const navigate = useNavigate();
     const { projectId: routeProjectId } = useParams<{ projectId: string }>();
     const { isOnline } = usePresence();
     const { user: currentUser } = useSelector((state: RootState) => state.auth);
     const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
-
-
 
     useEffect(() => {
         fetchUsers();
@@ -123,17 +122,24 @@ const Team: React.FC = () => {
         }
     };
 
-    const handleAddMember = async () => {
-        if (!newMember.userId || !selectedProject) return;
+    const handleAddMembers = async () => {
+        if (selectedUserIds.length === 0 || !selectedProject) return;
 
         try {
-            await api.post(`/users/project/${selectedProject}/members`, { userId: newMember.userId });
+            await api.post(`/users/project/${selectedProject}/members/bulk`, { userIds: selectedUserIds });
             fetchProjectMembers(selectedProject);
             setOpenDialog(false);
-            setNewMember({ userId: '' });
+            setSelectedUserIds([]);
+            setMemberSearchQuery('');
         } catch (error: any) {
-            alert(error.response?.data?.message || 'Error adding member');
+            alert(error.response?.data?.message || 'Error adding members');
         }
+    };
+
+    const handleToggleUser = (userId: string) => {
+        setSelectedUserIds(prev =>
+            prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
+        );
     };
 
 
@@ -141,13 +147,11 @@ const Team: React.FC = () => {
     const openRemoveDialog = (member: ProjectMember) => {
         setRemoveDialog({ open: true, member });
         setReassignToId('');
-        setConfirmText('');
     };
 
     const closeRemoveDialog = () => {
         setRemoveDialog({ open: false, member: null });
         setReassignToId('');
-        setConfirmText('');
     };
 
     const handleRemoveMember = async () => {
@@ -350,44 +354,79 @@ const Team: React.FC = () => {
                 </Paper>
             )}
 
-            {/* Add Member Dialog */}
-            <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="sm" fullWidth>
+            {/* Add Members Dialog */}
+            <Dialog open={openDialog} onClose={() => { setOpenDialog(false); setSelectedUserIds([]); setMemberSearchQuery(''); }} maxWidth="sm" fullWidth>
                 <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
-                    Add Team Member
+                    Add Team Members
                 </DialogTitle>
-                <DialogContent sx={{ mt: 2 }}>
-                    <Stack spacing={2} sx={{ mt: 1 }}>
-                        <FormControl fullWidth>
-                            <InputLabel>Select User</InputLabel>
-                            <Select
-                                value={newMember.userId}
-                                onChange={(e) => setNewMember({ userId: e.target.value })}
-                                label="Select User"
-                            >
-                                {availableUsers.map(u => (
-                                    <MenuItem key={u.id} value={u.id}>
-                                        {u.firstName} {u.lastName} ({u.globalRole.replace('_', ' ')}) — {u.email}
-                                    </MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                    </Stack>
+                <DialogContent sx={{ mt: 2, p: 0 }}>
+                    <Box sx={{ px: 3, pt: 2 }}>
+                        <TextField
+                            placeholder="Search users..."
+                            value={memberSearchQuery}
+                            onChange={(e) => setMemberSearchQuery(e.target.value)}
+                            size="small"
+                            fullWidth
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon />
+                                    </InputAdornment>
+                                ),
+                            }}
+                        />
+                        {selectedUserIds.length > 0 && (
+                            <Typography variant="caption" color="primary" sx={{ mt: 1, display: 'block' }}>
+                                {selectedUserIds.length} user{selectedUserIds.length > 1 ? 's' : ''} selected
+                            </Typography>
+                        )}
+                    </Box>
+                    <List sx={{ maxHeight: 350, overflow: 'auto', px: 1 }}>
+                        {availableUsers
+                            .filter(u =>
+                                `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(memberSearchQuery.toLowerCase())
+                            )
+                            .map(u => (
+                                <ListItem key={u.id} disablePadding>
+                                    <ListItemButton onClick={() => handleToggleUser(u.id)} dense>
+                                        <ListItemIcon sx={{ minWidth: 36 }}>
+                                            <Checkbox
+                                                edge="start"
+                                                checked={selectedUserIds.includes(u.id)}
+                                                tabIndex={-1}
+                                                disableRipple
+                                                color="primary"
+                                            />
+                                        </ListItemIcon>
+                                        <ListItemText
+                                            primary={`${u.firstName} ${u.lastName}`}
+                                            secondary={`${u.globalRole.replace('_', ' ')} — ${u.email}`}
+                                        />
+                                    </ListItemButton>
+                                </ListItem>
+                            ))}
+                        {availableUsers.filter(u =>
+                            `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(memberSearchQuery.toLowerCase())
+                        ).length === 0 && (
+                                <Typography color="text.secondary" textAlign="center" py={3}>
+                                    No available users found
+                                </Typography>
+                            )}
+                    </List>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <Button onClick={() => setOpenDialog(false)}>Cancel</Button>
-                    <Button onClick={handleAddMember} variant="contained" disabled={!newMember.userId}>
-                        Add Member
+                    <Button onClick={() => { setOpenDialog(false); setSelectedUserIds([]); setMemberSearchQuery(''); }}>Cancel</Button>
+                    <Button onClick={handleAddMembers} variant="contained" disabled={selectedUserIds.length === 0}>
+                        Add {selectedUserIds.length > 0 ? `${selectedUserIds.length} Member${selectedUserIds.length > 1 ? 's' : ''}` : 'Members'}
                     </Button>
                 </DialogActions>
             </Dialog>
 
-            {/* Remove Member Confirmation Dialog */}
-            <Dialog open={removeDialog.open} onClose={closeRemoveDialog} maxWidth="sm" fullWidth>
-                <DialogTitle sx={{ bgcolor: '#d32f2f', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <WarningAmberIcon /> Remove Team Member
-                </DialogTitle>
-                <DialogContent sx={{ mt: 2 }}>
-                    <Stack spacing={2} sx={{ mt: 1 }}>
+            <ConfirmDialog
+                open={removeDialog.open}
+                title="Remove Team Member"
+                content={
+                    <Stack spacing={2}>
                         <Alert severity="error" variant="filled">
                             <strong>Warning:</strong> This action will permanently remove this member from the project.
                             All tasks and bugs assigned to them will be reassigned.
@@ -426,34 +465,14 @@ const Team: React.FC = () => {
                                     ))}
                             </Select>
                         </FormControl>
-
-                        <Alert severity="warning">
-                            To confirm, type the member's name: <strong>{removeDialog.member?.user.firstName} {removeDialog.member?.user.lastName}</strong>
-                        </Alert>
-                        <TextField
-                            label="Type member name to confirm"
-                            value={confirmText}
-                            onChange={(e) => setConfirmText(e.target.value)}
-                            fullWidth
-                            placeholder={`${removeDialog.member?.user.firstName} ${removeDialog.member?.user.lastName}`}
-                        />
                     </Stack>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2 }}>
-                    <Button onClick={closeRemoveDialog}>Cancel</Button>
-                    <Button
-                        onClick={handleRemoveMember}
-                        variant="contained"
-                        color="error"
-                        disabled={
-                            confirmText !==
-                            `${removeDialog.member?.user.firstName} ${removeDialog.member?.user.lastName}`
-                        }
-                    >
-                        Confirm Remove
-                    </Button>
-                </DialogActions>
-            </Dialog>
+                }
+                confirmText="Confirm Remove"
+                isDangerous
+                requireInput={`${removeDialog.member?.user.firstName} ${removeDialog.member?.user.lastName}`}
+                onConfirm={handleRemoveMember}
+                onClose={closeRemoveDialog}
+            />
         </Box>
     );
 };

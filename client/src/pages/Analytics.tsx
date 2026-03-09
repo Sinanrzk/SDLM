@@ -9,6 +9,7 @@ import BugReportIcon from '@mui/icons-material/BugReport';
 import GroupIcon from '@mui/icons-material/Group';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import VerifiedIcon from '@mui/icons-material/Verified';
+import AccessTimeFilledIcon from '@mui/icons-material/AccessTimeFilled';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
     PieChart, Pie, Cell,
@@ -36,6 +37,11 @@ interface TaskOverTime { week: string; created: number; completed: number; }
 interface BugBySeverity { severity: string; count: number; }
 interface DevWorkload {
     name: string; total: number; completed: number; inProgress: number; completionRate: number;
+}
+interface WorkSummary {
+    totalHours: number;
+    hoursPerUser: { name: string; hours: number }[];
+    hoursPerTask: { name: string; hours: number }[];
 }
 
 /* ───────────────────────── Palette ───────────────────────── */
@@ -88,22 +94,25 @@ const Analytics: React.FC = () => {
     const [tasksOverTime, setTasksOverTime] = useState<TaskOverTime[]>([]);
     const [bugsBySeverity, setBugsBySeverity] = useState<BugBySeverity[]>([]);
     const [workload, setWorkload] = useState<DevWorkload[]>([]);
+    const [workSummary, setWorkSummary] = useState<WorkSummary | null>(null);
 
     const qs = projectId ? `?projectId=${projectId}` : '';
 
     useEffect(() => {
         const fetchAll = async () => {
             try {
-                const [overviewRes, tasksRes, bugsRes, devRes] = await Promise.all([
+                const [overviewRes, tasksRes, bugsRes, devRes, summaryRes] = await Promise.all([
                     api.get(`/analytics/overview${qs}`),
                     api.get(`/analytics/tasks-over-time${qs}`),
                     api.get(`/analytics/bugs-by-severity${qs}`),
                     api.get(`/analytics/developer-workload${qs}`),
+                    api.get(`/analytics/work-summary${qs}`).catch(() => ({ data: null })),
                 ]);
                 setOverview(overviewRes.data);
                 setTasksOverTime(tasksRes.data);
                 setBugsBySeverity(bugsRes.data);
                 setWorkload(devRes.data);
+                if (summaryRes.data) setWorkSummary(summaryRes.data);
             } catch (err) {
                 console.error('Analytics fetch error:', err);
             } finally {
@@ -157,8 +166,8 @@ const Analytics: React.FC = () => {
     };
 
     /* ── Summary cards – context-aware ── */
-    const summaryCards = projectId
-        ? [
+    const summaryCards = [
+        ...(projectId ? [
             {
                 label: 'Total Tasks',
                 value: overview?.totalTasks ?? 0,
@@ -196,8 +205,7 @@ const Analytics: React.FC = () => {
                 icon: <GroupIcon sx={{ fontSize: 36 }} />,
                 gradient: GRADIENTS.purple,
             },
-        ]
-        : [
+        ] : [
             {
                 label: 'Total Projects',
                 value: overview?.totalProjects ?? 0,
@@ -227,7 +235,16 @@ const Analytics: React.FC = () => {
                 icon: <GroupIcon sx={{ fontSize: 36 }} />,
                 gradient: GRADIENTS.purple,
             },
-        ];
+        ]),
+        ...(workSummary ? [{
+            label: 'Total Work Hours',
+            value: workSummary.totalHours,
+            sub: 'logged time',
+            icon: <AccessTimeFilledIcon sx={{ fontSize: 36 }} />,
+            gradient: GRADIENTS.amber,
+            suffix: 'h'
+        }] : [])
+    ];
 
     return (
         <Box>
@@ -251,8 +268,8 @@ const Analytics: React.FC = () => {
 
             {/* ─── Summary Cards ─── */}
             <Grid container spacing={2.5} sx={{ mb: 3 }}>
-                {summaryCards.map((card) => (
-                    <Grid size={{ xs: 12, sm: 6, md: projectId ? 2.4 : 3 }} key={card.label}>
+                {summaryCards.map((card, i) => (
+                    <Grid size={{ xs: 12, sm: 6, md: Math.max(2, 12 / summaryCards.length) }} key={card.label + i}>
                         <Paper
                             sx={{
                                 p: 2.5,
@@ -437,7 +454,6 @@ const Analytics: React.FC = () => {
                             { key: 'IN_PROGRESS', label: 'In Progress', color: '#3b82f6' },
                             { key: 'IN_REVIEW', label: 'In Review', color: '#8b5cf6' },
                             { key: 'COMPLETED', label: 'Completed', color: '#22c55e' },
-                            { key: 'BLOCKED', label: 'Blocked', color: '#ef4444' },
                         ].map(({ key, label, color }) => {
                             const count = overview.statusBreakdown[key] || 0;
                             const pct = overview.totalTasks > 0 ? Math.round((count / overview.totalTasks) * 100) : 0;
@@ -473,6 +489,61 @@ const Analytics: React.FC = () => {
                         })}
                     </Grid>
                 </Paper>
+            )}
+
+            {/* ─── Work Time Analytics ─── */}
+            {workSummary && (
+                <Grid container spacing={3} sx={{ mt: 1, mb: 3 }}>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                        <Paper sx={chartPaperSx}>
+                            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                                Work Hours Selected by Team Member
+                            </Typography>
+                            <Box sx={{ flexGrow: 1 }}>
+                                {workSummary.hoursPerUser.length === 0 ? (
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                        <Typography variant="body2" sx={{ opacity: 0.5 }}>No work hours logged yet</Typography>
+                                    </Box>
+                                ) : (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart data={workSummary.hoursPerUser} layout="vertical" barSize={24} margin={{ left: 20 }}>
+                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'} horizontal={false} />
+                                            <XAxis type="number" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
+                                            <YAxis type="category" dataKey="name" width={100} tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 12 }} tickLine={false} axisLine={false} />
+                                            <Tooltip contentStyle={tooltipStyle} cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)' }} />
+                                            <Bar dataKey="hours" fill="#06b6d4" name="Hours" radius={[0, 4, 4, 0]} />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                )}
+                            </Box>
+                        </Paper>
+                    </Grid>
+
+                    <Grid size={{ xs: 12, md: 6 }}>
+                        <Paper sx={chartPaperSx}>
+                            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                                Time Spent by Task
+                            </Typography>
+                            <Box sx={{ flexGrow: 1 }}>
+                                {workSummary.hoursPerTask.length === 0 ? (
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                        <Typography variant="body2" sx={{ opacity: 0.5 }}>No work hours logged yet</Typography>
+                                    </Box>
+                                ) : (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart data={workSummary.hoursPerTask} barSize={32}>
+                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'} vertical={false} />
+                                            <XAxis dataKey="name" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} interval={0} angle={-30} textAnchor="end" height={60} tickLine={false} axisLine={false} />
+                                            <YAxis tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
+                                            <Tooltip contentStyle={tooltipStyle} cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)' }} />
+                                            <Bar dataKey="hours" fill="#8b5cf6" name="Hours" radius={[4, 4, 0, 0]} />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                )}
+                            </Box>
+                        </Paper>
+                    </Grid>
+                </Grid>
             )}
         </Box>
     );
