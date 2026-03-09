@@ -41,6 +41,7 @@ import activityRoutes from './routes/activities';
 import searchRoutes from './routes/search';
 import analyticsRoutes from './routes/analytics';
 import chatRoutes from './routes/chat';
+import githubRoutes from './routes/github';
 import { startDeadlineReminder } from './cron/deadlineReminder';
 import { startOverdueTaskReminder } from './cron/overdueTaskReminder';
 import { startBugReminder } from './cron/bugReminder';
@@ -57,6 +58,7 @@ app.use('/api/activities', activityRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/github', githubRoutes);
 
 // Basic route
 app.get('/', (req: express.Request, res: express.Response) => {

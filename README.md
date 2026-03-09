@@ -35,22 +35,25 @@
 | Module | Description |
 |--------|-------------|
 | 📊 **Dashboard** | Real-time overview with project stats, task summaries, bug metrics, and interactive Recharts visualizations |
-| 📁 **Project Management** | Full CRUD with status tracking (Planning → Active → Completed), priority levels, budget tracking, and progress percentages |
-| ✅ **Task Management** | Create, assign, and track tasks with types (Development, Design, Testing, Documentation, Review), story points, subtasks, and time logging |
+| � **Advanced Analytics** | Deep insights and reporting generated dynamically from project metrics |
+| �📁 **Project Management** | Full CRUD with status tracking, priority levels, budget tracking, and progress percentages |
+| ✅ **Task Management** | Create, assign, and track tasks with types, story points, subtasks, and time logging |
 | 🐛 **Bug Tracking** | Report and manage bugs with severity/priority levels, reproduction steps, expected vs actual behavior, file attachments, and resolution notes |
-| 👥 **Team Management** | Assign members to projects with specific roles, manage hourly rates, and track team composition |
+| 💬 **Real-time Chat** | Integrated project chat rooms using Socket.IO for seamless team communication |
+| 🔔 **Notifications & Reminders** | Automated updates for task assignments, bug reports, and scheduled cron jobs |
+| 🐙 **GitHub Integration** | Sync repositories, track commits, and listen to webhooks for real-time repository updates |
+| 👥 **Team Management** | Assign members to projects with specific roles and track team composition |
 | 👤 **User Management** | Admin panel for managing users, roles, and account statuses across the platform |
-| 💬 **Comments** | Threaded comments on tasks and bugs with @mention support |
-| 📋 **User Profiles** | Personal profile management with avatar, department, timezone, and contact info |
+|  **User Profiles** | Personal profile management with avatar, department, timezone, and contact info |
 
 ### Platform Capabilities
 
 | Feature | Details |
 |---------|---------|
 | 🔐 **Authentication** | JWT-based login/registration + **Google OAuth 2.0** single sign-on |
-| 🛡️ **Role-Based Access Control** | Hierarchical role system (Admin → Project Manager → Developer → Designer → User) with middleware-enforced permissions |
-| 🎯 **Onboarding Flow** | Guided role-selection onboarding for new users before accessing the platform |
-| ⚡ **Real-Time Updates** | Socket.IO powered WebSocket connections for live notifications and data sync |
+| 🛡️ **Role-Based Access Control** | Hierarchical role system (Admin → Project Manager → Developer → Tester) with middleware-enforced permissions |
+| 🤖 **Automated CRON Jobs** | Scheduled background tasks to trigger overdue task and bug reminders |
+| ⚡ **Real-Time Updates** | Socket.IO powered WebSocket connections for live chat, notifications, and data sync |
 | 🌙 **Dark Mode** | Elegant midnight blue theme designed for reduced eye strain and modern aesthetics |
 | 🚀 **Performance** | Lazy-loaded pages with code splitting via React Suspense for optimized load times |
 | 📱 **Responsive Design** | Material-UI based adaptive layouts for desktop, tablet, and mobile |
@@ -65,17 +68,22 @@ SDLM/
 │   ├── src/
 │   │   ├── components/layout/       # MainLayout with sidebar & AppBar
 │   │   ├── hooks/                   # usePermissions (RBAC hook)
-│   │   ├── pages/                   # 10 lazy-loaded page components
-│   │   │   ├── Dashboard.tsx        #   ├─ Analytics & overview
+│   │   ├── pages/                   # 15 lazy-loaded page components
+│   │   │   ├── Dashboard.tsx        #   ├─ Overview stats
+│   │   │   ├── Analytics.tsx        #   ├─ Advanced reporting charts
+│   │   │   ├── ProjectDashboard.tsx #   ├─ Individual project stats
+│   │   │   ├── Chat.tsx             #   ├─ Real-time project chat
+│   │   │   ├── Activity.tsx         #   ├─ Activity logs & audit trail
+│   │   │   ├── Notifications.tsx    #   ├─ User notifications
+│   │   │   ├── Calendar.tsx         #   ├─ Schedule and deadlines
 │   │   │   ├── Projects.tsx         #   ├─ Project CRUD & tracking
 │   │   │   ├── Tasks.tsx            #   ├─ Task management & filtering
 │   │   │   ├── Bugs.tsx             #   ├─ Bug tracking & resolution
 │   │   │   ├── Team.tsx             #   ├─ Team assignment & roles
 │   │   │   ├── UserManagement.tsx   #   ├─ Admin user management
 │   │   │   ├── Profile.tsx          #   ├─ User profile settings
-│   │   │   ├── Onboarding.tsx       #   ├─ New user onboarding
-│   │   │   ├── Login.tsx            #   └─ Authentication
-│   │   │   └── Register.tsx         #      Registration
+│   │   │   ├── RoleSelect.tsx       #   ├─ New user onboarding
+│   │   │   └── Login.tsx            #   └─ Authentication
 │   │   ├── services/api.ts          # Axios instance with JWT interceptors
 │   │   ├── store/                   # Redux Toolkit (store + authSlice)
 │   │   └── theme/                   # MUI theme (midnight blue palette)
@@ -87,15 +95,15 @@ SDLM/
 │   │   └── schema.prisma           # 12 models, 11 enums
 │   └── src/
 │       ├── config/                  # Database & environment config
-│       ├── controllers/             # 8 controller modules
+│       ├── controllers/             # 13 controller modules
+│       │   ├── githubController.ts  #   ├─ GitHub webhook processing
+│       │   ├── analyticsController.ts # ├─ Advanced metrics reporting
+│       │   ├── chatController.ts    #   ├─ Real-time messaging hub
 │       │   ├── authController.ts    #   ├─ JWT login/register
-│       │   ├── googleAuthController.ts # ├─ Google OAuth handler
 │       │   ├── projectController.ts #   ├─ Project CRUD
 │       │   ├── taskController.ts    #   ├─ Task CRUD
 │       │   ├── bugController.ts     #   ├─ Bug CRUD
-│       │   ├── userController.ts    #   ├─ User & member management
-│       │   ├── commentController.ts #   ├─ Comments system
-│       │   └── dashboardController.ts # └─ Stats aggregation
+│       │   ├── notificationController.ts # └─ Web notifications
 │       ├── middleware/              # Auth (JWT) & RBAC middleware
 │       ├── routes/                  # 7 API route modules
 │       ├── websocket/socket.ts      # Socket.IO initialization
@@ -306,6 +314,36 @@ All endpoints are prefixed with `/api`. Protected routes require a Bearer token 
 |--------|----------|------|-------------|
 | `GET` | `/stats` | ✅ | Get aggregated dashboard statistics |
 
+### Analytics (`/api/analytics`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/projects/status` | ✅ | Get overall project status distribution |
+| `GET` | `/tasks/completion` | ✅ | Get task completion trends over time |
+| `GET` | `/bugs/resolution` | ✅ | Get bug resolution metrics |
+
+### Chat (`/api/chat`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/:projectId/channels` | ✅ | Get all chat channels for a project |
+| `GET` | `/channels/:channelId/messages` | ✅ | Get messages for a specific channel |
+
+### GitHub Integration (`/api/github`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `POST` | `/webhook` | ❌ | Receive webhook events from GitHub |
+| `GET` | `/commits/:projectId` | ✅ | Get recent commits for a project |
+
+### Notifications (`/api/notifications`)
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/` | ✅ | Get current user's notifications |
+| `PUT` | `/:id/read` | ✅ | Mark a notification as read |
+| `PUT` | `/read-all` | ✅ | Mark all notifications as read |
+
 > **Auth Legend:** ❌ = Public, ✅ = Authenticated, PM+ = Project Manager or Admin, Admin = Admin only
 
 ---
@@ -361,12 +399,12 @@ The application uses **12 Prisma models** with PostgreSQL:
 
 | Enum | Values |
 |------|--------|
-| **Role** | `ADMIN`, `PROJECT_MANAGER`, `DEVELOPER`, `DESIGNER`, `USER` |
+| **Role** | `ADMIN`, `PROJECT_MANAGER`, `DEVELOPER`, `TESTER` |
 | **ProjectStatus** | `PLANNING`, `ACTIVE`, `ON_HOLD`, `COMPLETED`, `CANCELLED` |
 | **TaskStatus** | `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `COMPLETED`, `BLOCKED` |
 | **TaskType** | `DEVELOPMENT`, `DESIGN`, `TESTING`, `DOCUMENTATION`, `REVIEW` |
 | **BugSeverity** | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
-| **BugStatus** | `OPEN`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`, `WONT_FIX` |
+| **BugStatus** | `OPEN`, `IN_PROGRESS`, `RESOLVED`, `VERIFIED`, `CLOSED`, `WONT_FIX`, `UNRESOLVED` |
 | **Priority** | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
 
 ---

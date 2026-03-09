@@ -65,6 +65,10 @@ model Project {
   bugs          Bug[]
   activities    ActivityLog[]
   chatChannels  ChatChannel[]
+  commits       Commit[]
+  
+  githubRepo            String?       @map("github_repo")
+  githubWebhookSecret   String?       @map("github_webhook_secret")
 
   @@map("projects")
 }
@@ -259,4 +263,21 @@ model ChatMessage {
   sender      User        @relation(fields: [senderId], references: [id])
 
   @@map("chat_messages")
+}
+
+model Commit {
+  id          String   @id @default(uuid())
+  projectId   String   @map("project_id")
+  hash        String   @unique
+  message     String
+  authorName  String   @map("author_name")
+  authorEmail String?  @map("author_email")
+  url         String
+  timestamp   DateTime
+
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("commits")
 }

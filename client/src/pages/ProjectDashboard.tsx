@@ -9,7 +9,9 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import GroupIcon from '@mui/icons-material/Group';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CommitIcon from '@mui/icons-material/Commit';
 import api from '../services/api';
+import GitHubSettings from '../components/project/GitHubSettings';
 
 interface TaskSummary {
     status: string;
@@ -37,6 +39,14 @@ interface MemberInfo {
     id: string;
     role: string;
     user: { firstName: string; lastName: string };
+}
+
+interface ActivityLog {
+    id: string;
+    action: string;
+    description: string;
+    entityType: string;
+    createdAt: string;
 }
 
 const TASK_STATUS_COLORS: Record<string, string> = {
@@ -85,6 +95,7 @@ const ProjectDashboard: React.FC = () => {
     const [recentTasks, setRecentTasks] = useState<RecentTask[]>([]);
     const [recentBugs, setRecentBugs] = useState<RecentBug[]>([]);
     const [members, setMembers] = useState<MemberInfo[]>([]);
+    const [recentActivities, setRecentActivities] = useState<ActivityLog[]>([]);
     const [totalTasks, setTotalTasks] = useState(0);
 
     useEffect(() => {
@@ -96,10 +107,11 @@ const ProjectDashboard: React.FC = () => {
     const fetchDashboardData = async () => {
         try {
             setLoading(true);
-            const [tasksRes, bugsRes, membersRes] = await Promise.all([
+            const [tasksRes, bugsRes, membersRes, activitiesRes] = await Promise.all([
                 api.get(`/tasks?projectId=${projectId}`),
                 api.get(`/bugs?projectId=${projectId}`),
                 api.get(`/users/project/${projectId}/members`).catch(() => ({ data: [] })),
+                api.get(`/activities?projectId=${projectId}`).catch(() => ({ data: [] })),
             ]);
 
             const tasks: RecentTask[] = tasksRes.data;
@@ -122,6 +134,9 @@ const ProjectDashboard: React.FC = () => {
             setRecentBugs(bugs.slice(0, 8));
 
             setMembers(membersRes.data);
+            if (activitiesRes.data && Array.isArray(activitiesRes.data)) {
+                setRecentActivities(activitiesRes.data.slice(0, 8));
+            }
         } catch (error) {
             console.error('Error fetching project dashboard:', error);
         } finally {
@@ -354,6 +369,57 @@ const ProjectDashboard: React.FC = () => {
                             </Table>
                         </TableContainer>
                     </Paper>
+                </Grid>
+            </Grid>
+
+            <Grid container spacing={3} sx={{ mt: 1 }}>
+                {/* Recent Activities */}
+                <Grid size={{ xs: 12, md: 6 }}>
+                    <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
+                        <Typography variant="h6" sx={{ fontWeight: 600, p: 2.5, pb: 1 }}>
+                            Recent Activity Feed
+                        </Typography>
+                        <TableContainer>
+                            <Table size="small">
+                                <TableBody>
+                                    {recentActivities.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell align="center">
+                                                <Typography color="text.secondary" py={2}>No recent activity</Typography>
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        recentActivities.map(activity => (
+                                            <TableRow key={activity.id} hover>
+                                                <TableCell sx={{ py: 1.5 }}>
+                                                    <Box display="flex" alignItems="center" gap={1.5}>
+                                                        {activity.entityType === 'COMMIT' ? (
+                                                            <CommitIcon color="secondary" />
+                                                        ) : (
+                                                            <AssignmentIcon color="primary" fontSize="small" />
+                                                        )}
+                                                        <Box>
+                                                            <Typography variant="body2" fontWeight={500}>
+                                                                {activity.action}
+                                                            </Typography>
+                                                            <Typography variant="caption" color="text.secondary">
+                                                                {activity.description}
+                                                            </Typography>
+                                                        </Box>
+                                                    </Box>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    </Paper>
+                </Grid>
+
+                {/* GitHub Settings */}
+                <Grid size={{ xs: 12, md: 6 }}>
+                    {projectId && <GitHubSettings projectId={projectId} />}
                 </Grid>
             </Grid>
         </Box>
