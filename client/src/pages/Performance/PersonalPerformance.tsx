@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Grid, Card, CardContent, Avatar, Chip,
     useTheme, alpha, Table, TableBody, TableCell, TableContainer,
-    TableHead, TableRow, List, ListItem, ListItemIcon, ListItemText
+    TableHead, TableRow, List, ListItem, ListItemIcon, ListItemText,
+    CircularProgress
 } from '@mui/material';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
@@ -17,50 +18,35 @@ import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
     AreaChart, Area
 } from 'recharts';
+import api from '../../services/api';
 
-// --- MOCK DATA ---
-const projectData = [
-    { name: 'E-commerce Redesign', time: 45, tasks: 12, bugs: 3 },
-    { name: 'Backend API v2', time: 30, tasks: 8, bugs: 5 },
-    { name: 'Mobile App MVP', time: 25, tasks: 5, bugs: 1 },
-];
-
-const taskData = [
-    { id: 1, title: 'Implement Auth Flow', project: 'Backend API v2', priority: 'High', status: 'Completed', time: '12h 30m' },
-    { id: 2, title: 'Design System Update', project: 'E-commerce', priority: 'Medium', status: 'In Progress', time: '8h 00m' },
-    { id: 3, title: 'Push Notifications', project: 'Mobile App', priority: 'High', status: 'Pending', time: '0h 00m' },
-    { id: 4, title: 'Database Migration', project: 'Backend API v2', priority: 'Critical', status: 'Completed', time: '18h 45m' },
-];
-
-const bugData = [
-    { id: 1, title: 'Login Page Crash', project: 'E-commerce', severity: 'Critical', status: 'Fixed', time: '4h 15m' },
-    { id: 2, title: 'Infinite Scroll Bug', project: 'Mobile App', severity: 'Medium', status: 'In Progress', time: '2h 30m' },
-    { id: 3, title: 'Payment Gateway Timeout', project: 'Backend API v2', severity: 'High', status: 'Open', time: '0h 00m' },
-];
-
-const workHoursData = [
-    { day: 'Mon', hours: 7.5 },
-    { day: 'Tue', hours: 8.2 },
-    { day: 'Wed', hours: 6.8 },
-    { day: 'Thu', hours: 9.1 },
-    { day: 'Fri', hours: 7.0 },
-    { day: 'Sat', hours: 2.5 },
-    { day: 'Sun', hours: 0 },
-];
-
-const recentActivity = [
-    { id: 1, action: 'Logged 3h 30m', target: '"Database Migration"', type: 'time', time: '2 hours ago' },
-    { id: 2, action: 'Completed task', target: '"Implement Auth Flow"', type: 'task', time: '4 hours ago' },
-    { id: 3, action: 'Fixed bug', target: '"Login Page Crash"', type: 'bug', time: 'Yesterday at 4:30 PM' },
-    { id: 4, action: 'Started working on', target: '"Design System Update"', type: 'task', time: 'Yesterday at 10:00 AM' },
-];
+interface PerformanceData {
+    summary: {
+        totalTasksAssigned: number;
+        tasksCompleted: number;
+        openTasks: number;
+        bugsFixed: number;
+        totalWorkTime: string;
+    };
+    projectData: { name: string; tasks: number; bugs: number; time: number }[];
+    taskData: { id: string; title: string; project: string; priority: string; status: string; time: string }[];
+    bugData: { id: string; title: string; project: string; severity: string; status: string; time: string }[];
+    workHoursData: { day: string; hours: number }[];
+    weekTotalHours: number;
+    productivity: {
+        completionRate: string;
+        avgTaskTime: string;
+        avgBugFixTime: string;
+    };
+    recentActivity: { id: string; action: string; target: string; type: string; time: string }[];
+}
 
 // --- HELPER COMPONENTS ---
 const StatusBadge = ({ status }: { status: string }) => {
     let color: 'success' | 'warning' | 'info' | 'default' = 'default';
-    if (['Completed', 'Fixed'].includes(status)) color = 'success';
-    if (['In Progress', 'Open'].includes(status)) color = 'info';
-    if (status === 'Pending') color = 'warning';
+    if (['Completed', 'Fixed', 'Resolved', 'Verified', 'Closed'].includes(status)) color = 'success';
+    if (['In Progress', 'In Review', 'Open'].includes(status)) color = 'info';
+    if (['Pending', 'Todo'].includes(status)) color = 'warning';
     return <Chip label={status} color={color} size="small" variant="outlined" sx={{ fontWeight: 'bold' }} />;
 };
 
@@ -73,9 +59,33 @@ const PriorityBadge = ({ priority }: { priority: string }) => {
     return <Chip label={priority} color={color} size="small" sx={{ fontWeight: 'bold' }} />;
 };
 
-const PersonalPerformance: React.FC = () => {
+interface PersonalPerformanceProps {
+    userId?: string; // If provided, fetches that user's data (for MemberPerformance view)
+}
+
+const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => {
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
+    const [data, setData] = useState<PerformanceData | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                setLoading(true);
+                const url = userId
+                    ? `/performance/personal?userId=${userId}`
+                    : '/performance/personal';
+                const res = await api.get(url);
+                setData(res.data);
+            } catch (err) {
+                console.error('Failed to fetch personal performance:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, [userId]);
 
     const cardStyle = {
         bgcolor: isDark ? alpha(theme.palette.background.paper, 0.6) : '#ffffff',
@@ -87,26 +97,46 @@ const PersonalPerformance: React.FC = () => {
         height: '100%'
     };
 
+    if (loading) {
+        return (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight={400}>
+                <CircularProgress />
+            </Box>
+        );
+    }
+
+    if (!data) {
+        return (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight={400}>
+                <Typography color="text.secondary">Failed to load performance data.</Typography>
+            </Box>
+        );
+    }
+
+    const { summary, projectData, taskData, bugData, workHoursData, weekTotalHours, productivity, recentActivity } = data;
+
     return (
         <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
             {/* Header */}
-            <Box mb={4}>
-                <Typography variant="h4" fontWeight="800" color="text.primary" gutterBottom>
-                    My Performance
-                </Typography>
-                <Typography variant="body1" color="text.secondary">
-                    Track your productivity and contributions across tasks, bugs, and projects.
-                </Typography>
-            </Box>
+            {!userId && (
+                <Box mb={4}>
+                    <Typography variant="h4" fontWeight="800" color="text.primary" gutterBottom>
+                        My Performance
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                        Track your productivity and contributions across tasks, bugs, and projects.
+                    </Typography>
+                </Box>
+            )}
 
             {/* SECTION 1: SUMMARY METRICS */}
             <Grid container spacing={3} mb={4}>
                 {[
-                    { label: 'Total Tasks Assigned', value: '24', icon: <AssignmentIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
-                    { label: 'Tasks Completed', value: '18', icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
-                    { label: 'Open Tasks', value: '6', icon: <PendingIcon />, color: theme.palette.warning.main, bg: alpha(theme.palette.warning.main, 0.1) },
-                    { label: 'Bugs Fixed', value: '12', icon: <BugReportIcon />, color: theme.palette.error.main, bg: alpha(theme.palette.error.main, 0.1) },
-                    { label: 'Total Work Time', value: '104h', icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
+                    { label: 'Total Tasks Assigned', value: String(summary.totalTasksAssigned), icon: <AssignmentIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
+                    { label: 'Tasks Completed', value: String(summary.tasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
+                    { label: 'Open Tasks', value: String(summary.openTasks), icon: <PendingIcon />, color: theme.palette.warning.main, bg: alpha(theme.palette.warning.main, 0.1) },
+                    { label: 'Bugs Fixed', value: String(summary.bugsFixed), icon: <BugReportIcon />, color: theme.palette.error.main, bg: alpha(theme.palette.error.main, 0.1) },
+                    { label: 'Total Work Time', value: summary.totalWorkTime, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
                 ].map((metric, i) => (
                     <Grid size={{ xs: 12, sm: 6, md: 2.4 }} key={i}>
                         <Card sx={{ ...cardStyle, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-4px)' } }}>
@@ -169,6 +199,11 @@ const PersonalPerformance: React.FC = () => {
                                                         <TableCell align="right" sx={{ fontWeight: 'bold', color: theme.palette.primary.main }}>{row.time}h</TableCell>
                                                     </TableRow>
                                                 ))}
+                                                {projectData.length === 0 && (
+                                                    <TableRow>
+                                                        <TableCell colSpan={4} align="center" sx={{ color: 'text.secondary', py: 3 }}>No project data yet</TableCell>
+                                                    </TableRow>
+                                                )}
                                             </TableBody>
                                         </Table>
                                     </TableContainer>
@@ -182,9 +217,9 @@ const PersonalPerformance: React.FC = () => {
                 <Grid size={{ xs: 12, md: 4 }}>
                     <Grid container spacing={3}>
                         {[
-                            { title: 'Task Completion Rate', value: '75%', desc: '14% higher than avg', icon: <TrendingUpIcon />, color: 'success' },
-                            { title: 'Avg Task Time', value: '4.2h', desc: 'Optimal range', icon: <SpeedIcon />, color: 'primary' },
-                            { title: 'Avg Bug Fix Time', value: '1.8h', desc: 'Fast resolution', icon: <TimerIcon />, color: 'info' }
+                            { title: 'Task Completion Rate', value: productivity.completionRate, desc: summary.tasksCompleted > 0 ? `${summary.tasksCompleted} of ${summary.totalTasksAssigned} tasks` : 'No tasks yet', icon: <TrendingUpIcon />, color: 'success' },
+                            { title: 'Avg Task Time', value: productivity.avgTaskTime, desc: 'Per completed task', icon: <SpeedIcon />, color: 'primary' },
+                            { title: 'Avg Bug Fix Time', value: productivity.avgBugFixTime, desc: 'Per resolved bug', icon: <TimerIcon />, color: 'info' }
                         ].map((metric, i) => (
                             <Grid size={{ xs: 12 }} key={i}>
                                 <Card sx={{ ...cardStyle, bgcolor: isDark ? alpha((theme.palette as any)[metric.color].main, 0.05) : alpha((theme.palette as any)[metric.color].main, 0.02) }}>
@@ -237,6 +272,11 @@ const PersonalPerformance: React.FC = () => {
                                                 <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{task.time}</TableCell>
                                             </TableRow>
                                         ))}
+                                        {taskData.length === 0 && (
+                                            <TableRow>
+                                                <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 3 }}>No tasks assigned yet</TableCell>
+                                            </TableRow>
+                                        )}
                                     </TableBody>
                                 </Table>
                             </TableContainer>
@@ -270,6 +310,11 @@ const PersonalPerformance: React.FC = () => {
                                                 <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{bug.time}</TableCell>
                                             </TableRow>
                                         ))}
+                                        {bugData.length === 0 && (
+                                            <TableRow>
+                                                <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 3 }}>No bugs assigned yet</TableCell>
+                                            </TableRow>
+                                        )}
                                     </TableBody>
                                 </Table>
                             </TableContainer>
@@ -282,7 +327,7 @@ const PersonalPerformance: React.FC = () => {
                     <Card sx={{ ...cardStyle, mb: 3 }}>
                         <CardContent sx={{ p: 3 }}>
                             <Typography variant="h6" fontWeight="bold" mb={1}>Work Hours Over Time</Typography>
-                            <Typography variant="body2" color="text.secondary" mb={3}>Total hours logged this week: <strong>41.1h</strong></Typography>
+                            <Typography variant="body2" color="text.secondary" mb={3}>Total hours logged this week: <strong>{weekTotalHours}h</strong></Typography>
                             <Box height={220}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <AreaChart data={workHoursData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
@@ -324,7 +369,7 @@ const PersonalPerformance: React.FC = () => {
                                         <ListItemText
                                             primary={
                                                 <Typography variant="body2">
-                                                    <strong>{activity.action}</strong> on {activity.target}
+                                                    {activity.action}{activity.target ? ` on ${activity.target}` : ''}
                                                 </Typography>
                                             }
                                             secondary={activity.time}
@@ -332,6 +377,9 @@ const PersonalPerformance: React.FC = () => {
                                         />
                                     </ListItem>
                                 ))}
+                                {recentActivity.length === 0 && (
+                                    <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>No recent activity</Typography>
+                                )}
                             </List>
                         </CardContent>
                     </Card>

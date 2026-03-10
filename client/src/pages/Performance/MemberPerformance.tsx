@@ -1,17 +1,16 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Box, Typography, Avatar, Chip, Button, Divider, useTheme, alpha } from '@mui/material';
+import { Box, Typography, Avatar, Chip, Button, Divider, useTheme, alpha, CircularProgress } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import FolderIcon from '@mui/icons-material/Folder';
 import PersonalPerformance from './PersonalPerformance';
+import api from '../../services/api';
 
-// --- MOCK USER DATA ---
-const userProfiles: Record<string, { name: string, role: string, projects: string[] }> = {
-    '1': { name: 'John Doe', role: 'Developer', projects: ['Backend API v2', 'E-commerce Redesign'] },
-    '2': { name: 'Jane Smith', role: 'Developer', projects: ['Mobile App MVP', 'E-commerce Redesign'] },
-    '3': { name: 'Alice Cooper', role: 'Tester', projects: ['Platform QA', 'Mobile App MVP'] },
-    '4': { name: 'Bob Brown', role: 'Developer', projects: ['Backend API v2', 'Legacy Migration'] },
-};
+interface MemberProfile {
+    name: string;
+    role: string;
+    projects: string[];
+}
 
 const MemberPerformance: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -19,8 +18,40 @@ const MemberPerformance: React.FC = () => {
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
 
-    const userId = id || '1';
-    const profile = userProfiles[userId] || userProfiles['1'];
+    const userId = id || '';
+    const [profile, setProfile] = useState<MemberProfile | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                setLoading(true);
+                const res = await api.get(`/performance/member/${userId}`);
+                setProfile(res.data.profile);
+            } catch (err) {
+                console.error('Failed to fetch member profile:', err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        if (userId) fetchProfile();
+    }, [userId]);
+
+    if (loading) {
+        return (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight={400}>
+                <CircularProgress />
+            </Box>
+        );
+    }
+
+    if (!profile) {
+        return (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight={400}>
+                <Typography color="text.secondary">Member not found.</Typography>
+            </Box>
+        );
+    }
 
     return (
         <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
@@ -72,7 +103,7 @@ const MemberPerformance: React.FC = () => {
                     <Box display="flex" alignItems="center" gap={1} color="text.secondary">
                         <FolderIcon fontSize="small" />
                         <Typography variant="body2">
-                            Active Projects: {profile.projects.join(', ')}
+                            Active Projects: {profile.projects.length > 0 ? profile.projects.join(', ') : 'None'}
                         </Typography>
                     </Box>
                 </Box>
@@ -80,13 +111,11 @@ const MemberPerformance: React.FC = () => {
 
             <Divider sx={{ mb: 5, mx: -2 }} />
 
-            {/* Reuse PersonalPerformance view underneath to simulate member data */}
-            <Box sx={{ '.MuiTypography-h4': { display: 'none' }, '.MuiTypography-body1': { display: 'none' } }}>
-                <Typography variant="h5" fontWeight="bold" mb={3} color="text.primary">
-                    Performance Breakdown
-                </Typography>
-                <PersonalPerformance />
-            </Box>
+            {/* Reuse PersonalPerformance view with the member's userId */}
+            <Typography variant="h5" fontWeight="bold" mb={3} color="text.primary">
+                Performance Breakdown
+            </Typography>
+            <PersonalPerformance userId={userId} />
         </Box>
     );
 };
