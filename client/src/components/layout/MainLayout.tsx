@@ -27,12 +27,14 @@ import LayersIcon from '@mui/icons-material/Layers';
 import PersonIcon from '@mui/icons-material/Person';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
+import AssessmentIcon from '@mui/icons-material/Assessment';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../../store/slices/authSlice';
 import { useThemeMode } from '../../theme/ThemeProvider';
 import type { RootState } from '../../store/store';
 import api from '../../services/api';
 import GlobalSearch from '../GlobalSearch';
+import GlobalTimer from './GlobalTimer';
 
 
 const drawerWidth: number = 240;
@@ -178,6 +180,7 @@ const MainLayout: React.FC = () => {
     const navItems = [
         { path: '/', label: 'Dashboard', icon: <DashboardIcon />, show: true },
         { path: '/projects', label: 'Projects', icon: <LayersIcon />, show: true },
+        { path: '/performance', label: 'Performance', icon: <AssessmentIcon />, show: userRole === 'DEVELOPER' || userRole === 'TESTER' || isAdminOrPM },
         { path: '/users', label: 'Users', icon: <PersonIcon />, show: isAdminOrPM },
         { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: true },
         { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: true },
@@ -231,6 +234,7 @@ const MainLayout: React.FC = () => {
                     </Typography>
                     <GlobalSearch />
                     <Box sx={{ flexGrow: 1 }} />
+                    <GlobalTimer />
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Typography variant="body1" sx={{ display: { xs: 'none', sm: 'block' } }}>
                             {user?.firstName} {user?.lastName}

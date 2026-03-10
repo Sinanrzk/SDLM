@@ -12,7 +12,8 @@ import {
     removeProjectMember,
     completeOnboarding,
     deleteMyAccount,
-    getMemberWorkLogs
+    getMemberWorkLogs,
+    getMyPerformance
 } from '../controllers/userController';
 import { authenticate } from '../middleware/auth';
 import { adminOnly } from '../middleware/rbac';
@@ -41,6 +42,9 @@ router.post('/project/:projectId/members', addProjectMember);
 router.post('/project/:projectId/members/bulk', addProjectMembersBulk);
 router.put('/project-member/:memberId/role', updateProjectMemberRole);
 router.delete('/project-member/:memberId', removeProjectMember);
+
+// Personal Performance
+router.get('/me/performance', getMyPerformance);
 
 // Member work logs (PM/Admin only)
 router.get('/:userId/worklogs', getMemberWorkLogs);

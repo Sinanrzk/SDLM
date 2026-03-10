@@ -573,3 +573,44 @@ export const getMemberWorkLogs = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Server error' });
     }
 };
+
+// GET /api/users/me/performance
+// Get all work logs for the current user across all projects
+export const getMyPerformance = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user.id;
+
+        const taskWorkLogs = await prisma.taskWorkLog.findMany({
+            where: { userId },
+            include: {
+                task: {
+                    select: {
+                        id: true,
+                        title: true,
+                        project: { select: { id: true, name: true } }
+                    }
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        const bugWorkLogs = await prisma.bugWorkLog.findMany({
+            where: { userId },
+            include: {
+                bug: {
+                    select: {
+                        id: true,
+                        title: true,
+                        project: { select: { id: true, name: true } }
+                    }
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        res.json({ taskWorkLogs, bugWorkLogs });
+    } catch (error) {
+        console.error('Error fetching personal performance:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
