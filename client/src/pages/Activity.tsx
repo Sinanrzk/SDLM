@@ -13,7 +13,7 @@ interface ActivityLog {
     action: string;
     entityType: string;
     entityId: string;
-    details: string | null;
+    description: string | null;
     createdAt: string;
     user: {
         id: string;
@@ -133,7 +133,7 @@ const Activity: React.FC = () => {
                                         </TableCell>
                                         <TableCell>
                                             <Typography variant="caption" color="text.secondary">
-                                                {activity.details || '-'}
+                                                {activity.description || '-'}
                                             </Typography>
                                         </TableCell>
                                         <TableCell>

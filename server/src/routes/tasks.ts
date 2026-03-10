@@ -12,7 +12,7 @@ router.post('/', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER']), createTa
 router.get('/', authenticate, getTasks);
 
 // All authenticated users can update tasks (role-based field restrictions in controller)
-router.get('/:id/worklogs', getTaskWorkLogs);
+router.get('/:id/worklogs', authenticate, getTaskWorkLogs);
 router.put('/:id', authenticate, updateTask);
 
 // Only PM/Admin can delete tasks

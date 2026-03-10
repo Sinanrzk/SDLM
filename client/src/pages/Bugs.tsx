@@ -9,7 +9,9 @@ import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import BugReportIcon from '@mui/icons-material/BugReport';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import WorkTimerPanel from '../components/tasks/WorkTimerPanel';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
@@ -73,6 +75,7 @@ const Bugs: React.FC = () => {
     const [showClosed, setShowClosed] = useState(false);
     const [editingBug, setEditingBug] = useState<Bug | null>(null);
     const [bugToDelete, setBugToDelete] = useState<Bug | null>(null);
+    const [timerBug, setTimerBug] = useState<Bug | null>(null);
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -405,6 +408,11 @@ const Bugs: React.FC = () => {
                                         {formatDateTime(bug.createdAt)}
                                     </TableCell>
                                     <TableCell align="right">
+                                        {bug.assignedTo && (
+                                            <IconButton size="small" onClick={() => setTimerBug(bug)} color="info" title="Timer & Time Log">
+                                                <AccessTimeIcon fontSize="small" />
+                                            </IconButton>
+                                        )}
                                         <IconButton size="small" onClick={() => handleOpenDialog(bug)} color="primary">
                                             <EditIcon fontSize="small" />
                                         </IconButton>
@@ -656,6 +664,27 @@ const Bugs: React.FC = () => {
                 onConfirm={handleConfirmDelete}
                 onClose={() => setBugToDelete(null)}
             />
+
+            {/* Timer & Time Log Dialog */}
+            <Dialog
+                open={!!timerBug}
+                onClose={() => setTimerBug(null)}
+                maxWidth="sm"
+                fullWidth
+            >
+                <DialogTitle sx={{ bgcolor: 'info.main', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <AccessTimeIcon />
+                    Timer & Time Log — {timerBug?.title}
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    {timerBug && (
+                        <WorkTimerPanel bugId={timerBug.id} assignedToId={timerBug.assignedToId} />
+                    )}
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setTimerBug(null)}>Close</Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 };

@@ -3,6 +3,7 @@ import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
 import { logActivity } from './activityController';
+import { autoStopTaskTimer } from './timerController';
 
 // Priority order for sorting
 const PRIORITY_ORDER: Record<string, number> = {
@@ -243,6 +244,11 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
 
         getIO().emit(`project:${task.projectId}:task_updated`, task);
 
+        // Auto-stop timer if task is completed
+        if (cleanData.status === 'COMPLETED') {
+            await autoStopTaskTimer(id);
+        }
+
         // If status was updated, notify the PM (project creator / members with PM role)
         if (updateData.status !== undefined && (userRole === 'DEVELOPER' || userRole === 'TESTER')) {
             const projectMembers = await prisma.projectMember.findMany({
@@ -289,7 +295,7 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
 // GET /api/tasks/:id/worklogs
 export const getTaskWorkLogs = async (req: AuthRequest, res: Response) => {
     try {
-        const { id } = req.params;
+        const id = req.params.id as string;
 
         const workLogs = await prisma.taskWorkLog.findMany({
             where: { taskId: id },

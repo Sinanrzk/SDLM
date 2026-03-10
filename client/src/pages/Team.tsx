@@ -10,6 +10,8 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import Skeleton from '@mui/material/Skeleton';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../services/api';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -72,6 +74,9 @@ const Team: React.FC = () => {
     const { isOnline } = usePresence();
     const { user: currentUser } = useSelector((state: RootState) => state.auth);
     const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
+    const [timeLogMember, setTimeLogMember] = useState<ProjectMember | null>(null);
+    const [memberWorkLogs, setMemberWorkLogs] = useState<{ taskWorkLogs: any[]; bugWorkLogs: any[] }>({ taskWorkLogs: [], bugWorkLogs: [] });
+    const [loadingWorkLogs, setLoadingWorkLogs] = useState(false);
 
     useEffect(() => {
         fetchUsers();
@@ -177,6 +182,29 @@ const Team: React.FC = () => {
         m.user.email.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
+    const handleOpenTimeLog = async (member: ProjectMember) => {
+        setTimeLogMember(member);
+        setLoadingWorkLogs(true);
+        try {
+            const res = await api.get(`/users/${member.user.id}/worklogs?projectId=${selectedProject}`);
+            setMemberWorkLogs(res.data);
+        } catch (error) {
+            console.error('Error fetching member work logs:', error);
+        } finally {
+            setLoadingWorkLogs(false);
+        }
+    };
+
+    const formatDuration = (minutes: number) => {
+        const h = Math.floor(minutes / 60);
+        const m = minutes % 60;
+        return `${h > 0 ? `${h}h ` : ''}${m}m`;
+    };
+
+    const formatDate = (isoString: string) => {
+        return new Date(isoString).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+
     return (
         <Box>
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
@@ -278,7 +306,9 @@ const Team: React.FC = () => {
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Member</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Email</TableCell>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project Role</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
+                                {isPMorAdmin && (
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
+                                )}
                             </TableRow>
                         </TableHead>
                         <TableBody>
@@ -315,6 +345,17 @@ const Team: React.FC = () => {
                                                 <Typography variant="body2" fontWeight="500">
                                                     {member.user.firstName} {member.user.lastName}
                                                 </Typography>
+                                                {isPMorAdmin && (
+                                                    <IconButton
+                                                        size="small"
+                                                        onClick={() => handleOpenTimeLog(member)}
+                                                        color="info"
+                                                        title="View Time Logs"
+                                                        sx={{ ml: 0.5 }}
+                                                    >
+                                                        <AccessTimeIcon sx={{ fontSize: 16 }} />
+                                                    </IconButton>
+                                                )}
                                             </Box>
                                         </TableCell>
                                         <TableCell>{member.user.email}</TableCell>
@@ -329,8 +370,8 @@ const Team: React.FC = () => {
                                                 }}
                                             />
                                         </TableCell>
-                                        <TableCell align="right">
-                                            {isPMorAdmin && (
+                                        {isPMorAdmin && (
+                                            <TableCell align="right">
                                                 <IconButton
                                                     size="small"
                                                     onClick={() => openRemoveDialog(member)}
@@ -338,8 +379,8 @@ const Team: React.FC = () => {
                                                 >
                                                     <DeleteIcon fontSize="small" />
                                                 </IconButton>
-                                            )}
-                                        </TableCell>
+                                            </TableCell>
+                                        )}
                                     </TableRow>
                                 ))
                             )}
@@ -473,6 +514,91 @@ const Team: React.FC = () => {
                 onConfirm={handleRemoveMember}
                 onClose={closeRemoveDialog}
             />
+
+            {/* Member Time Log Dialog */}
+            <Dialog
+                open={!!timeLogMember}
+                onClose={() => setTimeLogMember(null)}
+                maxWidth="md"
+                fullWidth
+            >
+                <DialogTitle sx={{ bgcolor: 'info.main', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <AccessTimeIcon />
+                    Time Logs — {timeLogMember?.user.firstName} {timeLogMember?.user.lastName}
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    {loadingWorkLogs ? (
+                        <Box>
+                            <Skeleton variant="rectangular" height={40} sx={{ mb: 1 }} />
+                            <Skeleton variant="rectangular" height={40} sx={{ mb: 1 }} />
+                            <Skeleton variant="rectangular" height={40} />
+                        </Box>
+                    ) : (
+                        <Box>
+                            {/* Task Work Logs */}
+                            <Typography variant="subtitle1" fontWeight="600" mb={1}>Task Time Logs</Typography>
+                            {memberWorkLogs.taskWorkLogs.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary" mb={2} fontStyle="italic">No task time logs.</Typography>
+                            ) : (
+                                <TableContainer component={Paper} variant="outlined" sx={{ mb: 3, maxHeight: 250 }}>
+                                    <Table size="small" stickyHeader>
+                                        <TableHead>
+                                            <TableRow>
+                                                <TableCell>Task</TableCell>
+                                                <TableCell>Date</TableCell>
+                                                <TableCell>Duration</TableCell>
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {memberWorkLogs.taskWorkLogs.map((log: any) => (
+                                                <TableRow key={log.id}>
+                                                    <TableCell>{log.task?.title}</TableCell>
+                                                    <TableCell>{formatDate(log.createdAt)}</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }}>
+                                                        {log.durationMinutes ? formatDuration(log.durationMinutes) : 'In Progress...'}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )}
+
+                            {/* Bug Work Logs */}
+                            <Typography variant="subtitle1" fontWeight="600" mb={1}>Bug Time Logs</Typography>
+                            {memberWorkLogs.bugWorkLogs.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary" fontStyle="italic">No bug time logs.</Typography>
+                            ) : (
+                                <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 250 }}>
+                                    <Table size="small" stickyHeader>
+                                        <TableHead>
+                                            <TableRow>
+                                                <TableCell>Bug</TableCell>
+                                                <TableCell>Date</TableCell>
+                                                <TableCell>Duration</TableCell>
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {memberWorkLogs.bugWorkLogs.map((log: any) => (
+                                                <TableRow key={log.id}>
+                                                    <TableCell>{log.bug?.title}</TableCell>
+                                                    <TableCell>{formatDate(log.createdAt)}</TableCell>
+                                                    <TableCell sx={{ fontWeight: 600 }}>
+                                                        {log.durationMinutes ? formatDuration(log.durationMinutes) : 'In Progress...'}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )}
+                        </Box>
+                    )}
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setTimeLogMember(null)}>Close</Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 };

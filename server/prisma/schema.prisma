@@ -33,6 +33,7 @@ model User {
   activityLogs      ActivityLog[]
   chatMessages      ChatMessage[]
   workLogs          TaskWorkLog[]
+  bugWorkLogs       BugWorkLog[]
 
   @@map("users")
 }
@@ -187,7 +188,7 @@ model Bug {
   project     Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   reportedBy  User            @relation("BugReporter", fields: [reportedById], references: [id])
   assignedTo  User?           @relation("BugAssignee", fields: [assignedToId], references: [id])
-
+  workLogs    BugWorkLog[]
 
   @@map("bugs")
 }
@@ -209,6 +210,20 @@ enum BugStatus {
   UNRESOLVED
 }
 
+model BugWorkLog {
+  id              String    @id @default(uuid())
+  bugId           String    @map("bug_id")
+  userId          String    @map("user_id")
+  startTime       DateTime  @map("start_time")
+  endTime         DateTime? @map("end_time")
+  durationMinutes Int?      @map("duration_minutes")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  bug  Bug  @relation(fields: [bugId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("bug_work_logs")
+}
 
 
 model Notification {

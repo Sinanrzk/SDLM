@@ -11,6 +11,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import CloseIcon from '@mui/icons-material/Close';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import WorkTimerPanel from '../components/tasks/WorkTimerPanel';
 import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
@@ -101,6 +102,7 @@ const Tasks: React.FC = () => {
     const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
         open: false, message: '', severity: 'success',
     });
+    const [timerTask, setTimerTask] = useState<Task | null>(null);
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -515,6 +517,9 @@ const Tasks: React.FC = () => {
                                                                         </Box>
                                                                     )}
                                                                     <Box display="flex" gap={0.5} justifyContent="flex-end" alignItems="center">
+                                                                        <IconButton size="small" onClick={(e) => { e.stopPropagation(); setTimerTask(task); }} color="info" title="Timer & Time Log">
+                                                                            <AccessTimeIcon sx={{ fontSize: 16 }} />
+                                                                        </IconButton>
                                                                         <IconButton size="small" onClick={() => handleOpenDialog(task)} color="primary">
                                                                             <EditIcon sx={{ fontSize: 16 }} />
                                                                         </IconButton>
@@ -678,12 +683,6 @@ const Tasks: React.FC = () => {
                             </>
                         )}
 
-                        {/* Render Timer Panel only when editing an existing task */}
-                        {editingTask && (
-                            <Box mt={3} pt={2} borderTop="1px solid #e2e8f0">
-                                <WorkTimerPanel taskId={editingTask.id} />
-                            </Box>
-                        )}
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -718,6 +717,27 @@ const Tasks: React.FC = () => {
                 onConfirm={handleConfirmDelete}
                 onClose={() => setTaskToDelete(null)}
             />
+
+            {/* Timer & Time Log Dialog */}
+            <Dialog
+                open={!!timerTask}
+                onClose={() => setTimerTask(null)}
+                maxWidth="sm"
+                fullWidth
+            >
+                <DialogTitle sx={{ bgcolor: 'info.main', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <AccessTimeIcon />
+                    Timer & Time Log — {timerTask?.title}
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    {timerTask && (
+                        <WorkTimerPanel taskId={timerTask.id} assignedToId={timerTask.assignedToId} />
+                    )}
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setTimerTask(null)}>Close</Button>
+                </DialogActions>
+            </Dialog>
         </Box >
     );
 };

@@ -181,9 +181,27 @@ export const getWorkSummary = async (req: AuthRequest, res: Response) => {
         // Find tasks accessible to this user
         const tasks = await prisma.task.findMany({
             where: filters.taskWhere,
-            select: { id: true, title: true }
+            select: { id: true, title: true, assignedToId: true }
         });
         const taskIds = tasks.map(t => t.id);
+
+        const assignedUserIds = Array.from(new Set(tasks.map(t => t.assignedToId).filter(id => id !== null) as string[]));
+
+        // Let's find devs/testers assigned to at least one task
+        const assignedDevelopersAndTesters = await prisma.user.findMany({
+            where: {
+                id: { in: assignedUserIds },
+                globalRole: { in: ['DEVELOPER', 'TESTER'] }
+            },
+            select: { id: true, firstName: true, lastName: true }
+        });
+
+        const validUserIds = new Set(assignedDevelopersAndTesters.map(u => u.id));
+        const userHours: Record<string, number> = {};
+
+        assignedDevelopersAndTesters.forEach(u => {
+            userHours[`${u.firstName} ${u.lastName}`] = 0;
+        });
 
         // Fetch logs for these tasks
         const logs = await prisma.taskWorkLog.findMany({
@@ -192,24 +210,27 @@ export const getWorkSummary = async (req: AuthRequest, res: Response) => {
                 durationMinutes: { not: null }
             },
             include: {
-                user: { select: { firstName: true, lastName: true } },
+                user: { select: { id: true, firstName: true, lastName: true } },
                 task: { select: { title: true } }
             }
         });
 
         let totalMinutes = 0;
-        const userHours: Record<string, number> = {};
         const taskHours: Record<string, number> = {};
 
         logs.forEach((log: any) => {
             const mins = log.durationMinutes || 0;
+            const taskName = log.task.title;
+
+            // Task hours and total hours should include all time spent, or only from valid users?
+            // "Work Hours Selected by Team Member should show data of developers and testers who assigned atleast one task."
+            taskHours[taskName] = (taskHours[taskName] || 0) + mins;
             totalMinutes += mins;
 
-            const userName = `${log.user.firstName} ${log.user.lastName}`;
-            userHours[userName] = (userHours[userName] || 0) + mins;
-
-            const taskName = log.task.title;
-            taskHours[taskName] = (taskHours[taskName] || 0) + mins;
+            if (validUserIds.has(log.user.id)) {
+                const userName = `${log.user.firstName} ${log.user.lastName}`;
+                userHours[userName] = (userHours[userName] || 0) + mins;
+            }
         });
 
         // Convert user/task minutes to hours for chart ease
@@ -278,7 +299,10 @@ export const getDeveloperWorkload = async (req: AuthRequest, res: Response) => {
         const { memberWhere } = getScopedFilters(userId, role, projectId);
 
         const members = await prisma.projectMember.findMany({
-            where: memberWhere,
+            where: {
+                ...memberWhere,
+                user: { globalRole: { in: ['DEVELOPER', 'TESTER'] } }
+            },
             select: {
                 userId: true,
                 user: {

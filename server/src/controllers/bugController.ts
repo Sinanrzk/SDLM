@@ -3,6 +3,7 @@ import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
 import { logActivity } from './activityController';
+import { autoStopBugTimer } from './timerController';
 
 // Severity order for sorting
 const SEVERITY_ORDER: Record<string, number> = {
@@ -292,6 +293,11 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
 
         getIO().emit(`project:${bug.projectId}:bug_updated`, bug);
 
+        // Auto-stop timer if bug is resolved
+        if (cleanData.status === 'RESOLVED') {
+            await autoStopBugTimer(id);
+        }
+
         // If a developer was newly assigned, notify them
         if (updateData.assignedToId && updateData.assignedToId !== existingBug.assignedToId) {
             await prisma.notification.create({
@@ -372,6 +378,33 @@ export const deleteBug = async (req: AuthRequest, res: Response) => {
         res.json({ message: 'Bug deleted' });
     } catch (error) {
         console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// GET /api/bugs/:id/worklogs
+export const getBugWorkLogs = async (req: AuthRequest, res: Response) => {
+    try {
+        const id = req.params.id as string;
+
+        const workLogs = await prisma.bugWorkLog.findMany({
+            where: { bugId: id },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true
+                    }
+                }
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        res.json(workLogs);
+    } catch (error) {
+        console.error('Error fetching bug work logs:', error);
         res.status(500).json({ message: 'Server error' });
     }
 };

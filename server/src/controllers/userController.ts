@@ -523,3 +523,53 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
         res.status(500).json({ message: 'Server error: ' + (error instanceof Error ? error.message : String(error)) });
     }
 };
+
+// GET /api/users/:userId/worklogs?projectId=X
+// PM/Admin can view a team member's work logs for a specific project
+export const getMemberWorkLogs = async (req: AuthRequest, res: Response) => {
+    try {
+        const { userId } = req.params;
+        const { projectId } = req.query;
+        const requestRole = req.user.role;
+
+        // Only PM and Admin can view member worklogs
+        if (requestRole !== 'ADMIN' && requestRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can view member work logs' });
+            return;
+        }
+
+        if (!projectId) {
+            res.status(400).json({ message: 'projectId query parameter is required' });
+            return;
+        }
+
+        const taskWorkLogs = await prisma.taskWorkLog.findMany({
+            where: {
+                userId: String(userId),
+                task: { projectId: String(projectId) },
+            },
+            include: {
+                task: { select: { id: true, title: true } },
+                user: { select: { id: true, firstName: true, lastName: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        const bugWorkLogs = await prisma.bugWorkLog.findMany({
+            where: {
+                userId: String(userId),
+                bug: { projectId: String(projectId) },
+            },
+            include: {
+                bug: { select: { id: true, title: true } },
+                user: { select: { id: true, firstName: true, lastName: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        res.json({ taskWorkLogs, bugWorkLogs });
+    } catch (error) {
+        console.error('Error fetching member work logs:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
