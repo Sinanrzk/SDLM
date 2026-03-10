@@ -4,13 +4,14 @@ import {
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
     TableBody, TableRow, TableCell, IconButton, Paper, TableContainer,
     Avatar, Stack, Card, CardContent, InputAdornment, Alert, Chip,
-    Checkbox, List, ListItem, ListItemButton, ListItemIcon, ListItemText
+    Checkbox, List, ListItem, ListItemButton, ListItemIcon, ListItemText,
+    useTheme
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import AssessmentIcon from '@mui/icons-material/Assessment';
 import Skeleton from '@mui/material/Skeleton';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../services/api';
@@ -74,6 +75,8 @@ const Team: React.FC = () => {
     const { isOnline } = usePresence();
     const { user: currentUser } = useSelector((state: RootState) => state.auth);
     const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
+    const theme = useTheme();
+    const isDark = theme.palette.mode === 'dark';
     const [timeLogMember, setTimeLogMember] = useState<ProjectMember | null>(null);
     const [memberWorkLogs, setMemberWorkLogs] = useState<{ taskWorkLogs: any[]; bugWorkLogs: any[] }>({ taskWorkLogs: [], bugWorkLogs: [] });
     const [loadingWorkLogs, setLoadingWorkLogs] = useState(false);
@@ -346,15 +349,15 @@ const Team: React.FC = () => {
                                                     {member.user.firstName} {member.user.lastName}
                                                 </Typography>
                                                 {isPMorAdmin && (
-                                                    <IconButton
+                                                    <Button
                                                         size="small"
+                                                        variant="outlined"
                                                         onClick={() => handleOpenTimeLog(member)}
-                                                        color="info"
-                                                        title="View Time Logs"
-                                                        sx={{ ml: 0.5 }}
+                                                        sx={{ ml: 1, textTransform: 'none', fontSize: '0.7rem', py: 0.25, px: 1, minWidth: 0 }}
+                                                        startIcon={<AssessmentIcon sx={{ fontSize: '14px !important' }} />}
                                                     >
-                                                        <AccessTimeIcon sx={{ fontSize: 16 }} />
-                                                    </IconButton>
+                                                        Time Log
+                                                    </Button>
                                                 )}
                                             </Box>
                                         </TableCell>
@@ -522,78 +525,153 @@ const Team: React.FC = () => {
                 maxWidth="md"
                 fullWidth
             >
-                <DialogTitle sx={{ bgcolor: 'info.main', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <AccessTimeIcon />
-                    Time Logs — {timeLogMember?.user.firstName} {timeLogMember?.user.lastName}
+                <DialogTitle sx={{ bgcolor: isDark ? '#152a46' : '#1e293b', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <AssessmentIcon />
+                    Time Log Report — {timeLogMember?.user.firstName} {timeLogMember?.user.lastName}
                 </DialogTitle>
                 <DialogContent sx={{ mt: 2 }}>
                     {loadingWorkLogs ? (
                         <Box>
-                            <Skeleton variant="rectangular" height={40} sx={{ mb: 1 }} />
-                            <Skeleton variant="rectangular" height={40} sx={{ mb: 1 }} />
-                            <Skeleton variant="rectangular" height={40} />
+                            <Skeleton variant="rectangular" height={60} sx={{ mb: 2, borderRadius: 1 }} />
+                            <Skeleton variant="rectangular" height={120} sx={{ mb: 2, borderRadius: 1 }} />
+                            <Skeleton variant="rectangular" height={120} sx={{ borderRadius: 1 }} />
                         </Box>
-                    ) : (
-                        <Box>
-                            {/* Task Work Logs */}
-                            <Typography variant="subtitle1" fontWeight="600" mb={1}>Task Time Logs</Typography>
-                            {memberWorkLogs.taskWorkLogs.length === 0 ? (
-                                <Typography variant="body2" color="text.secondary" mb={2} fontStyle="italic">No task time logs.</Typography>
-                            ) : (
-                                <TableContainer component={Paper} variant="outlined" sx={{ mb: 3, maxHeight: 250 }}>
-                                    <Table size="small" stickyHeader>
-                                        <TableHead>
-                                            <TableRow>
-                                                <TableCell>Task</TableCell>
-                                                <TableCell>Date</TableCell>
-                                                <TableCell>Duration</TableCell>
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                            {memberWorkLogs.taskWorkLogs.map((log: any) => (
-                                                <TableRow key={log.id}>
-                                                    <TableCell>{log.task?.title}</TableCell>
-                                                    <TableCell>{formatDate(log.createdAt)}</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }}>
-                                                        {log.durationMinutes ? formatDuration(log.durationMinutes) : 'In Progress...'}
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-                            )}
+                    ) : (() => {
+                        const totalTaskMinutes = memberWorkLogs.taskWorkLogs.reduce((sum: number, l: any) => sum + (l.durationMinutes || 0), 0);
+                        const totalBugMinutes = memberWorkLogs.bugWorkLogs.reduce((sum: number, l: any) => sum + (l.durationMinutes || 0), 0);
+                        const totalMinutes = totalTaskMinutes + totalBugMinutes;
+                        const hasAnyLogs = memberWorkLogs.taskWorkLogs.length > 0 || memberWorkLogs.bugWorkLogs.length > 0;
 
-                            {/* Bug Work Logs */}
-                            <Typography variant="subtitle1" fontWeight="600" mb={1}>Bug Time Logs</Typography>
-                            {memberWorkLogs.bugWorkLogs.length === 0 ? (
-                                <Typography variant="body2" color="text.secondary" fontStyle="italic">No bug time logs.</Typography>
-                            ) : (
-                                <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 250 }}>
-                                    <Table size="small" stickyHeader>
-                                        <TableHead>
-                                            <TableRow>
-                                                <TableCell>Bug</TableCell>
-                                                <TableCell>Date</TableCell>
-                                                <TableCell>Duration</TableCell>
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                            {memberWorkLogs.bugWorkLogs.map((log: any) => (
-                                                <TableRow key={log.id}>
-                                                    <TableCell>{log.bug?.title}</TableCell>
-                                                    <TableCell>{formatDate(log.createdAt)}</TableCell>
-                                                    <TableCell sx={{ fontWeight: 600 }}>
-                                                        {log.durationMinutes ? formatDuration(log.durationMinutes) : 'In Progress...'}
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-                            )}
-                        </Box>
-                    )}
+                        // Group task logs by task title
+                        const taskGrouped: Record<string, { title: string; totalMinutes: number; entries: any[] }> = {};
+                        memberWorkLogs.taskWorkLogs.forEach((log: any) => {
+                            const key = log.task?.id || log.id;
+                            if (!taskGrouped[key]) {
+                                taskGrouped[key] = { title: log.task?.title || 'Unknown Task', totalMinutes: 0, entries: [] };
+                            }
+                            taskGrouped[key].totalMinutes += log.durationMinutes || 0;
+                            taskGrouped[key].entries.push(log);
+                        });
+
+                        // Group bug logs by bug title
+                        const bugGrouped: Record<string, { title: string; totalMinutes: number; entries: any[] }> = {};
+                        memberWorkLogs.bugWorkLogs.forEach((log: any) => {
+                            const key = log.bug?.id || log.id;
+                            if (!bugGrouped[key]) {
+                                bugGrouped[key] = { title: log.bug?.title || 'Unknown Bug', totalMinutes: 0, entries: [] };
+                            }
+                            bugGrouped[key].totalMinutes += log.durationMinutes || 0;
+                            bugGrouped[key].entries.push(log);
+                        });
+
+                        if (!hasAnyLogs) {
+                            return (
+                                <Box textAlign="center" py={6}>
+                                    <AssessmentIcon sx={{ fontSize: 56, color: 'text.disabled', mb: 1 }} />
+                                    <Typography variant="h6" color="text.secondary">No Report</Typography>
+                                    <Typography variant="body2" color="text.disabled">
+                                        No time has been logged by this member on this project yet.
+                                    </Typography>
+                                </Box>
+                            );
+                        }
+
+                        return (
+                            <Box>
+                                {/* Total Project Hours Summary */}
+                                <Paper sx={{
+                                    p: 2.5, mb: 3, borderRadius: 2,
+                                    bgcolor: isDark ? 'rgba(59, 130, 246, 0.08)' : '#f0f4ff',
+                                    border: isDark ? '1px solid rgba(59, 130, 246, 0.2)' : '1px solid #c7d2fe',
+                                }}>
+                                    <Box display="flex" justifyContent="space-between" alignItems="center">
+                                        <Box>
+                                            <Typography variant="body2" color="text.secondary" gutterBottom>Total Time on Project</Typography>
+                                            <Typography variant="h4" fontWeight="bold" color={isDark ? '#60a5fa' : 'primary.main'}>
+                                                {formatDuration(totalMinutes)}
+                                            </Typography>
+                                        </Box>
+                                        <Box display="flex" gap={3}>
+                                            <Box textAlign="center">
+                                                <Typography variant="caption" color="text.secondary">Tasks</Typography>
+                                                <Typography variant="h6" fontWeight="600" color="#11998e">
+                                                    {formatDuration(totalTaskMinutes)}
+                                                </Typography>
+                                            </Box>
+                                            <Box textAlign="center">
+                                                <Typography variant="caption" color="text.secondary">Bugs</Typography>
+                                                <Typography variant="h6" fontWeight="600" color="#e53e3e">
+                                                    {formatDuration(totalBugMinutes)}
+                                                </Typography>
+                                            </Box>
+                                        </Box>
+                                    </Box>
+                                </Paper>
+
+                                {/* Per-Task Breakdown */}
+                                <Typography variant="subtitle1" fontWeight="700" mb={1.5} display="flex" alignItems="center" gap={1}>
+                                    📋 Tasks ({Object.keys(taskGrouped).length})
+                                </Typography>
+                                {Object.keys(taskGrouped).length === 0 ? (
+                                    <Typography variant="body2" color="text.secondary" mb={3} fontStyle="italic">No Report</Typography>
+                                ) : (
+                                    <Box mb={3}>
+                                        {Object.values(taskGrouped).map((group, idx) => (
+                                            <Paper key={idx} variant="outlined" sx={{ mb: 1.5, overflow: 'hidden', borderColor: isDark ? 'rgba(59, 130, 246, 0.15)' : undefined }}>
+                                                <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ px: 2, py: 1.5, bgcolor: isDark ? 'rgba(17, 153, 142, 0.08)' : '#f8fafc' }}>
+                                                    <Typography variant="body2" fontWeight="600">{group.title}</Typography>
+                                                    <Chip label={formatDuration(group.totalMinutes)} size="small" color="success" variant="outlined" sx={{ fontWeight: 700 }} />
+                                                </Box>
+                                                <Table size="small">
+                                                    <TableBody>
+                                                        {group.entries.map((log: any) => (
+                                                            <TableRow key={log.id}>
+                                                                <TableCell sx={{ pl: 3 }}>{formatDate(log.createdAt)}</TableCell>
+                                                                <TableCell align="right" sx={{ fontWeight: 500 }}>
+                                                                    {log.durationMinutes ? formatDuration(log.durationMinutes) : 'In Progress...'}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </Paper>
+                                        ))}
+                                    </Box>
+                                )}
+
+                                {/* Per-Bug Breakdown */}
+                                <Typography variant="subtitle1" fontWeight="700" mb={1.5} display="flex" alignItems="center" gap={1}>
+                                    🐛 Bugs ({Object.keys(bugGrouped).length})
+                                </Typography>
+                                {Object.keys(bugGrouped).length === 0 ? (
+                                    <Typography variant="body2" color="text.secondary" fontStyle="italic">No Report</Typography>
+                                ) : (
+                                    <Box>
+                                        {Object.values(bugGrouped).map((group, idx) => (
+                                            <Paper key={idx} variant="outlined" sx={{ mb: 1.5, overflow: 'hidden', borderColor: isDark ? 'rgba(59, 130, 246, 0.15)' : undefined }}>
+                                                <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ px: 2, py: 1.5, bgcolor: isDark ? 'rgba(229, 62, 62, 0.08)' : '#fff5f5' }}>
+                                                    <Typography variant="body2" fontWeight="600">{group.title}</Typography>
+                                                    <Chip label={formatDuration(group.totalMinutes)} size="small" color="error" variant="outlined" sx={{ fontWeight: 700 }} />
+                                                </Box>
+                                                <Table size="small">
+                                                    <TableBody>
+                                                        {group.entries.map((log: any) => (
+                                                            <TableRow key={log.id}>
+                                                                <TableCell sx={{ pl: 3 }}>{formatDate(log.createdAt)}</TableCell>
+                                                                <TableCell align="right" sx={{ fontWeight: 500 }}>
+                                                                    {log.durationMinutes ? formatDuration(log.durationMinutes) : 'In Progress...'}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </Paper>
+                                        ))}
+                                    </Box>
+                                )}
+                            </Box>
+                        );
+                    })()}
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setTimeLogMember(null)}>Close</Button>

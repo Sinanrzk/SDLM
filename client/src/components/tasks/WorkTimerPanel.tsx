@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box, Typography, Button, Paper, Table, TableBody,
     TableCell, TableContainer, TableHead, TableRow,
-    Skeleton, CircularProgress
+    Skeleton, CircularProgress, useTheme
 } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import StopIcon from '@mui/icons-material/Stop';
@@ -59,6 +59,8 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
 
+    const theme = useTheme();
+    const isDark = theme.palette.mode === 'dark';
     const user = useSelector((state: RootState) => state.auth.user);
     const entityId = taskId || bugId;
     const entityType = taskId ? 'task' : 'bug';
@@ -66,12 +68,10 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
     const fetchTimerData = useCallback(async () => {
         try {
             setLoading(true);
-            // Fetch logs history
             const logsUrl = taskId ? `/tasks/${taskId}/worklogs` : `/bugs/${bugId}/worklogs`;
             const logsRes = await api.get(logsUrl);
             setWorkLogs(logsRes.data);
 
-            // Fetch any currently active timer for the user
             const activeRes = await api.get('/timer/active');
             if (activeRes.data) {
                 const timerType = activeRes.data.timerType || 'task';
@@ -84,7 +84,6 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
                     const now = new Date().getTime();
                     setElapsedSeconds(Math.floor((now - start) / 1000));
                 } else {
-                    // Active timer belongs to a different entity
                     setActiveTimer({ id: timerId, startTime: activeRes.data.startTime, timerType, task: activeRes.data.task });
                 }
             } else {
@@ -163,13 +162,25 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
     return (
         <Box mt={2}>
             {canTrackTime && (
-                <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: '#f8fafc' }}>
+                <Paper
+                    variant="outlined"
+                    sx={{
+                        p: 2, mb: 3,
+                        bgcolor: isDark ? 'rgba(59, 130, 246, 0.06)' : '#f8fafc',
+                        borderColor: isDark ? 'rgba(59, 130, 246, 0.2)' : undefined,
+                    }}
+                >
                     <Box display="flex" justifyContent="space-between" alignItems="center">
                         <Box>
                             <Typography variant="subtitle2" color="text.secondary" gutterBottom>
                                 Time Tracker
                             </Typography>
-                            <Typography variant="h4" fontWeight="bold" color={isTimerRunningForThisEntity ? 'primary' : 'text.primary'}>
+                            <Typography
+                                variant="h4"
+                                fontWeight="bold"
+                                color={isTimerRunningForThisEntity ? 'primary' : 'text.primary'}
+                                sx={isTimerRunningForThisEntity && isDark ? { color: '#60a5fa' } : {}}
+                            >
                                 {isTimerRunningForThisEntity ? formatElapsed(elapsedSeconds) : '00:00:00'}
                             </Typography>
                         </Box>
@@ -219,7 +230,14 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
                     No time logged yet.
                 </Typography>
             ) : (
-                <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 250 }}>
+                <TableContainer
+                    component={Paper}
+                    variant="outlined"
+                    sx={{
+                        maxHeight: 250,
+                        borderColor: isDark ? 'rgba(59, 130, 246, 0.15)' : undefined,
+                    }}
+                >
                     <Table size="small" stickyHeader>
                         <TableHead>
                             <TableRow>
@@ -234,7 +252,7 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
                                 <TableRow key={log.id}>
                                     <TableCell>{formatDate(log.createdAt)}</TableCell>
                                     <TableCell>{`${log.user.firstName} ${log.user.lastName}`}</TableCell>
-                                    <TableCell sx={{ fontWeight: 600 }}>
+                                    <TableCell sx={{ fontWeight: 600, color: isDark ? '#60a5fa' : undefined }}>
                                         {log.durationMinutes ? formatDuration(log.durationMinutes) : 'In Progress...'}
                                     </TableCell>
                                     <TableCell>

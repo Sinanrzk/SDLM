@@ -202,8 +202,9 @@ const Calendar: React.FC = () => {
 
             <Paper sx={{
                 p: 2,
-                bgcolor: isDark ? '#0f172a' : '#f8fafc',
+                bgcolor: isDark ? '#0f2137' : '#ffffff',
                 border: isDark ? '1px solid rgba(59, 130, 246, 0.15)' : '1px solid #e2e8f0',
+                boxShadow: isDark ? 'none' : undefined,
             }}>
                 <Box sx={{
                     '& .fc': {
@@ -248,26 +249,27 @@ const Calendar: React.FC = () => {
                         fontWeight: 600,
                         fontSize: '0.8rem',
                         padding: '8px',
-                        color: isDark ? '#3f78c8ff !important' : 'inherit',
-                        borderColor: isDark ? 'rgba(51, 65, 85, 0.5) !important' : undefined,
+                        color: isDark ? '#e2e8f0 !important' : 'inherit',
+                        borderColor: isDark ? 'rgba(59, 130, 246, 0.15) !important' : undefined,
+                        bgcolor: isDark ? '#152a46 !important' : undefined,
                     },
                     '& .fc td': {
-                        borderColor: isDark ? 'rgba(49, 73, 105, 0.5) !important' : undefined,
+                        borderColor: isDark ? 'rgba(59, 130, 246, 0.12) !important' : undefined,
                     },
                     '& .fc-daygrid-day-number': {
-                        color: isDark ? '#9db5d2ff !important' : 'inherit',
+                        color: isDark ? '#94a3b8 !important' : 'inherit',
                     },
                     '& .fc-col-header-cell-cushion': {
-                        color: isDark ? '#847f7fff !important' : 'inherit',
+                        color: isDark ? '#e2e8f0 !important' : 'inherit',
                     },
                     '& .fc-daygrid-day-frame': {
                         minHeight: '80px',
                     },
                     '& .fc-daygrid-day': {
-                        bgcolor: isDark ? '#0f172a !important' : '#f8fafc !important',
+                        bgcolor: isDark ? '#0a1628 !important' : '#ffffff !important',
                     },
                     '& .fc-day-other .fc-daygrid-day-frame': {
-                        bgcolor: isDark ? 'rgba(15, 23, 42, 0.6)' : 'rgba(241, 245, 249, 0.8)',
+                        bgcolor: isDark ? 'rgba(15, 33, 55, 0.4)' : 'rgba(241, 245, 249, 0.8)',
                     },
                     // More events link
                     '& .fc-daygrid-more-link': {
@@ -276,7 +278,7 @@ const Calendar: React.FC = () => {
                     },
                     // Scrollbar on dark
                     '& .fc-scrollgrid': {
-                        borderColor: isDark ? 'rgba(57, 90, 136, 0.5) !important' : undefined,
+                        borderColor: isDark ? 'rgba(59, 130, 246, 0.15) !important' : undefined,
                     },
                 }}>
                     <FullCalendar
@@ -302,13 +304,13 @@ const Calendar: React.FC = () => {
             {/* Date Detail Dialog */}
             <Dialog open={openDateDialog} onClose={() => setOpenDateDialog(false)} maxWidth="sm" fullWidth>
                 <DialogTitle sx={{
-                    bgcolor: isDark ? '#1e293b' : 'primary.main',
+                    bgcolor: isDark ? '#152a46' : 'primary.main',
                     color: 'white',
                     borderBottom: isDark ? '1px solid rgba(59, 130, 246, 0.2)' : 'none',
                 }}>
                     Events on {formatDate(selectedDate)}
                 </DialogTitle>
-                <DialogContent sx={{ bgcolor: isDark ? '#0f172a' : undefined }}>
+                <DialogContent sx={{ bgcolor: isDark ? '#0a1628' : undefined }}>
                     {/* Project deadlines on this date */}
                     {projectsOnDate.length > 0 && (
                         <Box sx={{ mt: 2, mb: 1 }}>

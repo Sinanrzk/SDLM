@@ -115,6 +115,7 @@ const Tasks: React.FC = () => {
     });
 
     const theme = useTheme();
+    const isDark = theme.palette.mode === 'dark';
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const user = useSelector((state: RootState) => state.auth.user);
     const userRole = user?.globalRole || '';
@@ -725,7 +726,7 @@ const Tasks: React.FC = () => {
                 maxWidth="sm"
                 fullWidth
             >
-                <DialogTitle sx={{ bgcolor: 'info.main', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DialogTitle sx={{ bgcolor: isDark ? '#152a46' : '#0288d1', color: 'white', display: 'flex', alignItems: 'center', gap: 1 }}>
                     <AccessTimeIcon />
                     Timer & Time Log — {timerTask?.title}
                 </DialogTitle>
