@@ -22,7 +22,8 @@ const RoleSelect = lazy(() => import('./pages/RoleSelect'));
 const CalendarPage = lazy(() => import('./pages/Calendar'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const ProjectDiscussion = lazy(() => import('./pages/ProjectDiscussion'));
-const PerformancePage = lazy(() => import('./pages/Performance'));
+const PerformanceIndex = lazy(() => import('./pages/Performance'));
+const MemberPerformance = lazy(() => import('./pages/Performance/MemberPerformance'));
 
 // Loading Spinner
 const LoadingFallback = () => (
@@ -84,7 +85,10 @@ const App: React.FC = () => {
           <Route path="profile" element={<Profile />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="performance" element={<PerformancePage />} />
+          <Route path="performance">
+            <Route index element={<PerformanceIndex />} />
+            <Route path="member/:id" element={<MemberPerformance />} />
+          </Route>
         </Route>
       </Routes>
     </Suspense>
