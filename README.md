@@ -2,7 +2,7 @@
   <h1 align="center">🚀 SDLM — Software Development Logistics Management</h1>
   <p align="center">
     A modern, full-stack project management platform built for software development teams.<br/>
-    Manage projects, tasks, bugs, and team collaboration — all in one place.
+    Manage projects, tasks, bugs, time-tracking, and team collaboration — all in one place.
   </p>
 </p>
 
@@ -34,28 +34,27 @@
 
 | Module | Description |
 |--------|-------------|
-| 📊 **Dashboard** | Real-time overview with project stats, task summaries, bug metrics, and interactive Recharts visualizations |
-|  **Advanced Analytics** | Deep insights and reporting generated dynamically from project metrics |
-| 📁 **Project Management** | Full CRUD with status tracking, priority levels, and progress percentages |
-| ✅ **Task Management** | Create, assign, and track tasks with types, story points, subtasks, and time logging |
-| 🐛 **Bug Tracking** | Report and manage bugs with severity/priority levels, reproduction steps, expected vs actual behavior, file attachments, and resolution notes |
-| 💬 **Real-time Chat** | Integrated project chat rooms using Socket.IO for seamless team communication |
-| 🔔 **Notifications & Reminders** | Automated updates for task assignments, bug reports, and scheduled cron jobs |
-| 🐙 **GitHub Integration** | Sync repositories, track commits, and listen to webhooks for real-time repository updates |
-| 👥 **Team Management** | Assign members to projects with specific roles and track team composition |
-| 👤 **User Management** | Admin panel for managing users, roles, and account statuses across the platform |
-|  **User Profiles** | Personal profile management with avatar, department, timezone, and contact info |
+| 📊 **Dashboard & Analytics** | Real-time overview with project stats, task summaries, bug metrics, and interactive Recharts visualizations. Deep insights and reporting generated dynamically. |
+| 📁 **Project Management** | Full CRUD with status tracking, priority levels, and progress percentages. Track team composition and roles seamlessly. |
+| ✅ **Task Management** | Create, assign, and track tasks with types, story points, subtasks, and deadlines. |
+| 🐛 **Bug Tracking** | Report and manage bugs with severity levels, reproduction steps, expected vs actual behavior, and resolution notes. |
+| ⏱️ **Time Tracking** | Built-in start/stop work timers for tasks. Automatically generate work logs to track time spent by developers and testers accurately. |
+| 📈 **Performance Insights** | Role-based performance dashboards. Private metrics for developers/testers and comprehensive team efficiency analytics for Project Managers and Admins. |
+| 💬 **Project Discussions** | Integrated, real-time context-aware chat rooms inside each project dashboard using Socket.IO for seamless team communication. |
+| 🔔 **Notifications & Activity** | Automated updates for task assignments, bug reports, scheduled cron reminders, and a comprehensive activity audit trail. |
+| 🐙 **GitHub Integration** | Sync repositories natively, track commits, and listen to webhooks for real-time repository updates (including local ngrok support). |
+| 👥 **Team & User Management** | Admin panel for managing users, roles. Direct project assignments with access control. Includes rich user profiles. |
 
 ### Platform Capabilities
 
 | Feature | Details |
 |---------|---------|
 | 🔐 **Authentication** | JWT-based login/registration + **Google OAuth 2.0** single sign-on |
-| 🛡️ **Role-Based Access Control** | Hierarchical role system (Admin → Project Manager → Developer → Tester) with middleware-enforced permissions |
+| 🛡️ **Role-Based Access Control** | Hierarchical role system (Admin → Project Manager → Developer → Tester) with middleware-enforced routing and API permissions |
 | 🤖 **Automated CRON Jobs** | Scheduled background tasks to trigger overdue task and bug reminders |
-| ⚡ **Real-Time Updates** | Socket.IO powered WebSocket connections for live chat, notifications, and data sync |
-| 🌙 **Dark Mode** | Elegant midnight blue theme designed for reduced eye strain and modern aesthetics |
-| 🚀 **Performance** | Lazy-loaded pages with code splitting via React Suspense for optimized load times |
+| ⚡ **Real-Time Updates** | Socket.IO powered WebSocket connections for live project discussions, notifications, and data sync |
+| 🌙 **Dark Mode** | Elegant midnight blue theme designed for reduced eye strain and modern SaaS aesthetics |
+| 🚀 **Performance** | Lazy-loaded pages with code splitting via React Suspense for highly optimized load times |
 | 📱 **Responsive Design** | Material-UI based adaptive layouts for desktop, tablet, and mobile |
 
 ---
@@ -68,46 +67,38 @@ SDLM/
 │   ├── src/
 │   │   ├── components/layout/       # MainLayout with sidebar & AppBar
 │   │   ├── hooks/                   # usePermissions (RBAC hook)
-│   │   ├── pages/                   # 15 lazy-loaded page components
+│   │   ├── pages/                   # 15+ lazy-loaded page components
 │   │   │   ├── Dashboard.tsx        #   ├─ Overview stats
 │   │   │   ├── Analytics.tsx        #   ├─ Advanced reporting charts
+│   │   │   ├── Performance/         #   ├─ Role-based KPIs & Performance tracking
 │   │   │   ├── ProjectDashboard.tsx #   ├─ Individual project stats
-│   │   │   ├── ProjectDiscussion.tsx#   ├─ Real-time project discussions
+│   │   │   ├── ProjectDiscussion.tsx#   ├─ Real-time in-project chat
 │   │   │   ├── Activity.tsx         #   ├─ Activity logs & audit trail
-│   │   │   ├── Notifications.tsx    #   ├─ User notifications
-│   │   │   ├── Calendar.tsx         #   ├─ Schedule and deadlines
 │   │   │   ├── Projects.tsx         #   ├─ Project CRUD & tracking
-│   │   │   ├── Tasks.tsx            #   ├─ Task management & filtering
+│   │   │   ├── Tasks.tsx            #   ├─ Task management & time logs
 │   │   │   ├── Bugs.tsx             #   ├─ Bug tracking & resolution
-│   │   │   ├── Team.tsx             #   ├─ Team assignment & roles
-│   │   │   ├── UserManagement.tsx   #   ├─ Admin user management
-│   │   │   ├── Profile.tsx          #   ├─ User profile settings
-│   │   │   ├── RoleSelect.tsx       #   ├─ New user onboarding
-│   │   │   └── Login.tsx            #   └─ Authentication
+│   │   │   ├── ...                  #   └─ Calendar, Team, Profile, etc.
 │   │   ├── services/api.ts          # Axios instance with JWT interceptors
 │   │   ├── store/                   # Redux Toolkit (store + authSlice)
-│   │   └── theme/                   # MUI theme (midnight blue palette)
+│   │   └── theme/                   # Custom MUI midnight blue theme
 │   ├── vercel.json                  # Vercel deployment config
 │   └── vite.config.ts               # Vite build configuration
 │
 ├── server/                          # 🟢 Node.js Backend (Express 5)
 │   ├── prisma/
-│   │   └── schema.prisma           # 12 models, 11 enums
+│   │   └── schema.prisma            # 12+ models, 11 enums
 │   └── src/
 │       ├── config/                  # Database & environment config
-│       ├── controllers/             # 13 controller modules
+│       ├── controllers/             # 14 controller modules
+│       │   ├── timerController.ts   #   ├─ Work time tracking & logs
 │       │   ├── githubController.ts  #   ├─ GitHub webhook processing
 │       │   ├── analyticsController.ts # ├─ Advanced metrics reporting
 │       │   ├── chatController.ts    #   ├─ Real-time messaging hub
-│       │   ├── authController.ts    #   ├─ JWT login/register
-│       │   ├── projectController.ts #   ├─ Project CRUD
-│       │   ├── taskController.ts    #   ├─ Task CRUD
-│       │   ├── bugController.ts     #   ├─ Bug CRUD
-│       │   ├── notificationController.ts # └─ Web notifications
+│       │   ├── ...                  #   └─ Auth, Projects, Tasks, Bugs
 │       ├── middleware/              # Auth (JWT) & RBAC middleware
-│       ├── routes/                  # 7 API route modules
+│       ├── routes/                  # Modular API routes
 │       ├── websocket/socket.ts      # Socket.IO initialization
-│       └── server.ts               # Express app entry point
+│       └── server.ts                # Express app entry point
 │
 └── README.md
 ```
@@ -121,42 +112,28 @@ SDLM/
 | Technology | Version | Purpose |
 |-----------|---------|---------|
 | React | 19.2 | UI library with Suspense & lazy loading |
-| TypeScript | 5.9 | Type safety |
-| Material-UI (MUI) | 7.3 | Component library & theming |
-| Redux Toolkit | 2.11 | Global state management |
+| TypeScript | 5.9 | Type safety and enhanced developer experience |
+| Material-UI (MUI) | 7.3 | Component library & custom theming |
+| Redux Toolkit | 2.11 | Global state management (Auth, UI state) |
 | React Router | 7.13 | Client-side routing & protected routes |
-| Recharts | 3.7 | Data visualization & charts |
-| Axios | 1.13 | HTTP client with JWT interceptors |
-| React Hook Form | 7.71 | Form handling & validation |
-| Yup | 1.7 | Schema validation |
-| Socket.IO Client | 4.8 | Real-time WebSocket communication |
-| date-fns | 4.1 | Date formatting & manipulation |
-| Vite | 7.2 | Build tool & dev server |
+| Recharts | 3.7 | Data visualization, performance charts, and diagrams |
+| Axios | 1.13 | HTTP client with seamless JWT interceptors |
+| React Hook Form & Yup | 7.71 / 1.7 | Robust form handling & schema validation |
+| Socket.IO Client | 4.8 | Real-time WebSocket communication for chat/events |
+| Vite | 7.2 | Ultra-fast build tool & dev server |
 
 ### Backend
 
 | Technology | Version | Purpose |
 |-----------|---------|---------|
-| Node.js + Express | 5.2 | REST API server |
-| TypeScript | 5.9 | Type safety |
-| Prisma ORM | 6.19 | Database ORM & migrations |
-| PostgreSQL | — | Relational database |
+| Node.js + Express | 5.2 | High-performance REST API server |
+| TypeScript | 5.9 | Type safety across the stack |
+| Prisma ORM | 6.19 | Modern Database ORM & typed schema migrations |
+| PostgreSQL | 14+ | Core relational database |
 | JSON Web Tokens | 9.0 | Authentication & session management |
-| Google Auth Library | 10.5 | Google OAuth 2.0 integration |
-| Socket.IO | 4.8 | Real-time WebSocket server |
-| Helmet | 8.1 | HTTP security headers |
-| Morgan | 1.10 | HTTP request logging |
-| Multer | 2.0 | File upload handling |
-| Express Validator | 7.3 | Request validation |
-
-### DevOps & Tooling
-
-| Tool | Purpose |
-|------|---------|
-| Vercel | Frontend hosting & deployment |
-| Render | Backend hosting & deployment |
-| Nodemon | Development hot-reload |
-| ESLint | Code linting & quality |
+| Google Auth Lib | 10.5 | Google OAuth 2.0 integration |
+| Socket.IO | 4.8 | Real-time WebSocket event server |
+| Node-Cron | 4.2 | Background task scheduling |
 
 ---
 
@@ -167,7 +144,7 @@ SDLM/
 - **Node.js** 18+ ([download](https://nodejs.org/))
 - **PostgreSQL** 14+ ([download](https://www.postgresql.org/download/))
 - **npm** (comes with Node.js)
-- **Google OAuth Client ID** (optional, for Google sign-in)
+- **Google OAuth Client ID** (optional, for Google SSO)
 
 ### 1. Clone the Repository
 
@@ -179,17 +156,12 @@ cd SDLM
 ### 2. Backend Setup
 
 ```bash
-# Navigate to server directory
 cd server
-
-# Install dependencies
 npm install
-
-# Create environment file
 cp .env.example .env
 ```
 
-Edit `server/.env` with your configuration:
+Edit `server/.env` to include your connections:
 
 ```env
 DATABASE_URL=postgresql://postgres:password@localhost:5432/logistics_db
@@ -202,25 +174,17 @@ GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID_HERE
 ```
 
 ```bash
-# Push database schema
-npm run db:push
-
-# Start the development server
-npm run dev
+npm run db:push  # Push the database schema
+npm run dev      # Start the development server
 ```
 
-> 💡 **Tip:** Run `npm run db:studio` to open Prisma Studio — a visual database browser at `http://localhost:5555`
+> 💡 **Tip:** Run `npm run db:studio` to open Prisma Studio (port `5555`) to view the database visually.
 
 ### 3. Frontend Setup
 
 ```bash
-# Navigate to client directory (from root)
 cd client
-
-# Install dependencies
 npm install
-
-# Create environment file
 cp .env.example .env
 ```
 
@@ -232,307 +196,162 @@ VITE_GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID_HERE
 ```
 
 ```bash
-# Start the development server
-npm run dev
+npm run dev      # Start the Vite development server
 ```
 
-### 4. Access the Application
+### 4. Access the Platform
 
 | Service | URL |
 |---------|-----|
 | 🌐 Frontend | [http://localhost:5173](http://localhost:5173) |
 | ⚙️ Backend API | [http://localhost:5000](http://localhost:5000) |
-| 🗄️ Prisma Studio | [http://localhost:5555](http://localhost:5555) |
+| 🗄️ Prisma DB Studio | [http://localhost:5555](http://localhost:5555) |
 
 ---
 
 ## 📡 API Reference
 
-All endpoints are prefixed with `/api`. Protected routes require a Bearer token in the `Authorization` header.
+Endpoints are prefixed with `/api`. Protected routes require a Bearer token.
 
-### Authentication (`/api/auth`)
+### Core Resources
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `POST` | `/register` | ❌ | Register a new user account |
-| `POST` | `/login` | ❌ | Login and receive JWT token |
-| `POST` | `/google` | ❌ | Authenticate via Google OAuth |
+| Resource | Endpoints | Description |
+|--------|----------|-------------|
+| **Auth** | `/auth/register`, `/auth/login`, `/auth/google` | User authentication & OAuth integration |
+| **Projects** | `/projects`, `/projects/:id` | Full project lifecycle CRUD |
+| **Tasks** | `/tasks`, `/tasks/:id` | Task tracking including type, status, assignments |
+| **Bugs** | `/bugs`, `/bugs/:id` | Bug tracking mapped to projects |
+| **Users** | `/users`, `/users/profile` | Member directory & profile management |
 
-### Projects (`/api/projects`)
+### System Integrations
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/` | ✅ | Get all projects |
-| `GET` | `/:id` | ✅ | Get project by ID with members |
-| `POST` | `/` | ✅ PM+ | Create a new project |
-| `PUT` | `/:id` | ✅ PM+ | Update project details |
-| `DELETE` | `/:id` | ✅ PM+ | Delete a project |
-| `POST` | `/:id/members` | ✅ PM+ | Add member to project |
-
-### Tasks (`/api/tasks`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/` | ✅ | Get all tasks (with filters) |
-| `GET` | `/:id` | ✅ | Get task details |
-| `POST` | `/` | ✅ | Create a new task |
-| `PUT` | `/:id` | ✅ | Update task |
-| `DELETE` | `/:id` | ✅ | Delete a task |
-
-### Bugs (`/api/bugs`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/` | ✅ | Get all bugs |
-| `GET` | `/:id` | ✅ | Get bug details |
-| `POST` | `/` | ✅ | Report a new bug |
-| `PUT` | `/:id` | ✅ | Update bug |
-| `DELETE` | `/:id` | ✅ | Delete a bug |
-
-### Users (`/api/users`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/` | ✅ | Get all users |
-| `GET` | `/profile` | ✅ | Get current user profile |
-| `PUT` | `/profile` | ✅ | Update current user profile |
-| `PUT` | `/:id/role` | ✅ Admin | Update user role |
-| `DELETE` | `/profile` | ✅ | Delete own account |
-
-### Activities (`/api/activities`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/` | ✅ PM+ | Get activity logs |
-
-### Search (`/api/search`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/` | ✅ | Global search across projects, tasks, bugs |
-
-### Dashboard (`/api/dashboard`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/stats` | ✅ | Get aggregated dashboard statistics |
-
-### Analytics (`/api/analytics`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/projects/status` | ✅ | Get overall project status distribution |
-| `GET` | `/tasks/completion` | ✅ | Get task completion trends over time |
-| `GET` | `/bugs/resolution` | ✅ | Get bug resolution metrics |
-
-### Chat (`/api/chat`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/:projectId/channels` | ✅ | Get all chat channels for a project |
-| `GET` | `/channels/:channelId/messages` | ✅ | Get messages for a specific channel |
-
-### GitHub Integration (`/api/github`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `POST` | `/webhook` | ❌ | Receive webhook events from GitHub |
-| `GET` | `/commits/:projectId` | ✅ | Get recent commits for a project |
-
-### Notifications (`/api/notifications`)
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/` | ✅ | Get current user's notifications |
-| `PUT` | `/:id/read` | ✅ | Mark a notification as read |
-| `PUT` | `/read-all` | ✅ | Mark all notifications as read |
-
-> **Auth Legend:** ❌ = Public, ✅ = Authenticated, PM+ = Project Manager or Admin, Admin = Admin only
+| Resource | Endpoints | Description |
+|--------|----------|-------------|
+| **Timers** | `/timer/start`, `/timer/stop` | Start and stop work sessions for tasks/bugs |
+| **Analytics & Perf.**| `/analytics/*`, `/dashboard/stats` | Deep metrics used by the Performance module |
+| **Activities** | `/activities` | System-wide audit logs and user activity tracking |
+| **Search** | `/search` | Global entity search |
+| **Chat** | `/chat/:projectId/channels` | Contextual project discussion channels |
+| **GitHub** | `/github/webhook`, `/github/commits` | Source control integration |
+| **Notifications** | `/notifications` | Live user alerts module |
 
 ---
 
 ## 🗄️ Database Schema
 
-The application uses **12 Prisma models** with PostgreSQL:
+The architecture relies on high-relational data modeling using Prisma and PostgreSQL.
 
 ```
 ┌──────────────┐      ┌──────────────┐      ┌──────────────┐
 │     User     │──┬──▷│   Project    │──┬──▷│     Task     │
 │              │  │   │              │  │   │              │
-│ • email      │  │   │ • name       │  │   │ • title      │
-│ • globalRole │  │   │ • status     │  │   │ • status     │
-│ • googleId   │  │   │ • priority   │  │   │ • priority   │
-│ • department │  │   │ • progress % │  │   │ • taskType   │
-└──────┬───────┘  │   └──────┬───────┘  │   └──────────────┘
-       │          │          │          │
+│ • role       │  │   │ • status     │  │   │ • type       │
+│ • department │  │   │ • progress % │  │   │ • priority   │
+└──────┬───────┘  │   └──────┬───────┘  │   └──────┬───────┘
+       │          │          │          │          │
        │          │          ▼          │          ▼
        ▼          │   ┌──────────────┐  │   ┌──────────────┐
-┌──────────────┐  │   │     Bug      │  │   │ ChatChannel  │
+┌──────────────┐  │   │     Bug      │  │   │ TaskWorkLog  │
 │ProjectMember │  │   │              │  │   │              │
-│              │  │   │ • severity   │  │   │ • name       │
-│ • role       │  │   │ • status     │  │   └──────┬───────┘
-│ • isActive   │  │   └──────────────┘  │          │
-└──────────────┘  │                     │          ▼
-                  │                     │   ┌──────────────┐
-                  ▼                     │   │ ChatMessage  │
-           ┌──────────────┐             │   │              │
-           │ Notification │             │   │ • content    │
-           │              │             │   └──────────────┘
-           │ • type       │             │
-           │ • isRead     │             ▼
-           └──────────────┘      ┌──────────────┐
-                                 │ ActivityLog  │
-                                 │              │
-                                 │ • action     │
-                                 │ • entityType │
-                                 └──────────────┘
-
-           ┌──────────────┐
-           │    Commit    │
-           │              │
-           │ • hash       │
-           │ • message    │
-           │ • authorName │
-           └──────────────┘
+│              │  │   │ • severity   │  │   │ • duration   │
+│ • limits     │  │   │ • status     │  │   └──────────────┘
+└──────────────┘  │   └──────┬───────┘  │
+                  │          │          │   ┌──────────────┐
+                  ▼          ▼          │   │ ChatChannel  │
+           ┌──────────────┐ ┌──────────────┐│              │
+           │ Notification │ │ BugWorkLog   ││ • project_id │
+           │              │ │              │└──────┬───────┘
+           │ • type       │ │ • duration   │       │
+           └──────────────┘ └──────────────┘       ▼
+                                            ┌──────────────┐
+           ┌──────────────┐                 │ ChatMessage  │
+           │    Commit    │◁─ Github ─      │              │
+           │              │                 │ • content    │
+           │ • hash       │                 └──────────────┘
+           │ • message    │       
+           └──────────────┘       ┌──────────────┐
+                                  │ ActivityLog  │
+                                  │              │
+                                  │ • action     │
+                                  └──────────────┘
 ```
 
-### Key Enums
+**Key Data Relationships:**
+- **Users** interact with the system via RBAC, logging time via **WorkLogs**.
+- **Projects** serve as the anchor for **Tasks**, **Bugs**, **ChatChannels**, and **Commits**.
+- **Time Tracking** acts as a bridge between Users and their assigned Tasks/Bugs.
 
-| Enum | Values |
-|------|--------|
-| **Role** | `ADMIN`, `PROJECT_MANAGER`, `DEVELOPER`, `TESTER` |
-| **ProjectStatus** | `PLANNING`, `ACTIVE`, `ON_HOLD`, `COMPLETED`, `CANCELLED` |
-| **TaskStatus** | `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `COMPLETED`, `BLOCKED` |
-| **TaskType** | `DEVELOPMENT`, `DESIGN`, `TESTING`, `DOCUMENTATION`, `REVIEW` |
-| **BugSeverity** | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
-| **BugStatus** | `OPEN`, `IN_PROGRESS`, `RESOLVED`, `VERIFIED`, `CLOSED`, `WONT_FIX`, `UNRESOLVED` |
-| **Priority** | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
+> See `server/prisma/schema.prisma` for the total data model involving over 12 primary entities and 11 descriptive enums.
 
 ---
 
 ## 🔐 Role-Based Access Control (RBAC)
 
-SDLM uses a **hierarchical role system** with middleware-enforced permissions:
+SDLM enforces stringent security paradigms:
 
-```
-ADMIN (100)
-  └─▷ PROJECT_MANAGER (50)
-        └─▷ DEVELOPER (25)
-              └─▷ DESIGNER (25)
-                    └─▷ USER (10)
-```
-
-| Role | Level | Permissions |
+| Role | Level | Primary Permissions |
 |------|-------|-------------|
-| **Admin** | 100 | Full platform access. Manage users, roles, and all resources |
-| **Project Manager** | 50 | Create/manage projects, assign tasks, manage team members |
-| **Developer** | 25 | View projects, manage assigned tasks, report and resolve bugs |
-| **Designer** | 25 | View projects, manage assigned design tasks |
-| **User** | 10 | Basic access, view-only on most resources |
+| **Admin** | 100 | Unrestricted platform access. User and system configuration management. |
+| **Project Manager** | 50 | Create projects, view team performance metrics, manage members, full project edit rights. |
+| **Developer** | 25 | View projects, manage tasks, log time, report/resolve bugs, view personal performance. |
+| **Tester** | 25 | Specialized UI access geared toward reporting bugs and verifying resolutions. |
 
 ---
 
-## 🎨 Theme & Design
+## 🎨 Theme & Design System
 
-The application features a custom **Midnight Blue** dark theme optimized for developer productivity:
+The application utilizes a custom **Midnight Blue** dark theme, explicitly curated for developer interfaces:
 
-| Token | Color | Usage |
-|-------|-------|-------|
-| Deep Midnight | `#0a1628` `#0f2137` `#152a46` | Backgrounds & surfaces |
-| Electric Blue | `#2563eb` `#3b82f6` `#60a5fa` | Primary actions & accents |
-| Cool Slate | `#1e293b` `#334155` `#475569` | Cards, borders & secondary surfaces |
+- **Deep Midnight** (`#0a1628`): Backdrops emphasizing contrast
+- **Electric Blue** (`#2563eb`): Primary calls to action and active states
+- **Cool Slate** (`#1e293b`): Subtle elevations for interactive cards
 
-**Design principles:**
-- 🌙 Dark-first design for reduced eye strain
-- 📐 Consistent spacing and typography via MUI's design system
-- ✨ Smooth transitions and loading states (Suspense + skeleton loaders)
+**UX Pillars:**
+- 🌙 **Eye Strain Reduction**: Dark-first SaaS aesthetics.
+- 📐 **Consistency**: Grid-based alignments driven by MUI.
+- ✨ **Fluid State**: Skeleton loaders alongside React Suspense for asynchronous rendering gracefully.
 
 ---
 
 ## 🌐 Deployment
 
-### Frontend → Vercel
+### Frontend (Vercel)
 
-The frontend is configured for **Vercel** deployment:
+The Vite frontend is pre-configured for Vercel deployment:
 
 ```bash
-# From the client directory
-npm run build    # Builds to dist/
+npm run build    # Output to dist/
 ```
+Ensure Vercel environment targets:
+- `VITE_API_URL` -> Production backend
+- `VITE_GOOGLE_CLIENT_ID` -> Google OAuth Production Client
 
-Set these environment variables on Vercel:
+### Backend (Render / Heroku)
 
-| Variable | Value |
-|----------|-------|
-| `VITE_API_URL` | `https://your-backend.onrender.com/api` |
-| `VITE_GOOGLE_CLIENT_ID` | Your Google OAuth Client ID |
+Pre-configured for Node environments:
 
-### Backend → Render
-
-The backend is configured for **Render** deployment:
-
-| Setting | Value |
-|---------|-------|
-| **Build Command** | `npm install && npm run build` |
-| **Start Command** | `npm start` |
-| **Environment** | Node |
-
-Required environment variables on Render:
-
-| Variable | Value |
-|----------|-------|
-| `DATABASE_URL` | Your PostgreSQL connection string |
-| `JWT_SECRET` | Secure random string |
-| `JWT_REFRESH_SECRET` | Secure random string |
-| `FRONTEND_URL` | `https://your-app.vercel.app` |
-| `GOOGLE_CLIENT_ID` | Your Google OAuth Client ID |
-| `NODE_ENV` | `production` |
-| `PORT` | `5000` |
-
----
-
-## 📜 Available Scripts
-
-### Client
-
-| Script | Command | Description |
-|--------|---------|-------------|
-| Dev | `npm run dev` | Start Vite dev server on port 5173 |
-| Build | `npm run build` | TypeScript compile + Vite production build |
-| Preview | `npm run preview` | Preview production build locally |
-| Lint | `npm run lint` | Run ESLint on source files |
-
-### Server
-
-| Script | Command | Description |
-|--------|---------|-------------|
-| Dev | `npm run dev` | Start with Nodemon (hot-reload) |
-| Build | `npm run build` | Compile TypeScript + generate Prisma client |
-| Start | `npm start` | Push DB schema + start production server |
-| DB Push | `npm run db:push` | Sync Prisma schema with database |
-| DB Studio | `npm run db:studio` | Open Prisma Studio GUI |
+- **Build**: `npm install && npm run build`
+- **Start**: `npm start`
+- Inject production keys (`DATABASE_URL`, `JWT_SECRET`, etc.) via dashboard variables.
 
 ---
 
 ## 🤝 Contributing
 
 1. **Fork** the repository
-2. **Create** a feature branch: `git checkout -b feature/amazing-feature`
-3. **Commit** your changes: `git commit -m 'Add amazing feature'`
-4. **Push** to the branch: `git push origin feature/amazing-feature`
+2. **Create** a feature branch: `git checkout -b feature/impactful-change`
+3. **Commit**: `git commit -m 'Added impactful change'`
+4. **Push**: `git push origin feature/impactful-change`
 5. **Open** a Pull Request
 
 ---
 
 ## 📄 License
 
-This project is for educational purposes.
+This project is built for educational and portfolio demonstration purposes.
 
 ---
 
 ## 👤 Author
 
 **Sinan** — [GitHub](https://github.com/Sinanrzk)
-
----
-
