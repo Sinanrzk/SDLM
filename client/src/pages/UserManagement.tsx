@@ -40,7 +40,7 @@ const UserManagement: React.FC = () => {
             const response = await api.get('/users');
             setUsers(response.data);
             setError('');
-        } catch (err: any) {
+        } catch (err) {
             console.error('Error fetching users:', err);
             setError('Failed to load users. You may not have permission.');
         } finally {

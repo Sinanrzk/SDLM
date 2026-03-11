@@ -100,7 +100,7 @@ const ProjectDiscussion: React.FC = () => {
             }
         };
         fetchChannels();
-    }, [projectId]);
+    }, [projectId, selectedChannel]);
 
     // Fetch messages when channel changes
     useEffect(() => {

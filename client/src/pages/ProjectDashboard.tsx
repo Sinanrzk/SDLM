@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import {
     Box, Typography, Paper, Card, CardContent, Grid, Chip,
@@ -122,13 +122,7 @@ const ProjectDashboard: React.FC = () => {
     const [recentCommits, setRecentCommits] = useState<CommitData[]>([]);
     const [totalTasks, setTotalTasks] = useState(0);
 
-    useEffect(() => {
-        if (projectId) {
-            fetchDashboardData();
-        }
-    }, [projectId]);
-
-    const fetchDashboardData = async () => {
+    const fetchDashboardData = useCallback(async () => {
         try {
             setLoading(true);
             const [tasksRes, bugsRes, membersRes, commitsRes] = await Promise.all([
@@ -166,7 +160,13 @@ const ProjectDashboard: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [projectId]);
+
+    useEffect(() => {
+        if (projectId) {
+            fetchDashboardData();
+        }
+    }, [projectId, fetchDashboardData]);
 
     const completedTasks = taskSummary.find(s => s.status === 'COMPLETED')?._count.id || 0;
     const openBugs = recentBugs.filter(b => b.status === 'OPEN' || b.status === 'IN_PROGRESS').length;

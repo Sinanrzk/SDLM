@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import {
     Box, Typography, Paper, Dialog, DialogTitle, DialogContent,
     List, ListItem, ListItemText, Chip, Snackbar, Alert, useTheme
@@ -62,28 +62,29 @@ const Calendar: React.FC = () => {
     const userRole = user?.globalRole || '';
     const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
 
-    useEffect(() => {
-        fetchTasks();
-        fetchProjects();
-    }, []);
-
-    const fetchTasks = async () => {
+    const fetchTasks = useCallback(async () => {
         try {
             const response = await api.get('/tasks');
             setTasks(response.data);
         } catch (error) {
             console.error('Error fetching tasks:', error);
         }
-    };
+    }, []);
 
-    const fetchProjects = async () => {
+    const fetchProjects = useCallback(async () => {
         try {
             const response = await api.get('/projects');
             setProjects(response.data);
         } catch (error) {
             console.error('Error fetching projects:', error);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        fetchTasks();
+        fetchProjects();
+    }, [fetchTasks, fetchProjects]);
 
     const getProjectName = (projectId: string) =>
         projects.find((p) => p.id === projectId)?.name || '';
@@ -176,9 +177,10 @@ const Calendar: React.FC = () => {
                 prev.map((t) => (t.id === taskId ? { ...t, dueDate: newDate } : t))
             );
             setSnackbar({ open: true, message: 'Task rescheduled', severity: 'success' });
-        } catch (error: any) {
+        } catch (error: unknown) {
             info.revert();
-            setSnackbar({ open: true, message: error.response?.data?.message || 'Failed to reschedule', severity: 'error' });
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Failed to reschedule';
+            setSnackbar({ open: true, message: msg, severity: 'error' });
         }
     };
 
@@ -220,7 +222,7 @@ const Calendar: React.FC = () => {
                         borderColor: '#2563eb !important',
                         color: '#fff !important',
                         fontSize: '0.8rem !important',
-                        textTransform: 'capitalize !important' as any,
+                        textTransform: 'capitalize !important' as const,
                     },
                     '& .fc-button:hover': {
                         bgcolor: '#1d4ed8 !important',

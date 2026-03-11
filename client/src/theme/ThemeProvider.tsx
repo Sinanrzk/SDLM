@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState, useEffect } from 'react';
+import React, { createContext, useContext, useMemo, useState } from 'react';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import { createAppTheme } from './theme';
 
@@ -12,18 +12,13 @@ const ThemeContext = createContext<ThemeContextType>({
     toggleTheme: () => { },
 });
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useThemeMode = () => useContext(ThemeContext);
 
 export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [mode, setMode] = useState<'light' | 'dark'>('dark');
-
-    useEffect(() => {
-        // Load theme preference from localStorage
-        const savedMode = localStorage.getItem('themeMode') as 'light' | 'dark' | null;
-        if (savedMode) {
-            setMode(savedMode);
-        }
-    }, []);
+    const [mode, setMode] = useState<'light' | 'dark'>(() => {
+        return (localStorage.getItem('themeMode') as 'light' | 'dark') || 'dark';
+    });
 
     const toggleTheme = () => {
         setMode((prevMode) => {

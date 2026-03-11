@@ -7,7 +7,7 @@ import {
     Container, Box, Typography, Alert, Paper,
     TextField, Button, Divider, Collapse, IconButton, CircularProgress
 } from '@mui/material';
-import { GoogleLogin } from '@react-oauth/google';
+import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import type { RootState } from '../store/store';
@@ -30,7 +30,7 @@ const Login: React.FC = () => {
     const [regFirstName, setRegFirstName] = useState('');
     const [regLastName, setRegLastName] = useState('');
 
-    const handleGoogleSuccess = async (credentialResponse: any) => {
+    const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
         dispatch(loginStart());
         try {
             const response = await api.post('/auth/google', { token: credentialResponse.credential });
@@ -38,8 +38,9 @@ const Login: React.FC = () => {
 
             const isNew = response.data.isNewUser;
             navigate(isNew ? '/select-role' : '/');
-        } catch (err: any) {
-            dispatch(loginFailure(err.response?.data?.message || 'Google Login failed'));
+        } catch (err: unknown) {
+            const msg = (err as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Google Login failed';
+            dispatch(loginFailure(msg));
         }
     };
 
@@ -56,8 +57,9 @@ const Login: React.FC = () => {
 
             const isNew = response.data.isNewUser;
             navigate(isNew ? '/select-role' : '/');
-        } catch (err: any) {
-            dispatch(loginFailure(err.response?.data?.message || 'Login failed'));
+        } catch (err: unknown) {
+            const msg = (err as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Login failed';
+            dispatch(loginFailure(msg));
         } finally {
             setLoading(false);
         }
@@ -76,8 +78,9 @@ const Login: React.FC = () => {
             });
             dispatch(loginSuccess(response.data));
             navigate('/select-role');
-        } catch (err: any) {
-            dispatch(loginFailure(err.response?.data?.message || 'Registration failed'));
+        } catch (err: unknown) {
+            const msg = (err as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Registration failed';
+            dispatch(loginFailure(msg));
         } finally {
             setLoading(false);
         }

@@ -124,17 +124,7 @@ const Tasks: React.FC = () => {
     // Count overdue tasks
     const overdueTaskCount = tasks.filter(isTaskOverdue).length;
 
-    useEffect(() => {
-        fetchTasks();
-        fetchProjects();
-        if (isPMOrAdmin && projectId) {
-            fetchTeamMembers(projectId);
-        }
-        // Trigger overdue check to create notifications
-        api.post('/notifications/check-overdue').catch(() => { });
-    }, [projectId]);
-
-    const fetchTasks = async () => {
+    const fetchTasks = useCallback(async () => {
         try {
             const url = projectId ? `/tasks?projectId=${projectId}` : '/tasks';
             const response = await api.get(url);
@@ -142,18 +132,18 @@ const Tasks: React.FC = () => {
         } catch (error) {
             console.error('Error fetching tasks:', error);
         }
-    };
+    }, [projectId]);
 
-    const fetchProjects = async () => {
+    const fetchProjects = useCallback(async () => {
         try {
             const response = await api.get('/projects');
             setProjects(response.data);
         } catch (error) {
             console.error('Error fetching projects:', error);
         }
-    };
+    }, []);
 
-    const fetchTeamMembers = async (pid?: string) => {
+    const fetchTeamMembers = useCallback(async (pid?: string) => {
         const targetProjectId = pid || projectId;
         if (!targetProjectId) return;
         try {
@@ -162,7 +152,17 @@ const Tasks: React.FC = () => {
         } catch (error) {
             console.error('Error fetching team members:', error);
         }
-    };
+    }, [projectId]);
+
+    useEffect(() => {
+        fetchTasks();
+        fetchProjects();
+        if (isPMOrAdmin && projectId) {
+            fetchTeamMembers(projectId);
+        }
+        // Trigger overdue check to create notifications
+        api.post('/notifications/check-overdue').catch(() => { });
+    }, [projectId, fetchTasks, fetchProjects, fetchTeamMembers, isPMOrAdmin]);
 
     const handleOpenDialog = (task?: Task) => {
         let initialProjectId = '';
@@ -220,7 +220,7 @@ const Tasks: React.FC = () => {
         }
 
         try {
-            const submitData: any = {
+            const submitData: Record<string, unknown> = {
                 ...formData,
                 dueDate: formData.dueDate || null,
                 assignedToId: formData.assignedToId || null,
@@ -236,9 +236,10 @@ const Tasks: React.FC = () => {
             }
             fetchTasks();
             handleCloseDialog();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error saving task:', error);
-            alert(error.response?.data?.message || 'Error saving task');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error saving task';
+            alert(msg);
         }
     };
 
@@ -247,9 +248,10 @@ const Tasks: React.FC = () => {
         try {
             await api.delete(`/tasks/${taskToDelete.id}`);
             fetchTasks();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error deleting task:', error);
-            alert(error.response?.data?.message || 'Error deleting task');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error deleting task';
+            alert(msg);
         } finally {
             setTaskToDelete(null);
         }
@@ -291,12 +293,13 @@ const Tasks: React.FC = () => {
         try {
             await api.put(`/tasks/${taskId}`, { status: newStatus });
             setSnackbar({ open: true, message: `Moved to ${statusLabels[newStatus]}`, severity: 'success' });
-        } catch (error: any) {
+        } catch (error: unknown) {
             // Revert on failure
             setTasks(previousTasks);
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Failed to update task status';
             setSnackbar({
                 open: true,
-                message: error.response?.data?.message || 'Failed to update task status',
+                message: msg,
                 severity: 'error',
             });
         }

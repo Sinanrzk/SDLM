@@ -128,12 +128,13 @@ const MainLayout: React.FC = () => {
         try {
             const response = await api.get('/notifications');
             setUnreadCount(response.data.unreadCount || 0);
-        } catch (error) {
+        } catch {
             // silently fail
         }
     }, []);
 
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchUnreadCount();
         const interval = setInterval(fetchUnreadCount, 30000);
         return () => clearInterval(interval);
@@ -141,6 +142,7 @@ const MainLayout: React.FC = () => {
 
     useEffect(() => {
         if (isMobile) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setOpen(false);
         }
     }, [location.pathname, isMobile]);

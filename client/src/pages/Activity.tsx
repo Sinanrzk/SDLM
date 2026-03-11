@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Paper, Table, TableHead, TableBody, TableRow, TableCell,
     TableContainer, Chip, TablePagination, CircularProgress
@@ -41,11 +41,7 @@ const Activity: React.FC = () => {
     const [rowsPerPage, setRowsPerPage] = useState(20);
     const [total, setTotal] = useState(0);
 
-    useEffect(() => {
-        fetchActivities();
-    }, [page, rowsPerPage, projectId]);
-
-    const fetchActivities = async () => {
+    const fetchActivities = useCallback(async () => {
         try {
             setLoading(true);
             let url = `/activities?page=${page + 1}&limit=${rowsPerPage}`;
@@ -58,7 +54,11 @@ const Activity: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [page, rowsPerPage, projectId]);
+
+    useEffect(() => {
+        fetchActivities();
+    }, [fetchActivities]);
 
     return (
         <Box>

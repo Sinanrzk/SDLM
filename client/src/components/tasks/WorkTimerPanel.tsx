@@ -122,9 +122,10 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
             await api.post('/timer/start', body);
             await fetchTimerData();
             window.dispatchEvent(new Event('timer-sync'));
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error starting timer', error);
-            alert(error.response?.data?.message || 'Error starting timer');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error starting timer';
+            alert(msg);
         } finally {
             setActionLoading(false);
         }
@@ -137,9 +138,10 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
             await api.post('/timer/stop', { timerId: activeTimer.id, type: entityType });
             await fetchTimerData();
             window.dispatchEvent(new Event('timer-sync'));
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error stopping timer', error);
-            alert(error.response?.data?.message || 'Error stopping timer');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error stopping timer';
+            alert(msg);
         } finally {
             setActionLoading(false);
         }

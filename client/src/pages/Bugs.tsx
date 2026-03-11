@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
@@ -95,15 +95,7 @@ const Bugs: React.FC = () => {
     const canReportBugs = userRole === 'ADMIN' || userRole === 'TESTER';
     const canDeleteBugs = isPMOrAdmin || userRole === 'TESTER';
 
-    useEffect(() => {
-        fetchBugs();
-        fetchProjects();
-        if (isPMOrAdmin) {
-            fetchTeamMembers();
-        }
-    }, [projectId]);
-
-    const fetchBugs = async () => {
+    const fetchBugs = useCallback(async () => {
         try {
             const url = projectId ? `/bugs?projectId=${projectId}` : '/bugs';
             const response = await api.get(url);
@@ -111,25 +103,33 @@ const Bugs: React.FC = () => {
         } catch (error) {
             console.error('Error fetching bugs:', error);
         }
-    };
+    }, [projectId]);
 
-    const fetchProjects = async () => {
+    const fetchProjects = useCallback(async () => {
         try {
             const response = await api.get('/projects');
             setProjects(response.data);
         } catch (error) {
             console.error('Error fetching projects:', error);
         }
-    };
+    }, []);
 
-    const fetchTeamMembers = async () => {
+    const fetchTeamMembers = useCallback(async () => {
         try {
             const response = await api.get('/users');
             setTeamMembers(response.data);
         } catch (error) {
             console.error('Error fetching team members:', error);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        fetchBugs();
+        fetchProjects();
+        if (isPMOrAdmin) {
+            fetchTeamMembers();
+        }
+    }, [projectId, fetchBugs, fetchProjects, fetchTeamMembers, isPMOrAdmin]);
 
     const handleOpenDialog = (bug?: Bug) => {
         if (bug) {
@@ -163,7 +163,7 @@ const Bugs: React.FC = () => {
 
     const handleSubmit = async () => {
         try {
-            const submitData: any = {
+            const submitData: Record<string, unknown> = {
                 ...formData,
                 assignedToId: formData.assignedToId || null,
             };
@@ -178,9 +178,10 @@ const Bugs: React.FC = () => {
             }
             fetchBugs();
             handleCloseDialog();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error saving bug:', error);
-            alert(error.response?.data?.message || 'Error saving bug');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error saving bug';
+            alert(msg);
         }
     };
 
@@ -188,9 +189,10 @@ const Bugs: React.FC = () => {
         try {
             await api.put(`/bugs/${bugId}`, { assignedToId: newAssigneeId || null });
             fetchBugs();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error assigning bug:', error);
-            alert(error.response?.data?.message || 'Error assigning bug');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error assigning bug';
+            alert(msg);
         }
     };
 
@@ -199,9 +201,10 @@ const Bugs: React.FC = () => {
         try {
             await api.delete(`/bugs/${bugToDelete.id}`);
             fetchBugs();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error deleting bug:', error);
-            alert(error.response?.data?.message || 'Error deleting bug');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error deleting bug';
+            alert(msg);
         } finally {
             setBugToDelete(null);
         }
@@ -219,9 +222,10 @@ const Bugs: React.FC = () => {
         try {
             await api.put(`/bugs/${bugId}`, { status: newStatus });
             fetchBugs();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error updating bug status:', error);
-            alert(error.response?.data?.message || 'Error updating bug status');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error updating bug status';
+            alert(msg);
         }
     };
 
@@ -478,8 +482,8 @@ const Bugs: React.FC = () => {
                                     variant="filled"
                                 />
                                 <Box display="flex" gap={2}>
-                                    <Chip label={`Severity: ${formData.severity}`} color={severityColors[formData.severity] as any || 'default'} />
-                                    <Chip label={`Status: ${formData.status}`} color={statusColors[formData.status] as any || 'default'} />
+                                    <Chip label={`Severity: ${formData.severity}`} sx={{ bgcolor: severityColors[formData.severity] || undefined }} />
+                                    <Chip label={`Status: ${formData.status}`} sx={{ bgcolor: statusColors[formData.status] || undefined }} />
                                 </Box>
 
                                 <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Assign Developer</Typography>
@@ -553,7 +557,7 @@ const Bugs: React.FC = () => {
                                         <Select
                                             value={formData.status}
                                             label="Status"
-                                            onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
+                                            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                                             disabled={editingBug.status === 'OPEN'}
                                         >
                                             <MenuItem value={formData.status}>{formData.status.replace('_', ' ')}</MenuItem>

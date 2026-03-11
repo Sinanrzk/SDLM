@@ -52,8 +52,9 @@ const RoleSelect: React.FC = () => {
             const response = await api.put('/users/profile/role', { role: selectedRole });
             dispatch(loginSuccess({ user: response.data.user, accessToken: response.data.accessToken }));
             navigate('/');
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to set role');
+        } catch (err: unknown) {
+            const msg = (err as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Failed to set role';
+            setError(msg);
         } finally {
             setLoading(false);
         }

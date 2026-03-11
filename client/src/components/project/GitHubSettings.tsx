@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box, Typography, Paper, TextField, Button, CircularProgress,
     IconButton, Tooltip, InputAdornment, Alert
@@ -27,29 +27,27 @@ const GitHubSettings: React.FC<GitHubSettingsProps> = ({ projectId }) => {
 
     const webhookUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/github/webhook/${projectId}`;
 
-    useEffect(() => {
-        if (projectId) {
-            fetchProject();
-        }
-    }, [projectId]);
-
-    const fetchProject = async () => {
+    const fetchProject = useCallback(async () => {
         try {
             setLoading(true);
             const res = await api.get(`/projects`);
-            // Find the specific project because the API might not have a GET /projects/:id depending on setup
-            // Wait, standard setup usually has GET by ID, but let's be safe:
-            const project = res.data.find((p: any) => p.id === projectId);
+            const project = res.data.find((p: { id: string }) => p.id === projectId);
             if (project) {
                 setGithubRepo(project.githubRepo || '');
                 setGithubWebhookSecret(project.githubWebhookSecret || '');
             }
-        } catch (err: any) {
+        } catch {
             setError('Failed to load project details');
         } finally {
             setLoading(false);
         }
-    };
+    }, [projectId]);
+
+    useEffect(() => {
+        if (projectId) {
+            fetchProject();
+        }
+    }, [projectId, fetchProject]);
 
     const handleSave = async () => {
         try {
@@ -61,8 +59,9 @@ const GitHubSettings: React.FC<GitHubSettingsProps> = ({ projectId }) => {
                 githubWebhookSecret
             });
             setSuccessMessage('GitHub settings updated successfully');
-        } catch (err: any) {
-            setError(err.response?.data?.error || 'Failed to update GitHub settings');
+        } catch (err: unknown) {
+            const msg = (err as import('axios').AxiosError<{error?: string}>)?.response?.data?.error || 'Failed to update GitHub settings';
+            setError(msg);
         } finally {
             setSaving(false);
         }

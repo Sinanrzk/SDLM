@@ -294,7 +294,7 @@ const Analytics: React.FC = () => {
                                         {card.label}
                                     </Typography>
                                     <Typography variant="h4" sx={{ fontWeight: 700, color: card.gradient[0], my: 0.5 }}>
-                                        <AnimatedNumber value={card.value} suffix={(card as any).suffix || ''} />
+                                        <AnimatedNumber value={card.value} suffix={card.suffix || ''} />
                                     </Typography>
                                     <Typography variant="caption" sx={{ opacity: 0.5, fontSize: '0.7rem' }}>
                                         {card.sub}

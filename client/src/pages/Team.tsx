@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
@@ -78,30 +78,19 @@ const Team: React.FC = () => {
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
     const [timeLogMember, setTimeLogMember] = useState<ProjectMember | null>(null);
-    const [memberWorkLogs, setMemberWorkLogs] = useState<{ taskWorkLogs: any[]; bugWorkLogs: any[] }>({ taskWorkLogs: [], bugWorkLogs: [] });
+    const [memberWorkLogs, setMemberWorkLogs] = useState<{ taskWorkLogs: { id: string; durationMinutes?: number; task?: { id: string; title: string }; createdAt: string }[]; bugWorkLogs: { id: string; durationMinutes?: number; bug?: { id: string; title: string }; createdAt: string }[] }>({ taskWorkLogs: [], bugWorkLogs: [] });
     const [loadingWorkLogs, setLoadingWorkLogs] = useState(false);
 
-    useEffect(() => {
-        fetchUsers();
-        fetchProjects();
-    }, []);
-
-    useEffect(() => {
-        if (selectedProject) {
-            fetchProjectMembers(selectedProject);
-        }
-    }, [selectedProject]);
-
-    const fetchUsers = async () => {
+    const fetchUsers = useCallback(async () => {
         try {
             const response = await api.get('/users');
             setUsers(response.data);
         } catch (error) {
             console.error('Error fetching users:', error);
         }
-    };
+    }, []);
 
-    const fetchProjects = async () => {
+    const fetchProjects = useCallback(async () => {
         try {
             const response = await api.get('/projects');
             setProjects(response.data);
@@ -113,22 +102,34 @@ const Team: React.FC = () => {
         } catch (error) {
             console.error('Error fetching projects:', error);
         }
-    };
+    }, [routeProjectId, selectedProject]);
 
-    const fetchProjectMembers = async (projectId: string) => {
+    const fetchProjectMembers = useCallback(async (projectId: string) => {
         try {
             const response = await api.get(`/users/project/${projectId}/members`);
             setProjectMembers(response.data);
             setAccessDenied(false);
-        } catch (error: any) {
-            if (error.response?.status === 403) {
+        } catch (error: unknown) {
+            const axiosErr = error as import('axios').AxiosError<{message?: string}>;
+            if (axiosErr.response?.status === 403) {
                 setAccessDenied(true);
                 setProjectMembers([]);
             } else {
                 console.error('Error fetching members:', error);
             }
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        fetchUsers();
+        fetchProjects();
+    }, [fetchUsers, fetchProjects]);
+
+    useEffect(() => {
+        if (selectedProject) {
+            fetchProjectMembers(selectedProject);
+        }
+    }, [selectedProject, fetchProjectMembers]);
 
     const handleAddMembers = async () => {
         if (selectedUserIds.length === 0 || !selectedProject) return;
@@ -139,8 +140,9 @@ const Team: React.FC = () => {
             setOpenDialog(false);
             setSelectedUserIds([]);
             setMemberSearchQuery('');
-        } catch (error: any) {
-            alert(error.response?.data?.message || 'Error adding members');
+        } catch (error: unknown) {
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error adding members';
+            alert(msg);
         }
     };
 
@@ -170,8 +172,9 @@ const Team: React.FC = () => {
             });
             fetchProjectMembers(selectedProject);
             closeRemoveDialog();
-        } catch (error: any) {
-            alert(error.response?.data?.message || 'Error removing member');
+        } catch (error: unknown) {
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error removing member';
+            alert(msg);
         }
     };
 
@@ -537,14 +540,14 @@ const Team: React.FC = () => {
                             <Skeleton variant="rectangular" height={120} sx={{ borderRadius: 1 }} />
                         </Box>
                     ) : (() => {
-                        const totalTaskMinutes = memberWorkLogs.taskWorkLogs.reduce((sum: number, l: any) => sum + (l.durationMinutes || 0), 0);
-                        const totalBugMinutes = memberWorkLogs.bugWorkLogs.reduce((sum: number, l: any) => sum + (l.durationMinutes || 0), 0);
+                        const totalTaskMinutes = memberWorkLogs.taskWorkLogs.reduce((sum: number, l: { durationMinutes?: number }) => sum + (l.durationMinutes || 0), 0);
+                        const totalBugMinutes = memberWorkLogs.bugWorkLogs.reduce((sum: number, l: { durationMinutes?: number }) => sum + (l.durationMinutes || 0), 0);
                         const totalMinutes = totalTaskMinutes + totalBugMinutes;
                         const hasAnyLogs = memberWorkLogs.taskWorkLogs.length > 0 || memberWorkLogs.bugWorkLogs.length > 0;
 
                         // Group task logs by task title
-                        const taskGrouped: Record<string, { title: string; totalMinutes: number; entries: any[] }> = {};
-                        memberWorkLogs.taskWorkLogs.forEach((log: any) => {
+                        const taskGrouped: Record<string, { title: string; totalMinutes: number; entries: { id: string; durationMinutes?: number; task?: { id: string; title: string }; createdAt: string }[] }> = {};
+                        memberWorkLogs.taskWorkLogs.forEach((log: { id: string; durationMinutes?: number; task?: { id: string; title: string }; createdAt: string }) => {
                             const key = log.task?.id || log.id;
                             if (!taskGrouped[key]) {
                                 taskGrouped[key] = { title: log.task?.title || 'Unknown Task', totalMinutes: 0, entries: [] };
@@ -554,8 +557,8 @@ const Team: React.FC = () => {
                         });
 
                         // Group bug logs by bug title
-                        const bugGrouped: Record<string, { title: string; totalMinutes: number; entries: any[] }> = {};
-                        memberWorkLogs.bugWorkLogs.forEach((log: any) => {
+                        const bugGrouped: Record<string, { title: string; totalMinutes: number; entries: { id: string; durationMinutes?: number; bug?: { id: string; title: string }; createdAt: string }[] }> = {};
+                        memberWorkLogs.bugWorkLogs.forEach((log: { id: string; durationMinutes?: number; bug?: { id: string; title: string }; createdAt: string }) => {
                             const key = log.bug?.id || log.id;
                             if (!bugGrouped[key]) {
                                 bugGrouped[key] = { title: log.bug?.title || 'Unknown Bug', totalMinutes: 0, entries: [] };
@@ -624,7 +627,7 @@ const Team: React.FC = () => {
                                                 </Box>
                                                 <Table size="small">
                                                     <TableBody>
-                                                        {group.entries.map((log: any) => (
+                                                        {group.entries.map((log: { id: string; durationMinutes?: number; createdAt: string }) => (
                                                             <TableRow key={log.id}>
                                                                 <TableCell sx={{ pl: 3 }}>{formatDate(log.createdAt)}</TableCell>
                                                                 <TableCell align="right" sx={{ fontWeight: 500 }}>
@@ -655,7 +658,7 @@ const Team: React.FC = () => {
                                                 </Box>
                                                 <Table size="small">
                                                     <TableBody>
-                                                        {group.entries.map((log: any) => (
+                                                        {group.entries.map((log: { id: string; durationMinutes?: number; createdAt: string }) => (
                                                             <TableRow key={log.id}>
                                                                 <TableCell sx={{ pl: 3 }}>{formatDate(log.createdAt)}</TableCell>
                                                                 <TableCell align="right" sx={{ fontWeight: 500 }}>

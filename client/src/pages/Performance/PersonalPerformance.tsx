@@ -222,9 +222,9 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                             { title: 'Avg Bug Fix Time', value: productivity.avgBugFixTime, desc: 'Per resolved bug', icon: <TimerIcon />, color: 'info' }
                         ].map((metric, i) => (
                             <Grid size={{ xs: 12 }} key={i}>
-                                <Card sx={{ ...cardStyle, bgcolor: isDark ? alpha((theme.palette as any)[metric.color].main, 0.05) : alpha((theme.palette as any)[metric.color].main, 0.02) }}>
+                                <Card sx={{ ...cardStyle, bgcolor: isDark ? alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.05) : alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.02) }}>
                                     <CardContent sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
-                                        <Avatar sx={{ bgcolor: alpha((theme.palette as any)[metric.color].main, 0.1), color: `${metric.color}.main` }}>
+                                        <Avatar sx={{ bgcolor: alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.1), color: `${metric.color}.main` }}>
                                             {metric.icon}
                                         </Avatar>
                                         <Box>

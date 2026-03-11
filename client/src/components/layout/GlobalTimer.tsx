@@ -59,6 +59,7 @@ const GlobalTimer: React.FC = () => {
     useEffect(() => {
         if (!canHaveTimer) return;
 
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchActiveTimer();
 
         // Poll every 30 seconds to catch timers started/stopped in other tabs

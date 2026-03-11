@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Button, Card, CardContent, CardActions,
     Dialog, DialogTitle, DialogContent, DialogActions, TextField,
@@ -83,9 +83,10 @@ const Projects: React.FC = () => {
             };
             await api.put(`/projects/${project.id}`, updateData);
             fetchProjects();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error updating status:', error);
-            alert(error.response?.data?.message || 'Error updating status');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error updating status';
+            alert(msg);
         }
     };
 
@@ -95,9 +96,18 @@ const Projects: React.FC = () => {
     const { user } = useSelector((state: RootState) => state.auth);
     const canEdit = user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER';
 
+    const fetchProjects = useCallback(async () => {
+        try {
+            const response = await api.get('/projects');
+            setProjects(response.data);
+        } catch (error) {
+            console.error('Error fetching projects:', error);
+        }
+    }, []);
+
     useEffect(() => {
         fetchProjects();
-    }, []);
+    }, [fetchProjects]);
 
     useEffect(() => {
         const filtered = projects.filter(
@@ -107,15 +117,6 @@ const Projects: React.FC = () => {
         );
         setFilteredProjects(filtered);
     }, [searchQuery, projects]);
-
-    const fetchProjects = async () => {
-        try {
-            const response = await api.get('/projects');
-            setProjects(response.data);
-        } catch (error) {
-            console.error('Error fetching projects:', error);
-        }
-    };
 
     const handleOpenDialog = (project?: Project) => {
         if (project) {
@@ -160,6 +161,7 @@ const Projects: React.FC = () => {
         }
     };
 
+
     const handleSubmit = async () => {
         try {
             const submitData = {
@@ -176,9 +178,10 @@ const Projects: React.FC = () => {
             }
             fetchProjects();
             handleCloseDialog();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error saving project:', error);
-            alert(error.response?.data?.message || 'Error saving project');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error saving project';
+            alert(msg);
         }
     };
 
@@ -187,9 +190,10 @@ const Projects: React.FC = () => {
         try {
             await api.delete(`/projects/${projectToDelete.id}`);
             fetchProjects();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error deleting project:', error);
-            alert(error.response?.data?.message || 'Error deleting project');
+            const msg = (error as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Error deleting project';
+            alert(msg);
         } finally {
             setProjectToDelete(null);
         }

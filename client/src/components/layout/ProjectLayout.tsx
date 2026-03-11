@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Outlet, useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
     Box, Typography, Tabs, Tab, Chip, Skeleton, IconButton, useTheme,
@@ -60,14 +60,7 @@ const ProjectLayout: React.FC = () => {
     // Filter tabs based on role
     const visibleTabs = tabConfig.filter(tab => !tab.pmOnly || isPMOrAdmin);
 
-    useEffect(() => {
-        if (projectId) {
-            fetchProject();
-            fetchUnreadChat();
-        }
-    }, [projectId]);
-
-    const fetchProject = async () => {
+    const fetchProject = useCallback(async () => {
         try {
             setLoading(true);
             const response = await api.get(`/projects/${projectId}`);
@@ -77,9 +70,9 @@ const ProjectLayout: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [projectId]);
 
-    const fetchUnreadChat = async () => {
+    const fetchUnreadChat = useCallback(async () => {
         try {
             // Check general chat unread messages for this project
             const response = await api.get(`/chat/${projectId}/unread`);
@@ -87,7 +80,14 @@ const ProjectLayout: React.FC = () => {
         } catch {
             // Ignore if endpoint not explicitly defined yet
         }
-    };
+    }, [projectId]);
+
+    useEffect(() => {
+        if (projectId) {
+            fetchProject();
+            fetchUnreadChat();
+        }
+    }, [projectId, fetchProject, fetchUnreadChat]);
 
     // Determine active tab from URL using visibleTabs
     const getActiveTab = (): number => {
