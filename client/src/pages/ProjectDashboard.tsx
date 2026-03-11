@@ -232,9 +232,15 @@ const ProjectDashboard: React.FC = () => {
     ];
 
     return (
-        <Box>
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3,
+            }}
+        >
             {/* Summary Cards */}
-            <Box display="flex" gap={3} flexWrap="wrap" mb={4}>
+            <Box display="flex" gap={3} flexWrap="wrap">
                 {summaryCards.map((card) => (
                     <Box key={card.label} sx={{ flex: '1 1 200px', minWidth: 180 }}>
                         <Card sx={{ background: card.gradient, color: 'white', borderRadius: 3 }}>
@@ -258,15 +264,28 @@ const ProjectDashboard: React.FC = () => {
 
 
 
-            <Grid container spacing={3}>
+            <Grid container spacing={3} alignItems="stretch">
                 {/* Recent Tasks */}
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
+                    <Paper
+                        sx={{
+                            ...cardSx,
+                            p: 0,
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            height: '100%',
+                        }}
+                    >
                         <Typography variant="h6" sx={{ fontWeight: 600, p: 2.5, pb: 1 }}>
                             Recent Tasks
                         </Typography>
-                        <TableContainer>
-                            <Table size="small">
+                        <TableContainer
+                            sx={{
+                                maxHeight: 360,
+                            }}
+                        >
+                            <Table size="small" stickyHeader>
                                 <TableHead>
                                     <TableRow>
                                         <TableCell sx={{ fontWeight: 600 }}>Task</TableCell>
@@ -329,12 +348,25 @@ const ProjectDashboard: React.FC = () => {
 
                 {/* Recent Bugs */}
                 <Grid size={{ xs: 12, md: 6 }}>
-                    <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
+                    <Paper
+                        sx={{
+                            ...cardSx,
+                            p: 0,
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            height: '100%',
+                        }}
+                    >
                         <Typography variant="h6" sx={{ fontWeight: 600, p: 2.5, pb: 1 }}>
                             Recent Bugs
                         </Typography>
-                        <TableContainer>
-                            <Table size="small">
+                        <TableContainer
+                            sx={{
+                                maxHeight: 360,
+                            }}
+                        >
+                            <Table size="small" stickyHeader>
                                 <TableHead>
                                     <TableRow>
                                         <TableCell sx={{ fontWeight: 600 }}>Bug</TableCell>
@@ -396,7 +428,7 @@ const ProjectDashboard: React.FC = () => {
                 </Grid>
             </Grid>
 
-            <Grid container spacing={3} sx={{ mt: 1 }}>
+            <Grid container spacing={3}>
                 {/* GitHub Activity */}
                 <Grid size={{ xs: 12, md: 6 }}>
                     <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
@@ -406,83 +438,132 @@ const ProjectDashboard: React.FC = () => {
                                 GitHub Activity
                             </Typography>
                         </Box>
-                        <TableContainer>
-                            <Table size="small">
-                                <TableBody>
-                                    {recentCommits.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell align="center">
-                                                <Box py={3}>
-                                                    <GitHubIcon sx={{ fontSize: 40, opacity: 0.2, mb: 1 }} />
-                                                    <Typography color="text.secondary" variant="body2">
-                                                        No commits yet. Push to your linked GitHub repo to see activity here.
-                                                    </Typography>
+                        <Box
+                            sx={{
+                                px: 2.5,
+                                pb: 2.5,
+                                pt: 1,
+                                maxHeight: 360,
+                                overflowY: 'auto',
+                                overflowX: 'auto',
+                                scrollbarWidth: 'thin',
+                                '&::-webkit-scrollbar': {
+                                    height: 6,
+                                    width: 6,
+                                },
+                                '&::-webkit-scrollbar-track': {
+                                    backgroundColor: isDark ? 'rgba(15,23,42,0.7)' : '#e5e7eb',
+                                    borderRadius: 999,
+                                },
+                                '&::-webkit-scrollbar-thumb': {
+                                    backgroundColor: isDark ? 'rgba(148,163,184,0.9)' : '#9ca3af',
+                                    borderRadius: 999,
+                                },
+                                '&::-webkit-scrollbar-thumb:hover': {
+                                    backgroundColor: isDark ? 'rgba(148,163,184,1)' : '#6b7280',
+                                },
+                            }}
+                        >
+                            {recentCommits.length === 0 ? (
+                                <Box
+                                    display="flex"
+                                    flexDirection="column"
+                                    alignItems="center"
+                                    justifyContent="center"
+                                    sx={{ py: 3, textAlign: 'center' }}
+                                >
+                                    <GitHubIcon sx={{ fontSize: 40, opacity: 0.2, mb: 1 }} />
+                                    <Typography color="text.secondary" variant="body2">
+                                        No commits yet. Push to your linked GitHub repo to see activity here.
+                                    </Typography>
+                                </Box>
+                            ) : (
+                                recentCommits.map((commit, index) => (
+                                    <Box
+                                        key={commit.id}
+                                        sx={{
+                                            display: 'flex',
+                                            alignItems: 'flex-start',
+                                            gap: 1.5,
+                                            py: 1.5,
+                                            borderBottom:
+                                                index === recentCommits.length - 1
+                                                    ? 'none'
+                                                    : `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                                        }}
+                                    >
+                                        <GitHubIcon sx={{ fontSize: 20, mt: 0.3, opacity: 0.6 }} />
+                                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                                            <Typography
+                                                variant="body2"
+                                                fontWeight={600}
+                                                sx={{
+                                                    mb: 0.5,
+                                                    display: '-webkit-box',
+                                                    WebkitLineClamp: 2,
+                                                    WebkitBoxOrient: 'vertical',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                }}
+                                            >
+                                                {commit.message}
+                                            </Typography>
+                                            <Box
+                                                display="flex"
+                                                alignItems="center"
+                                                gap={1}
+                                                flexWrap="wrap"
+                                                sx={{ mb: commit.linkedActions.length > 0 ? 0.5 : 0 }}
+                                            >
+                                                <Link
+                                                    href={commit.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    sx={{
+                                                        fontFamily: 'monospace',
+                                                        fontSize: '0.75rem',
+                                                        color: '#3b82f6',
+                                                        textDecoration: 'none',
+                                                        '&:hover': { textDecoration: 'underline' },
+                                                        wordBreak: 'break-all',
+                                                    }}
+                                                >
+                                                    {commit.hash.substring(0, 7)}
+                                                </Link>
+                                                <Typography variant="caption" color="text.secondary">
+                                                    by {commit.authorName}
+                                                </Typography>
+                                                <Typography variant="caption" color="text.secondary">
+                                                    {getRelativeTime(commit.timestamp)}
+                                                </Typography>
+                                            </Box>
+                                            {commit.linkedActions.length > 0 && (
+                                                <Box display="flex" gap={0.5} flexWrap="wrap">
+                                                    {commit.linkedActions.map((la, i) => (
+                                                        <Chip
+                                                            key={i}
+                                                            label={la.action}
+                                                            size="small"
+                                                            sx={{
+                                                                fontSize: '0.65rem',
+                                                                height: 20,
+                                                                bgcolor: la.entityType === 'TASK'
+                                                                    ? alpha('#22c55e', 0.15)
+                                                                    : alpha('#f59e0b', 0.15),
+                                                                color: la.entityType === 'TASK'
+                                                                    ? '#22c55e'
+                                                                    : '#f59e0b',
+                                                                fontWeight: 600,
+                                                            }}
+                                                        />
+                                                    ))}
                                                 </Box>
-                                            </TableCell>
-                                        </TableRow>
-                                    ) : (
-                                        recentCommits.map(commit => (
-                                            <TableRow key={commit.id} hover>
-                                                <TableCell sx={{ py: 1.5 }}>
-                                                    <Box display="flex" alignItems="flex-start" gap={1.5}>
-                                                        <GitHubIcon sx={{ fontSize: 20, mt: 0.3, opacity: 0.6 }} />
-                                                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                                                            <Typography variant="body2" fontWeight={600} noWrap>
-                                                                {commit.message}
-                                                            </Typography>
-                                                            <Box display="flex" alignItems="center" gap={1} mt={0.5} flexWrap="wrap">
-                                                                <Link
-                                                                    href={commit.url}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    sx={{
-                                                                        fontFamily: 'monospace',
-                                                                        fontSize: '0.75rem',
-                                                                        color: '#3b82f6',
-                                                                        textDecoration: 'none',
-                                                                        '&:hover': { textDecoration: 'underline' },
-                                                                    }}
-                                                                >
-                                                                    {commit.hash.substring(0, 7)}
-                                                                </Link>
-                                                                <Typography variant="caption" color="text.secondary">
-                                                                    by {commit.authorName}
-                                                                </Typography>
-                                                                <Typography variant="caption" color="text.secondary">
-                                                                    {getRelativeTime(commit.timestamp)}
-                                                                </Typography>
-                                                            </Box>
-                                                            {commit.linkedActions.length > 0 && (
-                                                                <Box display="flex" gap={0.5} mt={0.5} flexWrap="wrap">
-                                                                    {commit.linkedActions.map((la, i) => (
-                                                                        <Chip
-                                                                            key={i}
-                                                                            label={la.action}
-                                                                            size="small"
-                                                                            sx={{
-                                                                                fontSize: '0.65rem',
-                                                                                height: 20,
-                                                                                bgcolor: la.entityType === 'TASK'
-                                                                                    ? alpha('#22c55e', 0.15)
-                                                                                    : alpha('#f59e0b', 0.15),
-                                                                                color: la.entityType === 'TASK'
-                                                                                    ? '#22c55e'
-                                                                                    : '#f59e0b',
-                                                                                fontWeight: 600,
-                                                                            }}
-                                                                        />
-                                                                    ))}
-                                                                </Box>
-                                                            )}
-                                                        </Box>
-                                                    </Box>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
+                                            )}
+                                        </Box>
+                                    </Box>
+                                ))
+                            )}
+                        </Box>
                     </Paper>
                 </Grid>
 
