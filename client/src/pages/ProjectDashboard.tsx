@@ -3,13 +3,13 @@ import { useParams } from 'react-router-dom';
 import {
     Box, Typography, Paper, Card, CardContent, Grid, Chip,
     Skeleton, useTheme, Table, TableBody,
-    TableCell, TableContainer, TableHead, TableRow, alpha,
+    TableCell, TableContainer, TableHead, TableRow, alpha, Link,
 } from '@mui/material';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import GroupIcon from '@mui/icons-material/Group';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import CommitIcon from '@mui/icons-material/Commit';
+import GitHubIcon from '@mui/icons-material/GitHub';
 import api from '../services/api';
 import GitHubSettings from '../components/project/GitHubSettings';
 
@@ -41,12 +41,21 @@ interface MemberInfo {
     user: { firstName: string; lastName: string };
 }
 
-interface ActivityLog {
-    id: string;
+interface LinkedAction {
     action: string;
-    description: string;
     entityType: string;
-    createdAt: string;
+    entityId: string;
+}
+
+interface CommitData {
+    id: string;
+    hash: string;
+    message: string;
+    authorName: string;
+    authorEmail?: string;
+    url: string;
+    timestamp: string;
+    linkedActions: LinkedAction[];
 }
 
 const TASK_STATUS_COLORS: Record<string, string> = {
@@ -78,6 +87,21 @@ const BUG_STATUS_COLORS: Record<string, string> = {
     CLOSED: '#64748b',
 };
 
+const getRelativeTime = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffMins < 1) return 'just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString();
+};
+
 const PRIORITY_COLORS: Record<string, string> = {
     LOW: '#22c55e',
     MEDIUM: '#3b82f6',
@@ -95,7 +119,7 @@ const ProjectDashboard: React.FC = () => {
     const [recentTasks, setRecentTasks] = useState<RecentTask[]>([]);
     const [recentBugs, setRecentBugs] = useState<RecentBug[]>([]);
     const [members, setMembers] = useState<MemberInfo[]>([]);
-    const [recentActivities, setRecentActivities] = useState<ActivityLog[]>([]);
+    const [recentCommits, setRecentCommits] = useState<CommitData[]>([]);
     const [totalTasks, setTotalTasks] = useState(0);
 
     useEffect(() => {
@@ -107,11 +131,11 @@ const ProjectDashboard: React.FC = () => {
     const fetchDashboardData = async () => {
         try {
             setLoading(true);
-            const [tasksRes, bugsRes, membersRes, activitiesRes] = await Promise.all([
+            const [tasksRes, bugsRes, membersRes, commitsRes] = await Promise.all([
                 api.get(`/tasks?projectId=${projectId}`),
                 api.get(`/bugs?projectId=${projectId}`),
                 api.get(`/users/project/${projectId}/members`).catch(() => ({ data: [] })),
-                api.get(`/activities?projectId=${projectId}`).catch(() => ({ data: [] })),
+                api.get(`/commits?projectId=${projectId}`).catch(() => ({ data: [] })),
             ]);
 
             const tasks: RecentTask[] = tasksRes.data;
@@ -134,8 +158,8 @@ const ProjectDashboard: React.FC = () => {
             setRecentBugs(bugs.slice(0, 8));
 
             setMembers(membersRes.data);
-            if (activitiesRes.data && Array.isArray(activitiesRes.data)) {
-                setRecentActivities(activitiesRes.data.slice(0, 8));
+            if (commitsRes.data && Array.isArray(commitsRes.data)) {
+                setRecentCommits(commitsRes.data);
             }
         } catch (error) {
             console.error('Error fetching project dashboard:', error);
@@ -373,38 +397,83 @@ const ProjectDashboard: React.FC = () => {
             </Grid>
 
             <Grid container spacing={3} sx={{ mt: 1 }}>
-                {/* Recent Activities */}
+                {/* GitHub Activity */}
                 <Grid size={{ xs: 12, md: 6 }}>
                     <Paper sx={{ ...cardSx, p: 0, overflow: 'hidden' }}>
-                        <Typography variant="h6" sx={{ fontWeight: 600, p: 2.5, pb: 1 }}>
-                            Recent Activity Feed
-                        </Typography>
+                        <Box display="flex" alignItems="center" gap={1} sx={{ p: 2.5, pb: 1 }}>
+                            <GitHubIcon sx={{ fontSize: 22 }} />
+                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                GitHub Activity
+                            </Typography>
+                        </Box>
                         <TableContainer>
                             <Table size="small">
                                 <TableBody>
-                                    {recentActivities.length === 0 ? (
+                                    {recentCommits.length === 0 ? (
                                         <TableRow>
                                             <TableCell align="center">
-                                                <Typography color="text.secondary" py={2}>No recent activity</Typography>
+                                                <Box py={3}>
+                                                    <GitHubIcon sx={{ fontSize: 40, opacity: 0.2, mb: 1 }} />
+                                                    <Typography color="text.secondary" variant="body2">
+                                                        No commits yet. Push to your linked GitHub repo to see activity here.
+                                                    </Typography>
+                                                </Box>
                                             </TableCell>
                                         </TableRow>
                                     ) : (
-                                        recentActivities.map(activity => (
-                                            <TableRow key={activity.id} hover>
+                                        recentCommits.map(commit => (
+                                            <TableRow key={commit.id} hover>
                                                 <TableCell sx={{ py: 1.5 }}>
-                                                    <Box display="flex" alignItems="center" gap={1.5}>
-                                                        {activity.entityType === 'COMMIT' ? (
-                                                            <CommitIcon color="secondary" />
-                                                        ) : (
-                                                            <AssignmentIcon color="primary" fontSize="small" />
-                                                        )}
-                                                        <Box>
-                                                            <Typography variant="body2" fontWeight={500}>
-                                                                {activity.action}
+                                                    <Box display="flex" alignItems="flex-start" gap={1.5}>
+                                                        <GitHubIcon sx={{ fontSize: 20, mt: 0.3, opacity: 0.6 }} />
+                                                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                                                            <Typography variant="body2" fontWeight={600} noWrap>
+                                                                {commit.message}
                                                             </Typography>
-                                                            <Typography variant="caption" color="text.secondary">
-                                                                {activity.description}
-                                                            </Typography>
+                                                            <Box display="flex" alignItems="center" gap={1} mt={0.5} flexWrap="wrap">
+                                                                <Link
+                                                                    href={commit.url}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    sx={{
+                                                                        fontFamily: 'monospace',
+                                                                        fontSize: '0.75rem',
+                                                                        color: '#3b82f6',
+                                                                        textDecoration: 'none',
+                                                                        '&:hover': { textDecoration: 'underline' },
+                                                                    }}
+                                                                >
+                                                                    {commit.hash.substring(0, 7)}
+                                                                </Link>
+                                                                <Typography variant="caption" color="text.secondary">
+                                                                    by {commit.authorName}
+                                                                </Typography>
+                                                                <Typography variant="caption" color="text.secondary">
+                                                                    {getRelativeTime(commit.timestamp)}
+                                                                </Typography>
+                                                            </Box>
+                                                            {commit.linkedActions.length > 0 && (
+                                                                <Box display="flex" gap={0.5} mt={0.5} flexWrap="wrap">
+                                                                    {commit.linkedActions.map((la, i) => (
+                                                                        <Chip
+                                                                            key={i}
+                                                                            label={la.action}
+                                                                            size="small"
+                                                                            sx={{
+                                                                                fontSize: '0.65rem',
+                                                                                height: 20,
+                                                                                bgcolor: la.entityType === 'TASK'
+                                                                                    ? alpha('#22c55e', 0.15)
+                                                                                    : alpha('#f59e0b', 0.15),
+                                                                                color: la.entityType === 'TASK'
+                                                                                    ? '#22c55e'
+                                                                                    : '#f59e0b',
+                                                                                fontWeight: 600,
+                                                                            }}
+                                                                        />
+                                                                    ))}
+                                                                </Box>
+                                                            )}
                                                         </Box>
                                                     </Box>
                                                 </TableCell>
