@@ -3,7 +3,7 @@ import {
     Box, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions,
     TextField, Select, MenuItem, FormControl, InputLabel, Table, TableHead,
     TableBody, TableRow, TableCell, Chip, IconButton, Paper, TableContainer, Stack,
-    useTheme, useMediaQuery, Avatar, Switch, FormControlLabel
+    useTheme, useMediaQuery, Avatar, Switch, FormControlLabel, Fade
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
@@ -230,211 +230,212 @@ const Bugs: React.FC = () => {
     };
 
     return (
-        <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                <Box display="flex" alignItems="center" gap={1}>
-                    <BugReportIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="error" />
-                    <Typography
-                        variant="h4"
-                        fontWeight="bold"
-                        color="primary"
-                        sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
-                    >
-                        Bug Tracker
-                    </Typography>
-                </Box>
-                <Box display="flex" gap={2} alignItems="center">
-                    <FormControlLabel
-                        control={<Switch checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />}
-                        label="Show Closed"
-                    />
-                    {canReportBugs && (
-                        <Button
-                            variant="contained"
-                            startIcon={<AddIcon />}
-                            onClick={() => handleOpenDialog()}
-                            disabled={projects.length === 0}
-                            color="error"
+        <Fade in timeout={450}>
+            <Box>
+                <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+                    <Box display="flex" alignItems="center" gap={1}>
+                        <BugReportIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="error" />
+                        <Typography
+                            variant="h4"
+                            fontWeight="bold"
+                            color="primary"
+                            sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
                         >
-                            Report Bug
-                        </Button>
-                    )}
-                </Box>
-            </Box>
-
-            {/* Bug Status Indicators */}
-            <Box display="flex" gap={1} mb={2} flexWrap="wrap">
-                {[
-                    { key: 'OPEN', label: 'Open', color: '#ef4444' },
-                    { key: 'IN_PROGRESS', label: 'In Progress', color: '#f59e0b' },
-                    { key: 'RESOLVED', label: 'Resolved', color: '#22c55e' },
-                    { key: 'VERIFIED', label: 'Verified', color: '#3b82f6' },
-                    { key: 'CLOSED', label: 'Closed', color: '#6b7280' },
-                    { key: 'UNRESOLVED', label: 'Unresolved', color: '#dc2626' },
-                ].map(({ key, label, color }) => {
-                    const count = bugs.filter(b => b.status === key).length;
-                    if (count === 0) return null;
-                    return (
-                        <Chip
-                            key={key}
-                            label={`${count} ${label}`}
-                            size="small"
-                            sx={{
-                                bgcolor: color,
-                                color: 'white',
-                                fontWeight: 600,
-                                fontSize: '0.75rem',
-                            }}
+                            Bug Tracker
+                        </Typography>
+                    </Box>
+                    <Box display="flex" gap={2} alignItems="center">
+                        <FormControlLabel
+                            control={<Switch checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />}
+                            label="Show Closed"
                         />
-                    );
-                })}
-            </Box>
-
-            {projects.length === 0 ? (
-                <Box textAlign="center" py={8}>
-                    <Typography color="text.secondary" variant="h6">
-                        {canReportBugs
-                            ? 'Please create a project first before reporting bugs.'
-                            : 'No bugs assigned to you yet.'}
-                    </Typography>
+                        {canReportBugs && (
+                            <Button
+                                variant="contained"
+                                startIcon={<AddIcon />}
+                                onClick={() => handleOpenDialog()}
+                                disabled={projects.length === 0}
+                                color="error"
+                            >
+                                Report Bug
+                            </Button>
+                        )}
+                    </Box>
                 </Box>
-            ) : (
-                <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
-                    <Table sx={{ minWidth: 800 }}>
-                        <TableHead sx={{ bgcolor: 'error.main' }}>
-                            <TableRow>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Title</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Severity</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Status</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Assigned To</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported By</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {filteredBugs.map((bug) => (
-                                <TableRow key={bug.id} hover>
-                                    <TableCell>
-                                        <Typography variant="body2" fontWeight="600">{bug.title}</Typography>
-                                        <Typography variant="caption" color="text.secondary">
-                                            {bug.description?.substring(0, 60)}{bug.description?.length > 60 && '...'}
-                                        </Typography>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Chip label={getProjectName(bug.projectId)} size="small" variant="outlined" />
-                                    </TableCell>
-                                    <TableCell>
-                                        <Chip
-                                            label={bug.severity}
-                                            size="small"
-                                            sx={{ bgcolor: severityColors[bug.severity], color: 'white' }}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        {(userRole === 'DEVELOPER' || userRole === 'TESTER') && bug.status !== 'CLOSED' ? (
-                                            <FormControl size="small" sx={{ minWidth: 120 }}>
-                                                <Select
-                                                    value={bug.status}
-                                                    onChange={(e) => handleQuickStatusUpdate(bug.id, e.target.value)}
-                                                    sx={{
-                                                        fontSize: '0.75rem',
-                                                        height: 30,
-                                                        fontWeight: 600,
-                                                        color: 'white',
-                                                        bgcolor: statusColors[bug.status],
-                                                        '& .MuiSelect-icon': { color: 'white' },
-                                                        '& .MuiOutlinedInput-notchedOutline': { border: 'none' }
-                                                    }}
-                                                >
-                                                    <MenuItem value="OPEN">Open</MenuItem>
-                                                    <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-                                                    <MenuItem value="RESOLVED">Resolved</MenuItem>
-                                                    {userRole === 'TESTER' && <MenuItem value="VERIFIED">Verified</MenuItem>}
-                                                    {userRole === 'TESTER' && <MenuItem value="CLOSED">Closed</MenuItem>}
-                                                    {userRole === 'TESTER' && <MenuItem value="UNRESOLVED">Unresolved</MenuItem>}
-                                                    {userRole === 'DEVELOPER' && <MenuItem value="WONT_FIX">Won't Fix</MenuItem>}
-                                                </Select>
-                                            </FormControl>
-                                        ) : (
-                                            <Chip
-                                                label={bug.status.replace('_', ' ')}
-                                                size="small"
-                                                sx={{ bgcolor: statusColors[bug.status], color: 'white' }}
-                                            />
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        {(userRole === 'PROJECT_MANAGER' || userRole === 'ADMIN') && !bug.assignedTo ? (
-                                            <Select
-                                                value=""
-                                                displayEmpty
-                                                size="small"
-                                                variant="outlined"
-                                                sx={{ minWidth: 160, fontSize: '0.875rem' }}
-                                                onChange={(e) => handleDirectAssign(bug.id, e.target.value)}
-                                            >
-                                                <MenuItem value="">
-                                                    <em>Unassigned</em>
-                                                </MenuItem>
-                                                {teamMembers
-                                                    .filter(m => m.globalRole === 'DEVELOPER')
-                                                    .map(m => (
-                                                        <MenuItem key={m.id} value={m.id} sx={{ fontSize: '0.875rem' }}>
-                                                            {m.firstName} {m.lastName}
-                                                        </MenuItem>
-                                                    ))}
-                                            </Select>
-                                        ) : bug.assignedTo ? (
-                                            <Box display="flex" alignItems="center" gap={0.5}>
-                                                <Avatar
-                                                    src={bug.assignedTo.avatarUrl || undefined}
-                                                    sx={{ width: 24, height: 24, fontSize: '0.75rem' }}
-                                                >
-                                                    {bug.assignedTo.firstName[0]}
-                                                </Avatar>
-                                                <Typography variant="body2">
-                                                    {bug.assignedTo.firstName} {bug.assignedTo.lastName}
-                                                </Typography>
-                                            </Box>
-                                        ) : (
-                                            <Typography variant="body2" color="text.secondary">Unassigned</Typography>
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Typography variant="body2">
-                                            {bug.reportedBy
-                                                ? `${bug.reportedBy.firstName} ${bug.reportedBy.lastName}`
-                                                : 'Unknown'}
-                                        </Typography>
-                                    </TableCell>
-                                    <TableCell>
-                                        {formatDateTime(bug.createdAt)}
-                                    </TableCell>
-                                    <TableCell align="right">
-                                        {bug.assignedTo && (
-                                            <IconButton size="small" onClick={() => setTimerBug(bug)} color="info" title="Timer & Time Log">
-                                                <AccessTimeIcon fontSize="small" />
-                                            </IconButton>
-                                        )}
-                                        <IconButton size="small" onClick={() => handleOpenDialog(bug)} color="primary">
-                                            <EditIcon fontSize="small" />
-                                        </IconButton>
-                                        {canDeleteBugs && (
-                                            <IconButton size="small" onClick={() => setBugToDelete(bug)} color="error">
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            )}
 
-            <Dialog
+                {/* Bug Status Indicators */}
+                <Box display="flex" gap={1} mb={2} flexWrap="wrap">
+                    {[
+                        { key: 'OPEN', label: 'Open', color: '#ef4444' },
+                        { key: 'IN_PROGRESS', label: 'In Progress', color: '#f59e0b' },
+                        { key: 'RESOLVED', label: 'Resolved', color: '#22c55e' },
+                        { key: 'VERIFIED', label: 'Verified', color: '#3b82f6' },
+                        { key: 'CLOSED', label: 'Closed', color: '#6b7280' },
+                        { key: 'UNRESOLVED', label: 'Unresolved', color: '#dc2626' },
+                    ].map(({ key, label, color }) => {
+                        const count = bugs.filter(b => b.status === key).length;
+                        if (count === 0) return null;
+                        return (
+                            <Chip
+                                key={key}
+                                label={`${count} ${label}`}
+                                size="small"
+                                sx={{
+                                    bgcolor: color,
+                                    color: 'white',
+                                    fontWeight: 600,
+                                    fontSize: '0.75rem',
+                                }}
+                            />
+                        );
+                    })}
+                </Box>
+
+                {projects.length === 0 ? (
+                    <Box textAlign="center" py={8}>
+                        <Typography color="text.secondary" variant="h6">
+                            {canReportBugs
+                                ? 'Please create a project first before reporting bugs.'
+                                : 'No bugs assigned to you yet.'}
+                        </Typography>
+                    </Box>
+                ) : (
+                    <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
+                        <Table sx={{ minWidth: 800 }}>
+                            <TableHead sx={{ bgcolor: 'error.main' }}>
+                                <TableRow>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Title</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Severity</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Status</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Assigned To</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported By</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Reported</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }} align="right">Actions</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {filteredBugs.map((bug) => (
+                                    <TableRow key={bug.id} hover>
+                                        <TableCell>
+                                            <Typography variant="body2" fontWeight="600">{bug.title}</Typography>
+                                            <Typography variant="caption" color="text.secondary">
+                                                {bug.description?.substring(0, 60)}{bug.description?.length > 60 && '...'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip label={getProjectName(bug.projectId)} size="small" variant="outlined" />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Chip
+                                                label={bug.severity}
+                                                size="small"
+                                                sx={{ bgcolor: severityColors[bug.severity], color: 'white' }}
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            {(userRole === 'DEVELOPER' || userRole === 'TESTER') && bug.status !== 'CLOSED' ? (
+                                                <FormControl size="small" sx={{ minWidth: 120 }}>
+                                                    <Select
+                                                        value={bug.status}
+                                                        onChange={(e) => handleQuickStatusUpdate(bug.id, e.target.value)}
+                                                        sx={{
+                                                            fontSize: '0.75rem',
+                                                            height: 30,
+                                                            fontWeight: 600,
+                                                            color: 'white',
+                                                            bgcolor: statusColors[bug.status],
+                                                            '& .MuiSelect-icon': { color: 'white' },
+                                                            '& .MuiOutlinedInput-notchedOutline': { border: 'none' }
+                                                        }}
+                                                    >
+                                                        <MenuItem value="OPEN">Open</MenuItem>
+                                                        <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                                                        <MenuItem value="RESOLVED">Resolved</MenuItem>
+                                                        {userRole === 'TESTER' && <MenuItem value="VERIFIED">Verified</MenuItem>}
+                                                        {userRole === 'TESTER' && <MenuItem value="CLOSED">Closed</MenuItem>}
+                                                        {userRole === 'TESTER' && <MenuItem value="UNRESOLVED">Unresolved</MenuItem>}
+                                                        {userRole === 'DEVELOPER' && <MenuItem value="WONT_FIX">Won't Fix</MenuItem>}
+                                                    </Select>
+                                                </FormControl>
+                                            ) : (
+                                                <Chip
+                                                    label={bug.status.replace('_', ' ')}
+                                                    size="small"
+                                                    sx={{ bgcolor: statusColors[bug.status], color: 'white' }}
+                                                />
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {(userRole === 'PROJECT_MANAGER' || userRole === 'ADMIN') && !bug.assignedTo ? (
+                                                <Select
+                                                    value=""
+                                                    displayEmpty
+                                                    size="small"
+                                                    variant="outlined"
+                                                    sx={{ minWidth: 160, fontSize: '0.875rem' }}
+                                                    onChange={(e) => handleDirectAssign(bug.id, e.target.value)}
+                                                >
+                                                    <MenuItem value="">
+                                                        <em>Unassigned</em>
+                                                    </MenuItem>
+                                                    {teamMembers
+                                                        .filter(m => m.globalRole === 'DEVELOPER')
+                                                        .map(m => (
+                                                            <MenuItem key={m.id} value={m.id} sx={{ fontSize: '0.875rem' }}>
+                                                                {m.firstName} {m.lastName}
+                                                            </MenuItem>
+                                                        ))}
+                                                </Select>
+                                            ) : bug.assignedTo ? (
+                                                <Box display="flex" alignItems="center" gap={0.5}>
+                                                    <Avatar
+                                                        src={bug.assignedTo.avatarUrl || undefined}
+                                                        sx={{ width: 24, height: 24, fontSize: '0.75rem' }}
+                                                    >
+                                                        {bug.assignedTo.firstName[0]}
+                                                    </Avatar>
+                                                    <Typography variant="body2">
+                                                        {bug.assignedTo.firstName} {bug.assignedTo.lastName}
+                                                    </Typography>
+                                                </Box>
+                                            ) : (
+                                                <Typography variant="body2" color="text.secondary">Unassigned</Typography>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant="body2">
+                                                {bug.reportedBy
+                                                    ? `${bug.reportedBy.firstName} ${bug.reportedBy.lastName}`
+                                                    : 'Unknown'}
+                                            </Typography>
+                                        </TableCell>
+                                        <TableCell>
+                                            {formatDateTime(bug.createdAt)}
+                                        </TableCell>
+                                        <TableCell align="right">
+                                            {bug.assignedTo && (
+                                                <IconButton size="small" onClick={() => setTimerBug(bug)} color="info" title="Timer & Time Log">
+                                                    <AccessTimeIcon fontSize="small" />
+                                                </IconButton>
+                                            )}
+                                            <IconButton size="small" onClick={() => handleOpenDialog(bug)} color="primary">
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                            {canDeleteBugs && (
+                                                <IconButton size="small" onClick={() => setBugToDelete(bug)} color="error">
+                                                    <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                )}
+
+                <Dialog
                 open={openDialog}
                 onClose={handleCloseDialog}
                 maxWidth="md"
@@ -683,7 +684,7 @@ const Bugs: React.FC = () => {
                 </DialogTitle>
                 <DialogContent sx={{ mt: 2 }}>
                     {timerBug && (
-                        <WorkTimerPanel bugId={timerBug.id} assignedToId={timerBug.assignedToId} />
+                        <WorkTimerPanel bugId={timerBug!.id} assignedToId={timerBug!.assignedToId} />
                     )}
                 </DialogContent>
                 <DialogActions>
@@ -691,6 +692,7 @@ const Bugs: React.FC = () => {
                 </DialogActions>
             </Dialog>
         </Box>
+    </Fade>
     );
 };
 

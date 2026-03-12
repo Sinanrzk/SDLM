@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Paper, Table, TableHead, TableBody, TableRow, TableCell,
-    TableContainer, Chip, TablePagination, CircularProgress
+    TableContainer, Chip, TablePagination, CircularProgress, Fade
 } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/History';
 import api from '../services/api';
@@ -61,106 +61,108 @@ const Activity: React.FC = () => {
     }, [fetchActivities]);
 
     return (
-        <Box>
-            <Box display="flex" alignItems="center" gap={1} mb={3}>
-                <HistoryIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="primary" />
-                <Typography
-                    variant="h4"
-                    fontWeight="bold"
-                    color="primary"
-                    sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
-                >
-                    Activity Log
-                </Typography>
-            </Box>
-
-            {loading ? (
-                <Box display="flex" justifyContent="center" py={6}>
-                    <CircularProgress />
+        <Fade in timeout={450}>
+            <Box>
+                <Box display="flex" alignItems="center" gap={1} mb={3}>
+                    <HistoryIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="primary" />
+                    <Typography
+                        variant="h4"
+                        fontWeight="bold"
+                        color="primary"
+                        sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
+                    >
+                        Activity Log
+                    </Typography>
                 </Box>
-            ) : (
-                <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
-                    <Table sx={{ minWidth: 700 }}>
-                        <TableHead sx={{ bgcolor: 'primary.main' }}>
-                            <TableRow>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>User</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Action</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Type</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Details</TableCell>
-                                <TableCell sx={{ color: 'white', fontWeight: 600 }}>Time</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {activities.length === 0 ? (
+
+                {loading ? (
+                    <Box display="flex" justifyContent="center" py={6}>
+                        <CircularProgress />
+                    </Box>
+                ) : (
+                    <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
+                        <Table sx={{ minWidth: 700 }}>
+                            <TableHead sx={{ bgcolor: 'primary.main' }}>
                                 <TableRow>
-                                    <TableCell colSpan={6} align="center">
-                                        <Typography color="text.secondary" py={4}>
-                                            No activity logs found.
-                                        </Typography>
-                                    </TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>User</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Action</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Type</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Details</TableCell>
+                                    <TableCell sx={{ color: 'white', fontWeight: 600 }}>Time</TableCell>
                                 </TableRow>
-                            ) : (
-                                activities.map((activity) => (
-                                    <TableRow key={activity.id} hover>
-                                        <TableCell>
-                                            <Typography variant="body2" fontWeight="500">
-                                                {activity.user.firstName} {activity.user.lastName}
-                                            </Typography>
-                                            <Typography variant="caption" color="text.secondary">
-                                                {activity.user.email}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant="body2">
-                                                {activity.action.replace(/_/g, ' ')}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Chip
-                                                label={activity.entityType}
-                                                size="small"
-                                                sx={{
-                                                    bgcolor: entityTypeColors[activity.entityType] || '#9e9e9e',
-                                                    color: 'white',
-                                                    fontWeight: 600,
-                                                    fontSize: '0.7rem',
-                                                }}
-                                            />
-                                        </TableCell>
-                                        <TableCell>
-                                            {activity.project?.name || '-'}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant="caption" color="text.secondary">
-                                                {activity.description || '-'}
-                                            </Typography>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant="caption">
-                                                {formatDateTime(activity.createdAt)}
+                            </TableHead>
+                            <TableBody>
+                                {activities.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={6} align="center">
+                                            <Typography color="text.secondary" py={4}>
+                                                No activity logs found.
                                             </Typography>
                                         </TableCell>
                                     </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                    <TablePagination
-                        component="div"
-                        count={total}
-                        page={page}
-                        onPageChange={(_, newPage) => setPage(newPage)}
-                        rowsPerPage={rowsPerPage}
-                        onRowsPerPageChange={(e) => {
-                            setRowsPerPage(parseInt(e.target.value, 10));
-                            setPage(0);
-                        }}
-                        rowsPerPageOptions={[10, 20, 50]}
-                    />
-                </TableContainer>
-            )}
-        </Box>
+                                ) : (
+                                    activities.map((activity) => (
+                                        <TableRow key={activity.id} hover>
+                                            <TableCell>
+                                                <Typography variant="body2" fontWeight="500">
+                                                    {activity.user.firstName} {activity.user.lastName}
+                                                </Typography>
+                                                <Typography variant="caption" color="text.secondary">
+                                                    {activity.user.email}
+                                                </Typography>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Typography variant="body2">
+                                                    {activity.action.replace(/_/g, ' ')}
+                                                </Typography>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Chip
+                                                    label={activity.entityType}
+                                                    size="small"
+                                                    sx={{
+                                                        bgcolor: entityTypeColors[activity.entityType] || '#9e9e9e',
+                                                        color: 'white',
+                                                        fontWeight: 600,
+                                                        fontSize: '0.7rem',
+                                                    }}
+                                                />
+                                            </TableCell>
+                                            <TableCell>
+                                                {activity.project?.name || '-'}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Typography variant="caption" color="text.secondary">
+                                                    {activity.description || '-'}
+                                                </Typography>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Typography variant="caption">
+                                                    {formatDateTime(activity.createdAt)}
+                                                </Typography>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                )}
+                            </TableBody>
+                            </Table>
+                        <TablePagination
+                            component="div"
+                            count={total}
+                            page={page}
+                            onPageChange={(_, newPage) => setPage(newPage)}
+                            rowsPerPage={rowsPerPage}
+                            onRowsPerPageChange={(e) => {
+                                setRowsPerPage(parseInt(e.target.value, 10));
+                                setPage(0);
+                            }}
+                            rowsPerPageOptions={[10, 20, 50]}
+                        />
+                    </TableContainer>
+                )}
+            </Box>
+        </Fade>
     );
 };
 

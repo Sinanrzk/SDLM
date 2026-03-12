@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import {
     Box, Typography, Paper, TextField, IconButton, List, ListItemButton,
     ListItemText, Divider, Avatar, CircularProgress, useTheme, Button,
-    Dialog, DialogTitle, DialogContent, DialogActions,
+    Dialog, DialogTitle, DialogContent, DialogActions, Fade,
 } from '@mui/material';
 import SendIcon from '@mui/icons-material/Send';
 import AddIcon from '@mui/icons-material/Add';
@@ -190,20 +190,21 @@ const ProjectDiscussion: React.FC = () => {
     }
 
     return (
-        <Box sx={{ display: 'flex', height: 'calc(100vh - 130px)', gap: 2 }}>
-            {/* Left Panel — Channel List */}
-            <Paper
-                sx={{
-                    width: 280,
-                    minWidth: 280,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    background: panelBg,
-                    border: panelBorder,
-                    borderRadius: 3,
-                    overflow: 'hidden',
-                }}
-            >
+        <Fade in timeout={450}>
+            <Box sx={{ display: 'flex', height: 'calc(100vh - 130px)', gap: 2 }}>
+                {/* Left Panel — Channel List */}
+                <Paper
+                    sx={{
+                        width: 280,
+                        minWidth: 280,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        background: panelBg,
+                        border: panelBorder,
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                    }}
+                >
                 <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>
                         Channels
@@ -243,20 +244,20 @@ const ProjectDiscussion: React.FC = () => {
                         </Box>
                     )}
                 </Box>
-            </Paper>
+                </Paper>
 
-            {/* Right Panel — Messages */}
-            <Paper
-                sx={{
-                    flexGrow: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    background: panelBg,
-                    border: panelBorder,
-                    borderRadius: 3,
-                    overflow: 'hidden',
-                }}
-            >
+                {/* Right Panel — Messages */}
+                <Paper
+                    sx={{
+                        flexGrow: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        background: panelBg,
+                        border: panelBorder,
+                        borderRadius: 3,
+                        overflow: 'hidden',
+                    }}
+                >
                 {/* Channel Header */}
                 <Box
                     sx={{
@@ -393,33 +394,34 @@ const ProjectDiscussion: React.FC = () => {
                         </IconButton>
                     </Box>
                 )}
-            </Paper>
+                </Paper>
 
-            {/* Create Channel Dialog */}
-            <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-                <DialogTitle sx={{ fontWeight: 700 }}>Create Channel</DialogTitle>
-                <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
-                    <TextField
-                        autoFocus
-                        label="Channel Name"
-                        fullWidth
-                        value={newChannelName}
-                        onChange={(e) => setNewChannelName(e.target.value)}
-                        placeholder="e.g. general, bugs-discussion"
-                    />
-                </DialogContent>
-                <DialogActions sx={{ p: 2 }}>
-                    <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-                    <Button
-                        variant="contained"
-                        onClick={handleCreateChannel}
-                        disabled={!newChannelName.trim()}
-                    >
-                        Create
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </Box>
+                {/* Create Channel Dialog */}
+                <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
+                    <DialogTitle sx={{ fontWeight: 700 }}>Create Channel</DialogTitle>
+                    <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
+                        <TextField
+                            autoFocus
+                            label="Channel Name"
+                            fullWidth
+                            value={newChannelName}
+                            onChange={(e) => setNewChannelName(e.target.value)}
+                            placeholder="e.g. general, bugs-discussion"
+                        />
+                    </DialogContent>
+                    <DialogActions sx={{ p: 2 }}>
+                        <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
+                        <Button
+                            variant="contained"
+                            onClick={handleCreateChannel}
+                            disabled={!newChannelName.trim()}
+                        >
+                            Create
+                        </Button>
+                    </DialogActions>
+                </Dialog>
+            </Box>
+        </Fade>
     );
 };
 

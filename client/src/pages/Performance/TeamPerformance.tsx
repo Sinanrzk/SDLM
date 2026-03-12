@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
     Box, Typography, Grid, Card, CardContent, Avatar, Button,
     useTheme, alpha, Table, TableBody, TableCell, TableContainer,
-    TableHead, TableRow, CircularProgress
+    TableHead, TableRow, CircularProgress, Fade
 } from '@mui/material';
 import PeopleIcon from '@mui/icons-material/People';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -87,7 +87,8 @@ const TeamPerformance: React.FC = () => {
     const { summary, teamData, workDistributionData } = data;
 
     return (
-        <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
+        <Fade in timeout={500}>
+            <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
             {/* Header */}
             <Box mb={4}>
                 <Typography variant="h4" fontWeight="800" color="text.primary" gutterBottom>
@@ -98,37 +99,40 @@ const TeamPerformance: React.FC = () => {
                 </Typography>
             </Box>
 
-            {/* SECTION 1: TEAM SUMMARY METRICS */}
-            <Grid container spacing={3} mb={4}>
-                {[
+                {/* SECTION 1: TEAM SUMMARY METRICS */}
+                <Grid container spacing={3} mb={4}>
+                    {[
                     { label: 'Total Team Members', value: String(summary.totalTeamMembers), icon: <PeopleIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
                     { label: 'Total Tasks Completed', value: String(summary.totalTasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
                     { label: 'Total Bugs Fixed', value: String(summary.totalBugsFixed), icon: <BugReportIcon />, color: theme.palette.error.main, bg: alpha(theme.palette.error.main, 0.1) },
                     { label: 'Total Work Hours', value: summary.totalWorkHours, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
-                ].map((metric, i) => (
-                    <Grid size={{ xs: 12, sm: 6, md: 3 }} key={i}>
-                        <Card sx={{ ...cardStyle, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-4px)' } }}>
-                            <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
-                                <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                                    <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 48, height: 48 }}>
-                                        {metric.icon}
-                                    </Avatar>
-                                </Box>
-                                <Typography variant="h3" fontWeight="900" mb={0.5}>
-                                    {metric.value}
-                                </Typography>
-                                <Typography variant="body1" color="text.secondary" fontWeight={500}>
-                                    {metric.label}
-                                </Typography>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-                ))}
-            </Grid>
+                    ].map((metric, i) => (
+                        <Grid size={{ xs: 12, sm: 6, md: 3 }} key={i}>
+                            <Fade in timeout={500 + i * 80}>
+                                <Card sx={{ ...cardStyle, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-4px)' } }}>
+                                    <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
+                                        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+                                            <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 48, height: 48 }}>
+                                                {metric.icon}
+                                            </Avatar>
+                                        </Box>
+                                        <Typography variant="h3" fontWeight="900" mb={0.5}>
+                                            {metric.value}
+                                        </Typography>
+                                        <Typography variant="body1" color="text.secondary" fontWeight={500}>
+                                            {metric.label}
+                                        </Typography>
+                                    </CardContent>
+                                </Card>
+                            </Fade>
+                        </Grid>
+                    ))}
+                </Grid>
 
-            {/* SECTION 2: TEAM PRODUCTIVITY CHART */}
-            <Card sx={{ ...cardStyle, mb: 4 }}>
-                <CardContent sx={{ p: 3 }}>
+                {/* SECTION 2: TEAM PRODUCTIVITY CHART */}
+                <Fade in timeout={650}>
+                    <Card sx={{ ...cardStyle, mb: 4 }}>
+                        <CardContent sx={{ p: 3 }}>
                     <Typography variant="h6" fontWeight="bold" mb={3}>Team Work Distribution</Typography>
                     {workDistributionData.length > 0 ? (
                         <Box height={300}>
@@ -145,12 +149,14 @@ const TeamPerformance: React.FC = () => {
                     ) : (
                         <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>No work hours logged yet</Typography>
                     )}
-                </CardContent>
-            </Card>
+                        </CardContent>
+                    </Card>
+                </Fade>
 
-            {/* SECTION 3: MEMBER PRODUCTIVITY TABLE */}
-            <Card sx={cardStyle}>
-                <CardContent sx={{ p: 3 }}>
+                {/* SECTION 3: MEMBER PRODUCTIVITY TABLE */}
+                <Fade in timeout={750}>
+                    <Card sx={cardStyle}>
+                        <CardContent sx={{ p: 3 }}>
                     <Typography variant="h6" fontWeight="bold" mb={2}>Team Member Performance</Typography>
                     <TableContainer>
                         <Table size="medium">
@@ -204,9 +210,11 @@ const TeamPerformance: React.FC = () => {
                             </TableBody>
                         </Table>
                     </TableContainer>
-                </CardContent>
-            </Card>
-        </Box>
+                        </CardContent>
+                    </Card>
+                </Fade>
+            </Box>
+        </Fade>
     );
 };
 
