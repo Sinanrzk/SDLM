@@ -34,18 +34,48 @@ export const getPersonalPerformance = async (req: AuthRequest, res: Response) =>
         // If a userId query param is provided (PM/Admin viewing a member), use that; otherwise use the logged-in user
         const userId = (req.query.userId as string) || req.user.id;
 
+        // Determine the target user's role (for testers vs developers)
+        let targetRole = req.user.role;
+        if (req.query.userId) {
+            const targetUser = await prisma.user.findUnique({
+                where: { id: userId },
+                select: { globalRole: true },
+            });
+            if (targetUser?.globalRole) {
+                targetRole = targetUser.globalRole;
+            }
+        }
+
         // 1. Summary metrics ------------------------------------------------
         const [
             totalTasksAssigned,
             tasksCompleted,
             openTasks,
-            bugsFixed,
+            bugsFixedRaw,
         ] = await Promise.all([
             prisma.task.count({ where: { assignedToId: userId } }),
             prisma.task.count({ where: { assignedToId: userId, status: 'COMPLETED' } }),
             prisma.task.count({ where: { assignedToId: userId, status: { notIn: ['COMPLETED'] } } }),
             prisma.bug.count({ where: { assignedToId: userId, status: { in: ['RESOLVED', 'VERIFIED', 'CLOSED'] } } }),
         ]);
+
+        // For testers, we care about bugs reported and verified instead of bugs fixed.
+        let bugsFixed = bugsFixedRaw;
+        let bugsReported = 0;
+        let bugsVerified = 0;
+
+        if (targetRole === 'TESTER') {
+            [bugsReported, bugsVerified] = await Promise.all([
+                prisma.bug.count({ where: { reportedById: userId } }),
+                prisma.bug.count({
+                    where: {
+                        reportedById: userId,
+                        status: { in: ['VERIFIED', 'CLOSED'] },
+                    },
+                }),
+            ]);
+            bugsFixed = 0;
+        }
 
         const totalWorkMinutes = await getUserTotalMinutes(userId);
 
@@ -210,6 +240,9 @@ export const getPersonalPerformance = async (req: AuthRequest, res: Response) =>
                 tasksCompleted,
                 openTasks,
                 bugsFixed,
+                bugsReported,
+                bugsVerified,
+                role: targetRole,
                 totalWorkTime: `${Math.floor(totalWorkMinutes / 60)}h`,
             },
             projectData,

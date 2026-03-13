@@ -34,6 +34,8 @@ interface Bug {
         lastName: string;
         avatarUrl: string | null;
     };
+    expectedBehavior?: string | null;
+    actualBehavior?: string | null;
 }
 
 interface Project {
@@ -47,6 +49,7 @@ interface TeamMember {
     firstName: string;
     lastName: string;
     globalRole: string;
+    projectRole?: string;
 }
 
 const severityColors: Record<string, string> = {
@@ -83,6 +86,8 @@ const Bugs: React.FC = () => {
         severity: 'MEDIUM',
         status: 'OPEN',
         assignedToId: '',
+        expectedBehavior: '',
+        actualBehavior: '',
     });
 
     const theme = useTheme();
@@ -116,12 +121,19 @@ const Bugs: React.FC = () => {
 
     const fetchTeamMembers = useCallback(async () => {
         try {
-            const response = await api.get('/users');
-            setTeamMembers(response.data);
+            // If we are scoped to a specific project, only load that project's members.
+            // Otherwise, fall back to the global user list.
+            if (projectId) {
+                const response = await api.get(`/projects/${projectId}/members`);
+                setTeamMembers(response.data);
+            } else {
+                const response = await api.get('/users');
+                setTeamMembers(response.data);
+            }
         } catch (error) {
             console.error('Error fetching team members:', error);
         }
-    }, []);
+    }, [projectId]);
 
     useEffect(() => {
         fetchBugs();
@@ -141,6 +153,8 @@ const Bugs: React.FC = () => {
                 severity: bug.severity,
                 status: bug.status,
                 assignedToId: bug.assignedToId || '',
+                expectedBehavior: bug.expectedBehavior || '',
+                actualBehavior: bug.actualBehavior || '',
             });
         } else {
             setEditingBug(null);
@@ -151,6 +165,8 @@ const Bugs: React.FC = () => {
                 severity: 'MEDIUM',
                 status: 'OPEN',
                 assignedToId: '',
+                expectedBehavior: '',
+                actualBehavior: '',
             });
         }
         setOpenDialog(true);
@@ -380,7 +396,11 @@ const Bugs: React.FC = () => {
                                                         <em>Unassigned</em>
                                                     </MenuItem>
                                                     {teamMembers
-                                                        .filter(m => m.globalRole === 'DEVELOPER')
+                                                        .filter(m =>
+                                                            projectId
+                                                                ? m.projectRole === 'DEVELOPER'
+                                                                : m.globalRole === 'DEVELOPER'
+                                                        )
                                                         .map(m => (
                                                             <MenuItem key={m.id} value={m.id} sx={{ fontSize: '0.875rem' }}>
                                                                 {m.firstName} {m.lastName}
@@ -497,9 +517,11 @@ const Bugs: React.FC = () => {
                                     >
                                         <MenuItem value="">Unassigned</MenuItem>
                                         {teamMembers
-                                            .filter(m => m.globalRole === 'DEVELOPER') // Only show developers? Or rely on backend validation? Better to filter.
-                                            // Ideally we should filter by Project Membership too, but we are fetching all users in fetchTeamMembers currently.
-                                            // The backend validates strictly.
+                                            .filter(m =>
+                                                projectId
+                                                    ? m.projectRole === 'DEVELOPER'
+                                                    : m.globalRole === 'DEVELOPER'
+                                            )
                                             .map((m) => (
                                                 <MenuItem key={m.id} value={m.id}>
                                                     {m.firstName} {m.lastName} ({m.globalRole})
@@ -525,6 +547,22 @@ const Bugs: React.FC = () => {
                                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                                     fullWidth
                                     required
+                                />
+                                <TextField
+                                    label="Expected Behavior"
+                                    multiline
+                                    rows={3}
+                                    value={formData.expectedBehavior}
+                                    onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
+                                    fullWidth
+                                />
+                                <TextField
+                                    label="Actual Behavior"
+                                    multiline
+                                    rows={3}
+                                    value={formData.actualBehavior}
+                                    onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
+                                    fullWidth
                                 />
                                 <Box display="flex" gap={2} flexWrap="wrap">
                                     <FormControl sx={{ flex: '1 1 200px' }}>
@@ -592,6 +630,26 @@ const Bugs: React.FC = () => {
                                     fullWidth
                                     required
                                 />
+                                {userRole === 'TESTER' && (
+                                    <>
+                                        <TextField
+                                            label="Expected Behavior"
+                                            multiline
+                                            rows={3}
+                                            value={formData.expectedBehavior}
+                                            onChange={(e) => setFormData({ ...formData, expectedBehavior: e.target.value })}
+                                            fullWidth
+                                        />
+                                        <TextField
+                                            label="Actual Behavior"
+                                            multiline
+                                            rows={3}
+                                            value={formData.actualBehavior}
+                                            onChange={(e) => setFormData({ ...formData, actualBehavior: e.target.value })}
+                                            fullWidth
+                                        />
+                                    </>
+                                )}
                                 <Box display="flex" gap={2} flexWrap="wrap">
                                     <FormControl sx={{ flex: '1 1 200px' }}>
                                         <InputLabel>Project</InputLabel>

@@ -26,6 +26,9 @@ interface PerformanceData {
         tasksCompleted: number;
         openTasks: number;
         bugsFixed: number;
+        bugsReported?: number;
+        bugsVerified?: number;
+        role?: string;
         totalWorkTime: string;
     };
     projectData: { name: string; tasks: number; bugs: number; time: number }[];
@@ -114,6 +117,7 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
     }
 
     const { summary, projectData, taskData, bugData, workHoursData, weekTotalHours, productivity, recentActivity } = data;
+    const isTester = summary.role === 'TESTER';
 
     return (
         <Fade in timeout={500}>
@@ -132,13 +136,22 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
 
                 {/* SECTION 1: SUMMARY METRICS */}
                 <Grid container spacing={3} mb={4}>
-                    {[
-                    { label: 'Total Tasks Assigned', value: String(summary.totalTasksAssigned), icon: <AssignmentIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
-                    { label: 'Tasks Completed', value: String(summary.tasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
-                    { label: 'Open Tasks', value: String(summary.openTasks), icon: <PendingIcon />, color: theme.palette.warning.main, bg: alpha(theme.palette.warning.main, 0.1) },
-                    { label: 'Bugs Fixed', value: String(summary.bugsFixed), icon: <BugReportIcon />, color: theme.palette.error.main, bg: alpha(theme.palette.error.main, 0.1) },
-                    { label: 'Total Work Time', value: summary.totalWorkTime, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
-                    ].map((metric, i) => (
+                    {(isTester
+                        ? [
+                            { label: 'Total Tasks Assigned', value: String(summary.totalTasksAssigned), icon: <AssignmentIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
+                            { label: 'Tasks Completed', value: String(summary.tasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
+                            { label: 'Open Tasks', value: String(summary.openTasks), icon: <PendingIcon />, color: theme.palette.warning.main, bg: alpha(theme.palette.warning.main, 0.1) },
+                            { label: 'Bugs Reported', value: String(summary.bugsReported ?? 0), icon: <BugReportIcon />, color: theme.palette.error.main, bg: alpha(theme.palette.error.main, 0.1) },
+                            { label: 'Bugs Verified', value: String(summary.bugsVerified ?? 0), icon: <CheckCircleIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
+                        ]
+                        : [
+                            { label: 'Total Tasks Assigned', value: String(summary.totalTasksAssigned), icon: <AssignmentIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
+                            { label: 'Tasks Completed', value: String(summary.tasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
+                            { label: 'Open Tasks', value: String(summary.openTasks), icon: <PendingIcon />, color: theme.palette.warning.main, bg: alpha(theme.palette.warning.main, 0.1) },
+                            { label: 'Bugs Fixed', value: String(summary.bugsFixed), icon: <BugReportIcon />, color: theme.palette.error.main, bg: alpha(theme.palette.error.main, 0.1) },
+                            { label: 'Total Work Time', value: summary.totalWorkTime, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
+                        ]
+                    ).map((metric, i) => (
                         <Grid size={{ xs: 12, sm: 6, md: 2.4 }} key={i}>
                             <Fade in timeout={520 + i * 60}>
                                 <Card sx={{ ...cardStyle, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-4px)' } }}>
