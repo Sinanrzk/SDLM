@@ -59,13 +59,33 @@ const TeamPerformance: React.FC = () => {
     }, []);
 
     const cardStyle = {
-        bgcolor: isDark ? alpha(theme.palette.background.paper, 0.6) : '#ffffff',
-        backdropFilter: 'blur(10px)',
+        bgcolor: isDark ? alpha(theme.palette.background.paper, 0.4) : alpha('#ffffff', 0.8),
+        backdropFilter: 'blur(20px)',
         border: '1px solid',
-        borderColor: isDark ? alpha(theme.palette.divider, 0.1) : '#e2e8f0',
-        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.2)' : '0 4px 20px rgba(0,0,0,0.03)',
-        borderRadius: 3,
-        height: '100%'
+        borderColor: isDark ? alpha(theme.palette.divider, 0.1) : alpha(theme.palette.divider, 0.4),
+        boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.3)' : '0 8px 32px rgba(0,0,0,0.05)',
+        borderRadius: 4,
+        height: '100%',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        position: 'relative',
+        overflow: 'hidden' as const,
+        '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '4px',
+            background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary?.main || theme.palette.info.main})`,
+            opacity: 0,
+            transition: 'opacity 0.3s ease'
+        },
+        '&:hover': {
+            transform: 'translateY(-6px)',
+            boxShadow: isDark ? '0 12px 40px rgba(0,0,0,0.4)' : '0 12px 40px rgba(0,0,0,0.1)',
+            borderColor: isDark ? alpha(theme.palette.primary.main, 0.3) : alpha(theme.palette.primary.main, 0.2),
+            '&::before': { opacity: 1 }
+        }
     };
 
     if (loading) {
@@ -90,11 +110,21 @@ const TeamPerformance: React.FC = () => {
         <Fade in timeout={500}>
             <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
             {/* Header */}
-            <Box mb={4}>
-                <Typography variant="h4" fontWeight="800" color="text.primary" gutterBottom>
+            <Box mb={4} textAlign="center">
+                <Typography 
+                    variant="h4" 
+                    fontWeight="800" 
+                    gutterBottom
+                    sx={{
+                        background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.info.main} 100%)`,
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        display: 'inline-block'
+                    }}
+                >
                     Team Performance Insights
                 </Typography>
-                <Typography variant="body1" color="text.secondary">
+                <Typography variant="body1" color="text.secondary" fontWeight="400">
                     Monitor productivity and contributions of all team members.
                 </Typography>
             </Box>
@@ -109,17 +139,17 @@ const TeamPerformance: React.FC = () => {
                     ].map((metric, i) => (
                         <Grid size={{ xs: 12, sm: 6, md: 3 }} key={i}>
                             <Fade in timeout={500 + i * 80}>
-                                <Card sx={{ ...cardStyle, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-4px)' } }}>
-                                    <CardContent sx={{ p: 3, '&:last-child': { pb: 3 } }}>
+                                <Card sx={cardStyle}>
+                                    <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                                         <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                                            <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 48, height: 48 }}>
-                                                {metric.icon}
+                                            <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 44, height: 44, boxShadow: `0 4px 12px ${alpha(metric.color, 0.3)}` }}>
+                                                {React.cloneElement(metric.icon as React.ReactElement<any>, { fontSize: 'medium' })}
                                             </Avatar>
                                         </Box>
-                                        <Typography variant="h3" fontWeight="900" mb={0.5}>
+                                        <Typography variant="h4" fontWeight="800" mb={1} sx={{ letterSpacing: '-0.5px' }}>
                                             {metric.value}
                                         </Typography>
-                                        <Typography variant="body1" color="text.secondary" fontWeight={500}>
+                                        <Typography variant="body2" color="text.secondary" fontWeight={600}>
                                             {metric.label}
                                         </Typography>
                                     </CardContent>
@@ -133,7 +163,7 @@ const TeamPerformance: React.FC = () => {
                 <Fade in timeout={650}>
                     <Card sx={{ ...cardStyle, mb: 4 }}>
                         <CardContent sx={{ p: 3 }}>
-                    <Typography variant="h6" fontWeight="bold" mb={3}>Team Work Distribution</Typography>
+                    <Typography variant="subtitle1" fontWeight="bold" mb={3}>Team Work Distribution</Typography>
                     {workDistributionData.length > 0 ? (
                         <Box height={300}>
                             <ResponsiveContainer width="100%" height="100%">
@@ -157,45 +187,69 @@ const TeamPerformance: React.FC = () => {
                 <Fade in timeout={750}>
                     <Card sx={cardStyle}>
                         <CardContent sx={{ p: 3 }}>
-                    <Typography variant="h6" fontWeight="bold" mb={2}>Team Member Performance</Typography>
+                    <Typography variant="subtitle1" fontWeight="bold" mb={3} display="flex" alignItems="center" gap={1.5}>
+                        <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary.main, width: 32, height: 32 }}>
+                            <PeopleIcon fontSize="small" />
+                        </Avatar>
+                        Team Member Performance
+                    </Typography>
                     <TableContainer>
-                        <Table size="medium">
+                        <Table size="medium" sx={{ '& .MuiTableCell-root': { borderBottom: `1px solid ${isDark ? alpha('#fff', 0.05) : alpha('#000', 0.05)}` } }}>
                             <TableHead>
-                                <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc' }}>
-                                    <TableCell>Member Name</TableCell>
-                                    <TableCell>Role</TableCell>
-                                    <TableCell align="center">Tasks Completed</TableCell>
-                                    <TableCell align="center">Bugs Fixed</TableCell>
-                                    <TableCell align="right">Total Work Hours</TableCell>
-                                    <TableCell align="center">Score</TableCell>
-                                    <TableCell align="center">Actions</TableCell>
+                                <TableRow sx={{ bgcolor: isDark ? alpha(theme.palette.background.default, 0.4) : alpha(theme.palette.primary.light, 0.1) }}>
+                                    <TableCell sx={{ fontWeight: 'bold', borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }}>Member Name</TableCell>
+                                    <TableCell sx={{ fontWeight: 'bold' }}>Role</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 'bold' }}>Tasks Completed</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 'bold' }}>Bugs Fixed</TableCell>
+                                    <TableCell align="right" sx={{ fontWeight: 'bold' }}>Total Work Hours</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 'bold' }}>Score</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 'bold', borderTopRightRadius: 8, borderBottomRightRadius: 8 }}>Actions</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
                                 {teamData.map((member) => (
-                                    <TableRow key={member.id} hover>
+                                    <TableRow key={member.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                                         <TableCell sx={{ minWidth: 200 }}>
-                                            <Box display="flex" alignItems="center" gap={1.5}>
-                                                <Avatar sx={{ width: 32, height: 32, bgcolor: theme.palette.primary.light }}>{member.name.charAt(0)}</Avatar>
-                                                <Typography variant="body2" fontWeight={600}>{member.name}</Typography>
+                                            <Box display="flex" alignItems="center" gap={2}>
+                                                <Avatar sx={{ 
+                                                    width: 40, 
+                                                    height: 40, 
+                                                    bgcolor: isDark ? alpha(theme.palette.primary.main, 0.2) : theme.palette.primary.light,
+                                                    color: isDark ? theme.palette.primary.main : theme.palette.primary.dark,
+                                                    fontWeight: 'bold'
+                                                }}>
+                                                    {member.name.charAt(0)}
+                                                </Avatar>
+                                                <Typography variant="body1" fontWeight={600}>{member.name}</Typography>
                                             </Box>
                                         </TableCell>
-                                        <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>{member.role}</TableCell>
-                                        <TableCell align="center" sx={{ fontWeight: 500 }}>{member.tasksCompleted}</TableCell>
-                                        <TableCell align="center" sx={{ fontWeight: 500 }}>{member.bugsFixed}</TableCell>
-                                        <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{member.timeLogged}h</TableCell>
+                                        <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem', fontWeight: 500 }}>{member.role}</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 600 }}>{member.tasksCompleted}</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 600 }}>{member.bugsFixed}</TableCell>
+                                        <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold', fontSize: '1rem', color: theme.palette.primary.main }}>{member.timeLogged}h</TableCell>
                                         <TableCell align="center">
-                                            <Typography variant="body2" fontWeight="bold" color={member.score > 90 ? 'success.main' : member.score > 80 ? 'info.main' : 'warning.main'}>
-                                                {member.score}/100
-                                            </Typography>
+                                            <Box display="inline-block" px={1.5} py={0.5} borderRadius={2} sx={{ 
+                                                bgcolor: alpha(member.score > 90 ? theme.palette.success.main : member.score > 80 ? theme.palette.info.main : theme.palette.warning.main, 0.1),
+                                                color: member.score > 90 ? 'success.main' : member.score > 80 ? 'info.main' : 'warning.main'
+                                            }}>
+                                                <Typography variant="body2" fontWeight="bold">
+                                                    {member.score}/100
+                                                </Typography>
+                                            </Box>
                                         </TableCell>
                                         <TableCell align="center">
                                             <Button
-                                                variant="outlined"
+                                                variant="contained"
                                                 size="small"
                                                 startIcon={<VisibilityIcon />}
                                                 onClick={() => navigate(`/performance/member/${member.id}`)}
-                                                sx={{ borderRadius: 2 }}
+                                                sx={{ 
+                                                    borderRadius: 8, 
+                                                    textTransform: 'none', 
+                                                    fontWeight: 'bold',
+                                                    boxShadow: 'none',
+                                                    '&:hover': { boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }
+                                                }}
                                             >
                                                 Details
                                             </Button>
@@ -204,7 +258,7 @@ const TeamPerformance: React.FC = () => {
                                 ))}
                                 {teamData.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={7} align="center" sx={{ color: 'text.secondary', py: 3 }}>No team members found</TableCell>
+                                        <TableCell colSpan={7} align="center" sx={{ color: 'text.secondary', py: 5 }}>No team members found</TableCell>
                                     </TableRow>
                                 )}
                             </TableBody>

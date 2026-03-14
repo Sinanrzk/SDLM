@@ -91,13 +91,33 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
     }, [userId]);
 
     const cardStyle = {
-        bgcolor: isDark ? alpha(theme.palette.background.paper, 0.6) : '#ffffff',
-        backdropFilter: 'blur(10px)',
+        bgcolor: isDark ? alpha(theme.palette.background.paper, 0.4) : alpha('#ffffff', 0.8),
+        backdropFilter: 'blur(20px)',
         border: '1px solid',
-        borderColor: isDark ? alpha(theme.palette.divider, 0.1) : '#e2e8f0',
-        boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.2)' : '0 4px 20px rgba(0,0,0,0.03)',
-        borderRadius: 3,
-        height: '100%'
+        borderColor: isDark ? alpha(theme.palette.divider, 0.1) : alpha(theme.palette.divider, 0.4),
+        boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.3)' : '0 8px 32px rgba(0,0,0,0.05)',
+        borderRadius: 4,
+        height: '100%',
+        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        position: 'relative',
+        overflow: 'hidden' as const,
+        '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '4px',
+            background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary?.main || theme.palette.info.main})`,
+            opacity: 0,
+            transition: 'opacity 0.3s ease'
+        },
+        '&:hover': {
+            transform: 'translateY(-6px)',
+            boxShadow: isDark ? '0 12px 40px rgba(0,0,0,0.4)' : '0 12px 40px rgba(0,0,0,0.1)',
+            borderColor: isDark ? alpha(theme.palette.primary.main, 0.3) : alpha(theme.palette.primary.main, 0.2),
+            '&::before': { opacity: 1 }
+        }
     };
 
     if (loading) {
@@ -124,18 +144,28 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
             <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
                 {/* Header */}
                 {!userId && (
-                    <Box mb={4}>
-                        <Typography variant="h4" fontWeight="800" color="text.primary" gutterBottom>
+                    <Box mb={4} textAlign="center">
+                        <Typography 
+                            variant="h4" 
+                            fontWeight="800" 
+                            gutterBottom
+                            sx={{
+                                background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.info.main} 100%)`,
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                display: 'inline-block'
+                            }}
+                        >
                             My Performance
                         </Typography>
-                        <Typography variant="body1" color="text.secondary">
+                        <Typography variant="body1" color="text.secondary" fontWeight="400">
                             Track your productivity and contributions across tasks, bugs, and projects.
                         </Typography>
                     </Box>
                 )}
 
                 {/* SECTION 1: SUMMARY METRICS */}
-                <Grid container spacing={3} mb={4}>
+                <Grid container spacing={3} mb={5} columns={10}>
                     {(isTester
                         ? [
                             { label: 'Total Tasks Assigned', value: String(summary.totalTasksAssigned), icon: <AssignmentIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
@@ -152,19 +182,19 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                             { label: 'Total Work Time', value: summary.totalWorkTime, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
                         ]
                     ).map((metric, i) => (
-                        <Grid size={{ xs: 12, sm: 6, md: 2.4 }} key={i}>
+                        <Grid size={{ xs: 10, sm: 5, md: 2 }} key={i}>
                             <Fade in timeout={520 + i * 60}>
-                                <Card sx={{ ...cardStyle, transition: 'transform 0.2s', '&:hover': { transform: 'translateY(-4px)' } }}>
+                                <Card sx={cardStyle}>
                                     <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
                                         <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={2}>
-                                            <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 40, height: 40 }}>
+                                            <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 40, height: 40, boxShadow: `0 4px 12px ${alpha(metric.color, 0.3)}` }}>
                                                 {metric.icon}
                                             </Avatar>
                                         </Box>
-                                        <Typography variant="h4" fontWeight="800" mb={0.5}>
+                                        <Typography variant="h4" fontWeight="800" mb={1} sx={{ letterSpacing: '-0.5px' }}>
                                             {metric.value}
                                         </Typography>
-                                        <Typography variant="body2" color="text.secondary" fontWeight={500}>
+                                        <Typography variant="body2" color="text.secondary" fontWeight={600}>
                                             {metric.label}
                                         </Typography>
                                     </CardContent>
@@ -235,22 +265,27 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                     <Grid size={{ xs: 12, md: 4 }}>
                         <Grid container spacing={3}>
                             {[
-                            { title: 'Task Completion Rate', value: productivity.completionRate, desc: summary.tasksCompleted > 0 ? `${summary.tasksCompleted} of ${summary.totalTasksAssigned} tasks` : 'No tasks yet', icon: <TrendingUpIcon />, color: 'success' },
-                            { title: 'Avg Task Time', value: productivity.avgTaskTime, desc: 'Per completed task', icon: <SpeedIcon />, color: 'primary' },
-                            { title: 'Avg Bug Fix Time', value: productivity.avgBugFixTime, desc: 'Per resolved bug', icon: <TimerIcon />, color: 'info' }
-                        ].map((metric, i) => (
+                                { title: 'Task Completion Rate', value: productivity.completionRate, desc: summary.tasksCompleted > 0 ? `${summary.tasksCompleted} of ${summary.totalTasksAssigned} tasks` : 'No tasks yet', icon: <TrendingUpIcon />, color: 'success' },
+                                { title: 'Avg Task Time', value: productivity.avgTaskTime, desc: 'Per completed task', icon: <SpeedIcon />, color: 'primary' },
+                                ...(isTester ? [] : [{ title: 'Avg Bug Fix Time', value: productivity.avgBugFixTime, desc: 'Per resolved bug', icon: <TimerIcon />, color: 'info' }])
+                            ].map((metric, i) => (
                             <Grid size={{ xs: 12 }} key={i}>
                                 <Fade in timeout={700 + i * 80}>
-                                    <Card sx={{ ...cardStyle, bgcolor: isDark ? alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.05) : alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.02) }}>
+                                    <Card sx={{ ...cardStyle }}>
                                         <CardContent sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
-                                            <Avatar sx={{ bgcolor: alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.1), color: `${metric.color}.main` }}>
+                                            <Avatar sx={{ 
+                                                bgcolor: alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.1), 
+                                                color: `${metric.color}.main`,
+                                                width: 44,
+                                                height: 44
+                                            }}>
                                                 {metric.icon}
                                             </Avatar>
                                             <Box>
-                                                <Typography variant="body2" color="text.secondary" fontWeight="bold">{metric.title}</Typography>
+                                                <Typography variant="body2" color="text.secondary" fontWeight="bold" sx={{ display: 'block', mb: 0.5 }}>{metric.title}</Typography>
                                                 <Box display="flex" alignItems="baseline" gap={1}>
-                                                    <Typography variant="h5" fontWeight="900" color={`${metric.color}.main`}>{metric.value}</Typography>
-                                                    <Typography variant="caption" color="text.secondary">{metric.desc}</Typography>
+                                                    <Typography variant="h5" fontWeight="800" color={`${metric.color}.main`} sx={{ letterSpacing: '-0.5px' }}>{metric.value}</Typography>
+                                                    <Typography variant="caption" color="text.secondary" fontWeight="500">{metric.desc}</Typography>
                                                 </Box>
                                             </Box>
                                         </CardContent>
@@ -264,38 +299,42 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
 
                 {/* Bottom Row: Tables & Chart */}
                 <Grid container spacing={3}>
+                    {/* For layout alignment, when missing Bug Section we want the grids to stay proportioned elegantly */}
                     <Grid size={{ xs: 12, md: 8 }}>
                         {/* SECTION 3: TASK PERFORMANCE */}
                         <Fade in timeout={750}>
-                            <Card sx={{ ...cardStyle, mb: 3 }}>
+                            <Card sx={{ ...cardStyle, mb: isTester ? 0 : 3 }}>
                                 <CardContent sx={{ p: 3 }}>
-                                    <Typography variant="h6" fontWeight="bold" mb={2} display="flex" alignItems="center" gap={1}>
-                                        <AssignmentIcon color="primary" /> Task Performance
+                                    <Typography variant="subtitle1" fontWeight="bold" mb={2} display="flex" alignItems="center" gap={1.5}>
+                                        <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary.main, width: 32, height: 32 }}>
+                                            <AssignmentIcon fontSize="small" />
+                                        </Avatar> 
+                                        Task Performance
                                     </Typography>
                                     <TableContainer>
-                                        <Table size="medium">
+                                        <Table size="medium" sx={{ '& .MuiTableCell-root': { borderBottom: `1px solid ${isDark ? alpha('#fff', 0.05) : alpha('#000', 0.05)}` } }}>
                                             <TableHead>
-                                                <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc' }}>
-                                                    <TableCell>Title</TableCell>
-                                                    <TableCell>Project</TableCell>
-                                                    <TableCell>Priority</TableCell>
-                                                    <TableCell>Status</TableCell>
-                                                    <TableCell align="right">Time Spent</TableCell>
+                                                <TableRow sx={{ bgcolor: isDark ? alpha(theme.palette.background.default, 0.4) : alpha(theme.palette.primary.light, 0.1) }}>
+                                                    <TableCell sx={{ fontWeight: 'bold', borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }}>Title</TableCell>
+                                                    <TableCell sx={{ fontWeight: 'bold' }}>Project</TableCell>
+                                                    <TableCell sx={{ fontWeight: 'bold' }}>Priority</TableCell>
+                                                    <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
+                                                    <TableCell align="right" sx={{ fontWeight: 'bold', borderTopRightRadius: 8, borderBottomRightRadius: 8 }}>Time Spent</TableCell>
                                                 </TableRow>
                                             </TableHead>
                                             <TableBody>
                                                 {taskData.map((task) => (
-                                                    <TableRow key={task.id} hover>
-                                                        <TableCell sx={{ fontWeight: 500 }}>{task.title}</TableCell>
+                                                    <TableRow key={task.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+                                                        <TableCell sx={{ fontWeight: 600 }}>{task.title}</TableCell>
                                                         <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>{task.project}</TableCell>
                                                         <TableCell><PriorityBadge priority={task.priority} /></TableCell>
                                                         <TableCell><StatusBadge status={task.status} /></TableCell>
-                                                        <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{task.time}</TableCell>
+                                                        <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold', fontSize: '0.875rem' }}>{task.time}</TableCell>
                                                     </TableRow>
                                                 ))}
                                                 {taskData.length === 0 && (
                                                     <TableRow>
-                                                        <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 3 }}>No tasks assigned yet</TableCell>
+                                                        <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 4 }}>No tasks assigned yet</TableCell>
                                                     </TableRow>
                                                 )}
                                             </TableBody>
@@ -305,45 +344,50 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                             </Card>
                         </Fade>
 
-                        {/* SECTION 4: BUG PERFORMANCE */}
-                        <Fade in timeout={820}>
-                            <Card sx={cardStyle}>
-                                <CardContent sx={{ p: 3 }}>
-                                    <Typography variant="h6" fontWeight="bold" mb={2} display="flex" alignItems="center" gap={1}>
-                                        <BugReportIcon color="error" /> Bug Performance
-                                    </Typography>
-                                    <TableContainer>
-                                        <Table size="medium">
-                                            <TableHead>
-                                                <TableRow sx={{ bgcolor: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc' }}>
-                                                    <TableCell>Bug Title</TableCell>
-                                                    <TableCell>Project</TableCell>
-                                                    <TableCell>Severity</TableCell>
-                                                    <TableCell>Status</TableCell>
-                                                    <TableCell align="right">Time Spent</TableCell>
-                                                </TableRow>
-                                            </TableHead>
-                                            <TableBody>
-                                                {bugData.map((bug) => (
-                                                    <TableRow key={bug.id} hover>
-                                                        <TableCell sx={{ fontWeight: 500 }}>{bug.title}</TableCell>
-                                                        <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>{bug.project}</TableCell>
-                                                        <TableCell><PriorityBadge priority={bug.severity} /></TableCell>
-                                                        <TableCell><StatusBadge status={bug.status} /></TableCell>
-                                                        <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold' }}>{bug.time}</TableCell>
+                        {/* SECTION 4: BUG PERFORMANCE (HIDDEN FOR TESTERS) */}
+                        {!isTester && (
+                            <Fade in timeout={820}>
+                                <Card sx={cardStyle}>
+                                    <CardContent sx={{ p: 3 }}>
+                                        <Typography variant="subtitle1" fontWeight="bold" mb={2} display="flex" alignItems="center" gap={1.5}>
+                                            <Avatar sx={{ bgcolor: alpha(theme.palette.error.main, 0.1), color: theme.palette.error.main, width: 32, height: 32 }}>
+                                                <BugReportIcon fontSize="small" />
+                                            </Avatar>
+                                            Bug Performance
+                                        </Typography>
+                                        <TableContainer>
+                                            <Table size="medium" sx={{ '& .MuiTableCell-root': { borderBottom: `1px solid ${isDark ? alpha('#fff', 0.05) : alpha('#000', 0.05)}` } }}>
+                                                <TableHead>
+                                                    <TableRow sx={{ bgcolor: isDark ? alpha(theme.palette.background.default, 0.4) : alpha(theme.palette.error.light, 0.1) }}>
+                                                        <TableCell sx={{ fontWeight: 'bold', borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }}>Bug Title</TableCell>
+                                                        <TableCell sx={{ fontWeight: 'bold' }}>Project</TableCell>
+                                                        <TableCell sx={{ fontWeight: 'bold' }}>Severity</TableCell>
+                                                        <TableCell sx={{ fontWeight: 'bold' }}>Status</TableCell>
+                                                        <TableCell align="right" sx={{ fontWeight: 'bold', borderTopRightRadius: 8, borderBottomRightRadius: 8 }}>Time Spent</TableCell>
                                                     </TableRow>
-                                                ))}
-                                                {bugData.length === 0 && (
-                                                    <TableRow>
-                                                        <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 3 }}>No bugs assigned yet</TableCell>
-                                                    </TableRow>
-                                                )}
-                                            </TableBody>
-                                        </Table>
-                                    </TableContainer>
-                                </CardContent>
-                            </Card>
-                        </Fade>
+                                                </TableHead>
+                                                <TableBody>
+                                                    {bugData.map((bug) => (
+                                                        <TableRow key={bug.id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+                                                            <TableCell sx={{ fontWeight: 600 }}>{bug.title}</TableCell>
+                                                            <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>{bug.project}</TableCell>
+                                                            <TableCell><PriorityBadge priority={bug.severity} /></TableCell>
+                                                            <TableCell><StatusBadge status={bug.status} /></TableCell>
+                                                            <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold', fontSize: '0.875rem' }}>{bug.time}</TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                    {bugData.length === 0 && (
+                                                        <TableRow>
+                                                            <TableCell colSpan={5} align="center" sx={{ color: 'text.secondary', py: 4 }}>No bugs assigned yet</TableCell>
+                                                        </TableRow>
+                                                    )}
+                                                </TableBody>
+                                            </Table>
+                                        </TableContainer>
+                                    </CardContent>
+                                </Card>
+                            </Fade>
+                        )}
                     </Grid>
 
                     <Grid size={{ xs: 12, md: 4 }}>

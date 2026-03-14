@@ -71,25 +71,39 @@ const MemberPerformance: React.FC = () => {
                 <Fade in timeout={600}>
                     <Box
                         sx={{
-                            bgcolor: isDark ? alpha(theme.palette.background.paper, 0.6) : '#ffffff',
-                            backdropFilter: 'blur(10px)',
+                            background: isDark 
+                                ? `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.8)} 0%, ${alpha(theme.palette.primary.dark, 0.3)} 100%)`
+                                : `linear-gradient(135deg, #ffffff 0%, ${alpha(theme.palette.primary.light, 0.15)} 100%)`,
+                            backdropFilter: 'blur(20px)',
                             border: '1px solid',
-                            borderColor: isDark ? alpha(theme.palette.divider, 0.1) : '#e2e8f0',
-                            boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.2)' : '0 4px 20px rgba(0,0,0,0.03)',
-                            borderRadius: 3,
+                            borderColor: isDark ? alpha(theme.palette.primary.main, 0.2) : alpha(theme.palette.primary.main, 0.1),
+                            boxShadow: isDark ? '0 12px 40px rgba(0,0,0,0.4)' : '0 12px 40px rgba(0,0,0,0.05)',
+                            borderRadius: 4,
                             p: 4,
                             mb: 5,
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 3
+                            gap: 4,
+                            position: 'relative',
+                            overflow: 'hidden',
+                            '&::before': {
+                                content: '""',
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                width: '4px',
+                                height: '100%',
+                                background: `linear-gradient(180deg, ${theme.palette.primary.main}, ${theme.palette.info.main})`,
+                            }
                         }}
                     >
                         <Avatar
                             sx={{
-                                width: 80, height: 80,
+                                width: 90, height: 90,
                                 bgcolor: theme.palette.primary.main,
-                                fontSize: '2rem',
-                                fontWeight: 'bold'
+                                fontSize: '2.5rem',
+                                fontWeight: '900',
+                                boxShadow: `0 8px 24px ${alpha(theme.palette.primary.main, 0.4)}`
                             }}
                         >
                             {profile.name.charAt(0)}
@@ -97,14 +111,14 @@ const MemberPerformance: React.FC = () => {
 
                         <Box flex={1}>
                             <Box display="flex" alignItems="center" gap={2} mb={1}>
-                                <Typography variant="h4" fontWeight="800">
+                                <Typography variant="h4" fontWeight="800" sx={{ letterSpacing: '-0.5px' }}>
                                     {profile.name}
                                 </Typography>
-                                <Chip label={profile.role} color="primary" size="small" variant="outlined" sx={{ fontWeight: 'bold' }} />
+                                <Chip label={profile.role} color="primary" size="medium" variant="filled" sx={{ fontWeight: 'bold', borderRadius: 2 }} />
                             </Box>
                             <Box display="flex" alignItems="center" gap={1} color="text.secondary">
                                 <FolderIcon fontSize="small" />
-                                <Typography variant="body2">
+                                <Typography variant="body1" fontWeight={500}>
                                     Active Projects: {profile.projects.length > 0 ? profile.projects.join(', ') : 'None'}
                                 </Typography>
                             </Box>
@@ -112,10 +126,20 @@ const MemberPerformance: React.FC = () => {
                     </Box>
                 </Fade>
 
-                <Divider sx={{ mb: 5, mx: -2 }} />
+                <Divider sx={{ mb: 6, mx: -2, opacity: 0.5 }} />
 
                 {/* Reuse PersonalPerformance view with the member's userId */}
-                <Typography variant="h5" fontWeight="bold" mb={3} color="text.primary">
+                <Typography 
+                    variant="h5" 
+                    fontWeight="800" 
+                    mb={3} 
+                    sx={{
+                        background: `linear-gradient(135deg, ${theme.palette.text.primary} 0%, ${theme.palette.text.secondary} 100%)`,
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        display: 'inline-block'
+                    }}
+                >
                     Performance Breakdown
                 </Typography>
                 <PersonalPerformance userId={userId} />
