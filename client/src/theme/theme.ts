@@ -12,28 +12,28 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
         mode,
         ...(mode === 'light'
             ? {
-                // Light mode - Clean with blue accents
+                // Light mode - Clean, comforting neutral with vibrant accents
                 primary: {
-                    main: '#1e40af',
-                    light: '#3b82f6',
-                    dark: '#1e3a8a',
+                    main: '#2563eb', // Vibrant, modern blue
+                    light: '#60a5fa',
+                    dark: '#1e40af',
                     contrastText: '#ffffff',
                 },
                 secondary: {
-                    main: '#0f2137',
-                    light: '#334155',
-                    dark: '#0a1628',
+                    main: '#64748b', // Soft Slate
+                    light: '#94a3b8',
+                    dark: '#475569',
                     contrastText: '#ffffff',
                 },
                 background: {
-                    default: '#f1f5f9',
+                    default: '#f8fafc', // Very soft neutral gray-blue background
                     paper: '#ffffff',
                 },
                 text: {
-                    primary: '#0f2137',
-                    secondary: '#475569',
+                    primary: '#1e293b', // Deep slate instead of harsh black
+                    secondary: '#64748b', // Comforting gray
                 },
-                divider: '#e2e8f0',
+                divider: '#e2e8f0', // Subtle division
             }
             : {
                 // Dark mode - Midnight blue sophistication
@@ -106,11 +106,11 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
                 contained: {
                     background: mode === 'dark'
                         ? 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)'
-                        : 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)',
+                        : 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
                     '&:hover': {
                         background: mode === 'dark'
                             ? 'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)'
-                            : 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
+                            : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
                     },
                 },
             },
@@ -121,10 +121,10 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
                     borderRadius: 16,
                     boxShadow: mode === 'dark'
                         ? '0 4px 24px rgba(0, 0, 0, 0.4)'
-                        : '0 4px 24px rgba(15, 33, 55, 0.1)',
+                        : '0 4px 20px rgba(0, 0, 0, 0.03)',
                     border: mode === 'dark'
                         ? '1px solid rgba(59, 130, 246, 0.15)'
-                        : '1px solid #e2e8f0',
+                        : '1px solid rgba(0, 0, 0, 0.04)',
                     background: mode === 'dark'
                         ? 'linear-gradient(180deg, #0f2137 0%, #0a1628 100%)'
                         : '#ffffff',
@@ -148,8 +148,8 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
                     fontWeight: 600,
                 },
                 filled: {
-                    backgroundColor: mode === 'dark' ? '#1e3a5f' : '#1e40af',
-                    color: '#ffffff',
+                    backgroundColor: mode === 'dark' ? '#1e3a5f' : '#eff6ff',
+                    color: mode === 'dark' ? '#ffffff' : '#2563eb',
                 },
             },
         },
@@ -187,9 +187,10 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
             styleOverrides: {
                 root: {
                     '& .MuiTableCell-root': {
-                        backgroundColor: mode === 'dark' ? '#152a46' : '#1e40af',
-                        color: '#ffffff',
+                        backgroundColor: mode === 'dark' ? '#152a46' : '#f8fafc',
+                        color: mode === 'dark' ? '#ffffff' : '#475569',
                         fontWeight: 600,
+                        borderBottom: mode === 'dark' ? '1px solid rgba(255,255,255,0.05)' : '1px solid #e2e8f0',
                     },
                 },
             },
