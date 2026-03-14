@@ -145,9 +145,9 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                 {/* Header */}
                 {!userId && (
                     <Box mb={4} textAlign="center">
-                        <Typography 
-                            variant="h4" 
-                            fontWeight="800" 
+                        <Typography
+                            variant="h4"
+                            fontWeight="800"
                             gutterBottom
                             sx={{
                                 background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.info.main} 100%)`,
@@ -269,30 +269,30 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                 { title: 'Avg Task Time', value: productivity.avgTaskTime, desc: 'Per completed task', icon: <SpeedIcon />, color: 'primary' },
                                 ...(isTester ? [] : [{ title: 'Avg Bug Fix Time', value: productivity.avgBugFixTime, desc: 'Per resolved bug', icon: <TimerIcon />, color: 'info' }])
                             ].map((metric, i) => (
-                            <Grid size={{ xs: 12 }} key={i}>
-                                <Fade in timeout={700 + i * 80}>
-                                    <Card sx={{ ...cardStyle }}>
-                                        <CardContent sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
-                                            <Avatar sx={{ 
-                                                bgcolor: alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.1), 
-                                                color: `${metric.color}.main`,
-                                                width: 44,
-                                                height: 44
-                                            }}>
-                                                {metric.icon}
-                                            </Avatar>
-                                            <Box>
-                                                <Typography variant="body2" color="text.secondary" fontWeight="bold" sx={{ display: 'block', mb: 0.5 }}>{metric.title}</Typography>
-                                                <Box display="flex" alignItems="baseline" gap={1}>
-                                                    <Typography variant="h5" fontWeight="800" color={`${metric.color}.main`} sx={{ letterSpacing: '-0.5px' }}>{metric.value}</Typography>
-                                                    <Typography variant="caption" color="text.secondary" fontWeight="500">{metric.desc}</Typography>
+                                <Grid size={{ xs: 12 }} key={i}>
+                                    <Fade in timeout={700 + i * 80}>
+                                        <Card sx={{ ...cardStyle }}>
+                                            <CardContent sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
+                                                <Avatar sx={{
+                                                    bgcolor: alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.1),
+                                                    color: `${metric.color}.main`,
+                                                    width: 44,
+                                                    height: 44
+                                                }}>
+                                                    {metric.icon}
+                                                </Avatar>
+                                                <Box>
+                                                    <Typography variant="body2" color="text.secondary" fontWeight="bold" sx={{ display: 'block', mb: 0.5 }}>{metric.title}</Typography>
+                                                    <Box display="flex" alignItems="baseline" gap={1}>
+                                                        <Typography variant="h5" fontWeight="800" color={`${metric.color}.main`} sx={{ letterSpacing: '-0.5px' }}>{metric.value}</Typography>
+                                                        <Typography variant="caption" color="text.secondary" fontWeight="500">{metric.desc}</Typography>
+                                                    </Box>
                                                 </Box>
-                                            </Box>
-                                        </CardContent>
-                                    </Card>
-                                </Fade>
-                            </Grid>
-                        ))}
+                                            </CardContent>
+                                        </Card>
+                                    </Fade>
+                                </Grid>
+                            ))}
                         </Grid>
                     </Grid>
                 </Grid>
@@ -308,7 +308,7 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                     <Typography variant="subtitle1" fontWeight="bold" mb={2} display="flex" alignItems="center" gap={1.5}>
                                         <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary.main, width: 32, height: 32 }}>
                                             <AssignmentIcon fontSize="small" />
-                                        </Avatar> 
+                                        </Avatar>
                                         Task Performance
                                     </Typography>
                                     <TableContainer>
