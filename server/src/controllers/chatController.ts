@@ -88,7 +88,11 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
         }
 
         const channel = await prisma.chatChannel.create({
-            data: { projectId, name },
+            data: { 
+                name: String(name),
+                project: { connect: { id: String(projectId) } },
+                createdBy: { connect: { id: req.user.id } }
+            },
             include: {
                 project: { select: { name: true, projectCode: true } },
                 _count: { select: { messages: true } },

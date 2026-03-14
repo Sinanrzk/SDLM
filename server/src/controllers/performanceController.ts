@@ -13,14 +13,22 @@ const formatMinutes = (totalMinutes: number): string => {
 /**
  * Aggregate total completed-work-log minutes for a user across tasks AND bugs.
  */
-const getUserTotalMinutes = async (userId: string) => {
+const getUserTotalMinutes = async (userId: string, projectId?: string) => {
+    const taskWhere: any = { userId, durationMinutes: { not: null } };
+    const bugWhere: any = { userId, durationMinutes: { not: null } };
+
+    if (projectId) {
+        taskWhere.task = { projectId };
+        bugWhere.bug = { projectId };
+    }
+
     const [taskAgg, bugAgg] = await Promise.all([
         prisma.taskWorkLog.aggregate({
-            where: { userId, durationMinutes: { not: null } },
+            where: taskWhere,
             _sum: { durationMinutes: true },
         }),
         prisma.bugWorkLog.aggregate({
-            where: { userId, durationMinutes: { not: null } },
+            where: bugWhere,
             _sum: { durationMinutes: true },
         }),
     ]);
@@ -269,9 +277,19 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
         const role = req.user.role;
+        const projectId = req.query.projectId as string | undefined;
 
         // Determine accessible projects
-        const projectFilter = role === 'ADMIN' ? {} : { members: { some: { userId } } };
+        let projectFilter: any = role === 'ADMIN' ? {} : { members: { some: { userId } } };
+        
+        // If a specific project is requested, add it to the filter
+        if (projectId) {
+            if (role === 'ADMIN') {
+                projectFilter = { id: projectId };
+            } else {
+                projectFilter = { id: projectId, members: { some: { userId } } };
+            }
+        }
 
         // Get distinct team members across accessible projects (DEV + TESTER only)
         const members = await prisma.projectMember.findMany({
@@ -286,6 +304,12 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
             distinct: ['userId'],
         });
 
+        // Use the same project filter to get accurate team summary counts
+        const [totalTasksCompleted, totalBugsFixed] = await Promise.all([
+            prisma.task.count({ where: { status: 'COMPLETED', project: projectFilter } }),
+            prisma.bug.count({ where: { status: { in: ['RESOLVED', 'VERIFIED', 'CLOSED'] }, project: projectFilter } })
+        ]);
+
         // For each member compute stats
         const teamData = await Promise.all(
             members.map(async (m) => {
@@ -294,7 +318,7 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
                     prisma.task.count({ where: { assignedToId: uid, status: 'COMPLETED', project: projectFilter } }),
                     prisma.bug.count({ where: { assignedToId: uid, status: { in: ['RESOLVED', 'VERIFIED', 'CLOSED'] }, project: projectFilter } }),
                 ]);
-                const totalMinutes = await getUserTotalMinutes(uid);
+                const totalMinutes = await getUserTotalMinutes(uid, projectId);
                 const totalTasks = await prisma.task.count({ where: { assignedToId: uid, project: projectFilter } });
                 const completionRate = totalTasks > 0 ? Math.round((tasksCompleted / totalTasks) * 100) : 0;
 
@@ -311,8 +335,6 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
         );
 
         // Summary metrics
-        const totalTasksCompleted = teamData.reduce((s, m) => s + m.tasksCompleted, 0);
-        const totalBugsFixed = teamData.reduce((s, m) => s + m.bugsFixed, 0);
         const totalWorkHours = Number(teamData.reduce((s, m) => s + m.timeLogged, 0).toFixed(1));
 
         // Work distribution chart data: "FirstInitial. LastInitial."

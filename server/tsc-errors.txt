@@ -1,0 +1,2 @@
+src/controllers/chatController.ts(41,28): error TS7030: Not all code paths return a value.
+src/websocket/socket.ts(5,10): error TS2724: '"../controllers/timerController"' has no exported member named 'autoStopUserTimer'. Did you mean 'autoStopBugTimer'?
