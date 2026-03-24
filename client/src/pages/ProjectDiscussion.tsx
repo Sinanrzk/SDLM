@@ -3,11 +3,12 @@ import { useParams } from 'react-router-dom';
 import {
     Box, Typography, Paper, TextField, IconButton, List, ListItemButton,
     ListItemText, Divider, Avatar, CircularProgress, useTheme, Button,
-    Dialog, DialogTitle, DialogContent, DialogActions, Fade,
+    Dialog, DialogTitle, DialogContent, DialogActions, Fade, Tooltip, Autocomplete, Chip, ListItem, ListItemAvatar
 } from '@mui/material';
 import SendIcon from '@mui/icons-material/Send';
 import AddIcon from '@mui/icons-material/Add';
 import TagIcon from '@mui/icons-material/Tag';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { io as ioClient, Socket } from 'socket.io-client';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
@@ -22,6 +23,7 @@ interface Channel {
     projectId: string;
     project: { name: string; projectCode: string };
     _count: { messages: number };
+    members?: { id: string; firstName: string; lastName: string; avatarUrl: string | null; email: string }[];
 }
 
 interface Message {
@@ -49,6 +51,11 @@ const ProjectDiscussion: React.FC = () => {
     // Create channel dialog
     const [dialogOpen, setDialogOpen] = useState(false);
     const [newChannelName, setNewChannelName] = useState('');
+    const [projectMembers, setProjectMembers] = useState<{ id: string; firstName: string; lastName: string; email: string }[]>([]);
+    const [selectedMembers, setSelectedMembers] = useState<{ id: string; firstName: string; lastName: string; email: string }[]>([]);
+
+    // View members dialog
+    const [membersDialogOpen, setMembersDialogOpen] = useState(false);
 
     const socketRef = useRef<Socket | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -93,6 +100,15 @@ const ProjectDiscussion: React.FC = () => {
                 if (res.data.length > 0 && !selectedChannel) {
                     setSelectedChannel(res.data[0].id);
                 }
+
+                // Fetch members for the project so we can pick them when creating
+                const membersRes = await api.get(`/users/project/${projectId}/members`);
+                setProjectMembers(membersRes.data.map((m: any) => ({
+                    id: m.userId,
+                    firstName: m.user.firstName,
+                    lastName: m.user.lastName,
+                    email: m.user.email,
+                })));
             } catch (err) {
                 console.error('Fetch channels error:', err);
             } finally {
@@ -164,6 +180,7 @@ const ProjectDiscussion: React.FC = () => {
             setSelectedChannel(res.data.id);
             setDialogOpen(false);
             setNewChannelName('');
+            setSelectedMembers([]);
         } catch (err) {
             console.error('Create channel error:', err);
         }
@@ -205,45 +222,45 @@ const ProjectDiscussion: React.FC = () => {
                         overflow: 'hidden',
                     }}
                 >
-                <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                        Channels
-                    </Typography>
-                    <IconButton size="small" onClick={openCreateDialog} color="primary">
-                        <AddIcon />
-                    </IconButton>
-                </Box>
-                <Divider />
-                <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
-                    <List disablePadding>
-                        {channels.map((ch) => (
-                            <ListItemButton
-                                key={ch.id}
-                                selected={ch.id === selectedChannel}
-                                onClick={() => setSelectedChannel(ch.id)}
-                                sx={{
-                                    py: 1, px: 2,
-                                    '&.Mui-selected': {
-                                        bgcolor: isDark ? 'rgba(59,130,246,0.2)' : 'rgba(37,99,235,0.1)',
-                                        borderLeft: '3px solid #3b82f6',
-                                    },
-                                }}
-                            >
-                                <TagIcon sx={{ mr: 1, fontSize: 18, opacity: 0.5 }} />
-                                <ListItemText
-                                    primary={ch.name}
-                                    primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: ch.id === selectedChannel ? 600 : 400 }}
-                                />
-                            </ListItemButton>
-                        ))}
-                    </List>
-                    {channels.length === 0 && (
-                        <Box sx={{ p: 3, textAlign: 'center', opacity: 0.5 }}>
-                            <Typography variant="body2">No channels yet</Typography>
-                            <Typography variant="caption">Create one to start discussion</Typography>
-                        </Box>
-                    )}
-                </Box>
+                    <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                            Channels
+                        </Typography>
+                        <IconButton size="small" onClick={openCreateDialog} color="primary">
+                            <AddIcon />
+                        </IconButton>
+                    </Box>
+                    <Divider />
+                    <Box sx={{ flexGrow: 1, overflowY: 'auto' }}>
+                        <List disablePadding>
+                            {channels.map((ch) => (
+                                <ListItemButton
+                                    key={ch.id}
+                                    selected={ch.id === selectedChannel}
+                                    onClick={() => setSelectedChannel(ch.id)}
+                                    sx={{
+                                        py: 1, px: 2,
+                                        '&.Mui-selected': {
+                                            bgcolor: isDark ? 'rgba(59,130,246,0.2)' : 'rgba(37,99,235,0.1)',
+                                            borderLeft: '3px solid #3b82f6',
+                                        },
+                                    }}
+                                >
+                                    <TagIcon sx={{ mr: 1, fontSize: 18, opacity: 0.5 }} />
+                                    <ListItemText
+                                        primary={ch.name}
+                                        primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: ch.id === selectedChannel ? 600 : 400 }}
+                                    />
+                                </ListItemButton>
+                            ))}
+                        </List>
+                        {channels.length === 0 && (
+                            <Box sx={{ p: 3, textAlign: 'center', opacity: 0.5 }}>
+                                <Typography variant="body2">No channels yet</Typography>
+                                <Typography variant="caption">Create one to start discussion</Typography>
+                            </Box>
+                        )}
+                    </Box>
                 </Paper>
 
                 {/* Right Panel — Messages */}
@@ -258,142 +275,151 @@ const ProjectDiscussion: React.FC = () => {
                         overflow: 'hidden',
                     }}
                 >
-                {/* Channel Header */}
-                <Box
-                    sx={{
-                        p: 2,
-                        borderBottom: panelBorder,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                    }}
-                >
-                    <TagIcon sx={{ opacity: 0.5 }} />
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        {selectedChannelData ? selectedChannelData.name : 'Select a channel'}
-                    </Typography>
-                </Box>
-
-                {/* Messages Area */}
-                <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 2 }}>
-                    {messagesLoading ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
-                            <CircularProgress size={32} />
-                        </Box>
-                    ) : messages.length === 0 ? (
-                        <Box sx={{ textAlign: 'center', pt: 8, opacity: 0.4 }}>
-                            <Typography variant="body1">No messages yet</Typography>
-                            <Typography variant="body2">Be the first to say something!</Typography>
-                        </Box>
-                    ) : (
-                        messages.map((msg, idx) => {
-                            const isOwn = msg.sender.id === user?.id;
-                            const showAvatar = idx === 0 || messages[idx - 1]?.sender.id !== msg.sender.id;
-
-                            return (
-                                <Box
-                                    key={msg.id}
-                                    sx={{
-                                        display: 'flex',
-                                        mb: showAvatar ? 1.5 : 0.3,
-                                        mt: showAvatar && idx > 0 ? 1 : 0,
-                                    }}
-                                >
-                                    {showAvatar ? (
-                                        <Avatar
-                                            sx={{
-                                                width: 36, height: 36, mr: 1.5, mt: 0.5,
-                                                bgcolor: isOwn ? '#3b82f6' : '#8b5cf6',
-                                                fontSize: '0.85rem', fontWeight: 700,
-                                            }}
-                                            src={msg.sender.avatarUrl || undefined}
-                                        >
-                                            {msg.sender.firstName[0]}
-                                            {msg.sender.lastName[0]}
-                                        </Avatar>
-                                    ) : (
-                                        <Box sx={{ width: 36 + 12, flexShrink: 0 }} />
-                                    )}
-                                    <Box sx={{ flexGrow: 1 }}>
-                                        {showAvatar && (
-                                            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 0.3 }}>
-                                                <Typography
-                                                    variant="body2"
-                                                    sx={{
-                                                        fontWeight: 700,
-                                                        color: isOwn ? '#3b82f6' : '#8b5cf6',
-                                                    }}
-                                                >
-                                                    {msg.sender.firstName} {msg.sender.lastName}
-                                                </Typography>
-                                                <Typography variant="caption" sx={{ opacity: 0.4 }}>
-                                                    {format(new Date(msg.createdAt), 'HH:mm')}
-                                                </Typography>
-                                            </Box>
-                                        )}
-                                        <Typography
-                                            variant="body2"
-                                            sx={{
-                                                lineHeight: 1.5,
-                                                color: isDark ? '#cbd5e1' : '#334155',
-                                            }}
-                                        >
-                                            {msg.content}
-                                        </Typography>
-                                    </Box>
-                                </Box>
-                            );
-                        })
-                    )}
-                    <div ref={messagesEndRef} />
-                </Box>
-
-                {/* Message Input */}
-                {selectedChannel && (
+                    {/* Channel Header */}
                     <Box
                         sx={{
                             p: 2,
-                            borderTop: panelBorder,
+                            borderBottom: panelBorder,
                             display: 'flex',
-                            gap: 1,
-                            alignItems: 'flex-end',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
                         }}
                     >
-                        <TextField
-                            fullWidth
-                            multiline
-                            maxRows={4}
-                            placeholder={`Message #${selectedChannelData?.name || 'channel'}...`}
-                            value={messageInput}
-                            onChange={(e) => setMessageInput(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            variant="outlined"
-                            size="small"
+                        <Box display="flex" alignItems="center" gap={1}>
+                            <TagIcon sx={{ opacity: 0.5 }} />
+                            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                                {selectedChannelData ? selectedChannelData.name : 'Select a channel'}
+                            </Typography>
+                        </Box>
+                        {selectedChannelData && (
+                            <Tooltip title="Channel Members">
+                                <IconButton size="small" onClick={() => setMembersDialogOpen(true)} color="primary">
+                                    <InfoOutlinedIcon />
+                                </IconButton>
+                            </Tooltip>
+                        )}
+                    </Box>
+
+                    {/* Messages Area */}
+                    <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 2 }}>
+                        {messagesLoading ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}>
+                                <CircularProgress size={32} />
+                            </Box>
+                        ) : messages.length === 0 ? (
+                            <Box sx={{ textAlign: 'center', pt: 8, opacity: 0.4 }}>
+                                <Typography variant="body1">No messages yet</Typography>
+                                <Typography variant="body2">Be the first to say something!</Typography>
+                            </Box>
+                        ) : (
+                            messages.map((msg, idx) => {
+                                const isOwn = msg.sender.id === user?.id;
+                                const showAvatar = idx === 0 || messages[idx - 1]?.sender.id !== msg.sender.id;
+
+                                return (
+                                    <Box
+                                        key={msg.id}
+                                        sx={{
+                                            display: 'flex',
+                                            mb: showAvatar ? 1.5 : 0.3,
+                                            mt: showAvatar && idx > 0 ? 1 : 0,
+                                        }}
+                                    >
+                                        {showAvatar ? (
+                                            <Avatar
+                                                sx={{
+                                                    width: 36, height: 36, mr: 1.5, mt: 0.5,
+                                                    bgcolor: isOwn ? '#3b82f6' : '#8b5cf6',
+                                                    fontSize: '0.85rem', fontWeight: 700,
+                                                }}
+                                                src={msg.sender.avatarUrl || undefined}
+                                            >
+                                                {msg.sender.firstName[0]}
+                                                {msg.sender.lastName[0]}
+                                            </Avatar>
+                                        ) : (
+                                            <Box sx={{ width: 36 + 12, flexShrink: 0 }} />
+                                        )}
+                                        <Box sx={{ flexGrow: 1 }}>
+                                            {showAvatar && (
+                                                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 0.3 }}>
+                                                    <Typography
+                                                        variant="body2"
+                                                        sx={{
+                                                            fontWeight: 700,
+                                                            color: isOwn ? '#3b82f6' : '#8b5cf6',
+                                                        }}
+                                                    >
+                                                        {msg.sender.firstName} {msg.sender.lastName}
+                                                    </Typography>
+                                                    <Typography variant="caption" sx={{ opacity: 0.4 }}>
+                                                        {format(new Date(msg.createdAt), 'HH:mm')}
+                                                    </Typography>
+                                                </Box>
+                                            )}
+                                            <Typography
+                                                variant="body2"
+                                                sx={{
+                                                    lineHeight: 1.5,
+                                                    color: isDark ? '#cbd5e1' : '#334155',
+                                                }}
+                                            >
+                                                {msg.content}
+                                            </Typography>
+                                        </Box>
+                                    </Box>
+                                );
+                            })
+                        )}
+                        <div ref={messagesEndRef} />
+                    </Box>
+
+                    {/* Message Input */}
+                    {selectedChannel && (
+                        <Box
                             sx={{
-                                '& .MuiOutlinedInput-root': {
-                                    borderRadius: 2,
-                                    bgcolor: isDark ? 'rgba(255,255,255,0.05)' : '#f8fafc',
-                                },
-                            }}
-                        />
-                        <IconButton
-                            color="primary"
-                            onClick={handleSend}
-                            disabled={!messageInput.trim()}
-                            sx={{
-                                bgcolor: '#3b82f6',
-                                color: '#fff',
-                                '&:hover': { bgcolor: '#2563eb' },
-                                '&.Mui-disabled': { bgcolor: isDark ? 'rgba(255,255,255,0.05)' : '#e2e8f0' },
-                                borderRadius: 2,
-                                width: 40,
-                                height: 40,
+                                p: 2,
+                                borderTop: panelBorder,
+                                display: 'flex',
+                                gap: 1,
+                                alignItems: 'flex-end',
                             }}
                         >
-                            <SendIcon fontSize="small" />
-                        </IconButton>
-                    </Box>
-                )}
+                            <TextField
+                                fullWidth
+                                multiline
+                                maxRows={4}
+                                placeholder={`Message #${selectedChannelData?.name || 'channel'}...`}
+                                value={messageInput}
+                                onChange={(e) => setMessageInput(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                variant="outlined"
+                                size="small"
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: 2,
+                                        bgcolor: isDark ? 'rgba(255,255,255,0.05)' : '#f8fafc',
+                                    },
+                                }}
+                            />
+                            <IconButton
+                                color="primary"
+                                onClick={handleSend}
+                                disabled={!messageInput.trim()}
+                                sx={{
+                                    bgcolor: '#3b82f6',
+                                    color: '#fff',
+                                    '&:hover': { bgcolor: '#2563eb' },
+                                    '&.Mui-disabled': { bgcolor: isDark ? 'rgba(255,255,255,0.05)' : '#e2e8f0' },
+                                    borderRadius: 2,
+                                    width: 40,
+                                    height: 40,
+                                }}
+                            >
+                                <SendIcon fontSize="small" />
+                            </IconButton>
+                        </Box>
+                    )}
                 </Paper>
 
                 {/* Create Channel Dialog */}
@@ -408,6 +434,31 @@ const ProjectDiscussion: React.FC = () => {
                             onChange={(e) => setNewChannelName(e.target.value)}
                             placeholder="e.g. general, bugs-discussion"
                         />
+                        <Autocomplete
+                            multiple
+                            options={projectMembers.filter(m => m.id !== user?.id)}
+                            getOptionLabel={(option) => `${option.firstName} ${option.lastName} (${option.email})`}
+                            value={selectedMembers}
+                            onChange={(_, newValue) => setSelectedMembers(newValue)}
+                            renderInput={(params) => (
+                                <TextField
+                                    {...params}
+                                    variant="outlined"
+                                    label="Add Members (Optional)"
+                                    placeholder="Select team members"
+                                />
+                            )}
+                            renderTags={(value, getTagProps) =>
+                                value.map((option, index) => (
+                                    <Chip 
+                                        {...getTagProps({ index })} 
+                                        key={option.id} 
+                                        label={`${option.firstName} ${option.lastName}`} 
+                                        size="small" 
+                                    />
+                                ))
+                            }
+                        />
                     </DialogContent>
                     <DialogActions sx={{ p: 2 }}>
                         <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
@@ -418,6 +469,40 @@ const ProjectDiscussion: React.FC = () => {
                         >
                             Create
                         </Button>
+                    </DialogActions>
+                </Dialog>
+
+                {/* View Channel Members Dialog */}
+                <Dialog open={membersDialogOpen} onClose={() => setMembersDialogOpen(false)} maxWidth="xs" fullWidth>
+                    <DialogTitle sx={{ fontWeight: 700 }}>
+                        #{selectedChannelData?.name} Members
+                    </DialogTitle>
+                    <Divider />
+                    <DialogContent sx={{ p: 0 }}>
+                        <List>
+                            {selectedChannelData?.members?.map(m => (
+                                <ListItem key={m.id}>
+                                    <ListItemAvatar>
+                                        <Avatar src={m.avatarUrl || undefined} sx={{ bgcolor: theme.palette.primary.main, width: 36, height: 36, fontSize: '0.9rem' }}>
+                                            {m.firstName[0]}{m.lastName[0]}
+                                        </Avatar>
+                                    </ListItemAvatar>
+                                    <ListItemText 
+                                        primary={`${m.firstName} ${m.lastName} ${m.id === user?.id ? '(You)' : ''}`} 
+                                        primaryTypographyProps={{ fontWeight: 500 }}
+                                        secondary={m.email}
+                                    />
+                                </ListItem>
+                            ))}
+                            {(!selectedChannelData?.members || selectedChannelData.members.length === 0) && (
+                                <Box sx={{ p: 4, textAlign: 'center', opacity: 0.6 }}>
+                                    <Typography variant="body2">No members mapped.</Typography>
+                                </Box>
+                            )}
+                        </List>
+                    </DialogContent>
+                    <DialogActions sx={{ p: 2 }}>
+                        <Button onClick={() => setMembersDialogOpen(false)}>Close</Button>
                     </DialogActions>
                 </Dialog>
             </Box>

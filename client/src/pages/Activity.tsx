@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
     Box, Typography, Paper, Table, TableHead, TableBody, TableRow, TableCell,
-    TableContainer, Chip, TablePagination, CircularProgress, Fade
+    TableContainer, Chip, TablePagination, CircularProgress, Fade, FormControlLabel, Switch
 } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/History';
+import GitHubIcon from '@mui/icons-material/GitHub';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 import { useParams } from 'react-router-dom';
@@ -31,6 +32,7 @@ const entityTypeColors: Record<string, string> = {
     TASK: '#667eea',
     BUG: '#ef4444',
     PROJECT: '#11998e',
+    COMMIT: '#3a4350ff',
 };
 
 const Activity: React.FC = () => {
@@ -40,12 +42,14 @@ const Activity: React.FC = () => {
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(20);
     const [total, setTotal] = useState(0);
+    const [onlyCommits, setOnlyCommits] = useState(false);
 
     const fetchActivities = useCallback(async () => {
         try {
             setLoading(true);
             let url = `/activities?page=${page + 1}&limit=${rowsPerPage}`;
             if (projectId) url += `&projectId=${projectId}`;
+            if (onlyCommits) url += `&entityType=COMMIT`;
             const response = await api.get(url);
             setActivities(response.data.activities);
             setTotal(response.data.total);
@@ -58,21 +62,43 @@ const Activity: React.FC = () => {
 
     useEffect(() => {
         fetchActivities();
-    }, [fetchActivities]);
+    }, [fetchActivities, onlyCommits]);
 
     return (
         <Fade in timeout={450}>
             <Box>
-                <Box display="flex" alignItems="center" gap={1} mb={3}>
-                    <HistoryIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="primary" />
-                    <Typography
-                        variant="h4"
-                        fontWeight="bold"
-                        color="primary"
-                        sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
-                    >
-                        Activity Log
-                    </Typography>
+                <Box display="flex" alignItems="center" justifyContent="space-between" mb={3} flexWrap="wrap" gap={2}>
+                    <Box display="flex" alignItems="center" gap={1}>
+                        <HistoryIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="primary" />
+                        <Typography
+                            variant="h4"
+                            fontWeight="bold"
+                            color="primary"
+                            sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
+                        >
+                            Activity Log
+                        </Typography>
+                    </Box>
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                checked={onlyCommits}
+                                onChange={(e) => {
+                                    setOnlyCommits(e.target.checked);
+                                    setPage(0);
+                                }}
+                                color="primary"
+                            />
+                        }
+                        label={
+                            <Box display="flex" alignItems="center" gap={1}>
+                                <GitHubIcon fontSize="small" sx={{ opacity: 0.7 }} />
+                                <Typography variant="body2" fontWeight={500}>
+                                    Show GitHub Commits Only
+                                </Typography>
+                            </Box>
+                        }
+                    />
                 </Box>
 
                 {loading ? (
