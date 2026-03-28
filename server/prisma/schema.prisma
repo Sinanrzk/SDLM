@@ -32,6 +32,7 @@ model User {
   notifications     Notification[]
   activityLogs      ActivityLog[]
   chatMessages      ChatMessage[]
+  channelMemberships ChatChannelMember[]
   workLogs          TaskWorkLog[]
   bugWorkLogs       BugWorkLog[]
 
@@ -278,9 +279,29 @@ model ChatChannel {
 
   project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
   messages    ChatMessage[]
+  members     ChatChannelMember[]
 
   @@unique([projectId, name])
   @@map("chat_channels")
+}
+
+model ChatChannelMember {
+  id          String      @id @default(uuid())
+  channelId   String      @map("channel_id")
+  userId      String      @map("user_id")
+  role        ChannelRole @default(MEMBER)
+  joinedAt    DateTime    @default(now()) @map("joined_at")
+
+  channel     ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@map("chat_channel_members")
+}
+
+enum ChannelRole {
+  OWNER
+  MEMBER
 }
 
 model ChatMessage {

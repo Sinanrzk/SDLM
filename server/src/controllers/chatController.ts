@@ -22,11 +22,31 @@ export const getChannels = async (req: AuthRequest, res: Response) => {
             include: {
                 project: { select: { name: true, projectCode: true } },
                 _count: { select: { messages: true } },
+                members: {
+                    include: {
+                        user: {
+                            select: { id: true, firstName: true, lastName: true, avatarUrl: true, email: true },
+                        },
+                    },
+                },
             },
             orderBy: { createdAt: 'desc' },
         });
 
-        res.json(channels);
+        // Flatten members to match frontend interface
+        const channelsWithFlatMembers = channels.map((ch) => ({
+            ...ch,
+            members: ch.members.map((m) => ({
+                id: m.user.id,
+                firstName: m.user.firstName,
+                lastName: m.user.lastName,
+                avatarUrl: m.user.avatarUrl,
+                email: m.user.email,
+                role: m.role,
+            })),
+        }));
+
+        res.json(channelsWithFlatMembers);
     } catch (error) {
         console.error('Get channels error:', error);
         res.status(500).json({ message: 'Server error' });
@@ -64,7 +84,8 @@ export const getMessages = async (req: AuthRequest, res: Response) => {
 // POST /api/chat/channels — create a channel
 export const createChannel = async (req: AuthRequest, res: Response) => {
     try {
-        const { projectId, name } = req.body;
+        const { projectId, name, memberIds } = req.body;
+        const userId = req.user.id;
 
         if (!projectId || !name) {
             res.status(400).json({ message: 'projectId and name are required' });
@@ -87,20 +108,163 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
             return;
         }
 
+        // Build members data — always include the creator
+        const allMemberIds: string[] = [userId];
+        if (Array.isArray(memberIds)) {
+            for (const id of memberIds) {
+                if (id !== userId) allMemberIds.push(id);
+            }
+        }
+
         const channel = await prisma.chatChannel.create({
             data: {
                 name: String(name),
-                project: { connect: { id: String(projectId) } }
+                project: { connect: { id: String(projectId) } },
+                members: {
+                    create: allMemberIds.map((id) => ({ 
+                        userId: id,
+                        role: id === userId ? 'OWNER' : 'MEMBER'
+                    })),
+                },
             },
             include: {
                 project: { select: { name: true, projectCode: true } },
                 _count: { select: { messages: true } },
+                members: {
+                    include: {
+                        user: {
+                            select: { id: true, firstName: true, lastName: true, avatarUrl: true, email: true },
+                        },
+                    },
+                },
             },
         });
 
-        res.status(201).json(channel);
+        // Flatten members
+        const result = {
+            ...channel,
+            members: channel.members.map((m) => ({
+                id: m.user.id,
+                firstName: m.user.firstName,
+                lastName: m.user.lastName,
+                avatarUrl: m.user.avatarUrl,
+                email: m.user.email,
+                role: m.role,
+            })),
+        };
+
+        res.status(201).json(result);
     } catch (error) {
         console.error('Create channel error:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// DELETE /api/chat/channels/:channelId — delete a channel
+export const deleteChannel = async (req: AuthRequest, res: Response) => {
+    try {
+        const channelId = req.params.channelId as string;
+
+        const channel = await prisma.chatChannel.findUnique({ 
+            where: { id: channelId },
+            include: { members: true } 
+        });
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' });
+            return;
+        }
+
+        const isOwner = channel.members.some(m => m.userId === req.user.id && (m as any).role === 'OWNER');
+        if (!isOwner && req.user.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Only the channel owner can delete it' });
+            return;
+        }
+
+        await prisma.chatChannel.delete({ where: { id: channelId } });
+
+        res.json({ message: 'Channel deleted successfully' });
+    } catch (error) {
+        console.error('Delete channel error:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// GET /api/chat/channels/:channelId/members — get channel members
+export const getChannelMembers = async (req: AuthRequest, res: Response) => {
+    try {
+        const channelId = req.params.channelId as string;
+
+        const channel = await prisma.chatChannel.findUnique({
+            where: { id: channelId },
+            include: {
+                members: {
+                    include: {
+                        user: {
+                            select: { id: true, firstName: true, lastName: true, avatarUrl: true, email: true },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' });
+            return;
+        }
+
+        const members = channel.members.map((m) => ({
+            id: m.user.id,
+            firstName: m.user.firstName,
+            lastName: m.user.lastName,
+            avatarUrl: m.user.avatarUrl,
+            email: m.user.email,
+            role: (m as any).role,
+        }));
+
+        res.json(members);
+    } catch (error) {
+        console.error('Get channel members error:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// DELETE /api/chat/channels/:channelId/members/:userId — remove a member from channel
+export const removeChannelMember = async (req: AuthRequest, res: Response) => {
+    try {
+        const channelId = req.params.channelId as string;
+        const userId = req.params.userId as string;
+
+        const channel = await prisma.chatChannel.findUnique({
+            where: { id: channelId },
+            include: { members: true }
+        });
+
+        if (!channel) {
+            res.status(404).json({ message: 'Channel not found' });
+            return;
+        }
+
+        const membership = channel.members.find(m => m.userId === userId);
+        if (!membership) {
+            res.status(404).json({ message: 'Member not found in this channel' });
+            return;
+        }
+
+        const isSelfLeave = req.user.id === userId;
+        const isOwner = channel.members.some(m => m.userId === req.user.id && (m as any).role === 'OWNER');
+
+        if (!isSelfLeave && !isOwner && req.user.role !== 'ADMIN') {
+            res.status(403).json({ message: 'Not authorized to remove this member' });
+            return;
+        }
+
+        await prisma.chatChannelMember.delete({
+            where: { channelId_userId: { channelId, userId } },
+        });
+
+        res.json({ message: 'Member removed from channel' });
+    } catch (error) {
+        console.error('Remove channel member error:', error);
         res.status(500).json({ message: 'Server error' });
     }
 };
@@ -109,7 +273,6 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
 export const getUnreadMessages = async (req: AuthRequest, res: Response) => {
     try {
         // Placeholder for unread count since read receipts are not currently in the schema.
-        // To implement fully, we would need a ChatReadReceipt model.
         res.json({ count: 0 });
     } catch (error) {
         console.error('Get unread messages error:', error);

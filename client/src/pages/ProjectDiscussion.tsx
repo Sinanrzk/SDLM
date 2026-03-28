@@ -9,6 +9,8 @@ import SendIcon from '@mui/icons-material/Send';
 import AddIcon from '@mui/icons-material/Add';
 import TagIcon from '@mui/icons-material/Tag';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import CloseIcon from '@mui/icons-material/Close';
 import { io as ioClient, Socket } from 'socket.io-client';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
@@ -23,7 +25,7 @@ interface Channel {
     projectId: string;
     project: { name: string; projectCode: string };
     _count: { messages: number };
-    members?: { id: string; firstName: string; lastName: string; avatarUrl: string | null; email: string }[];
+    members?: { id: string; firstName: string; lastName: string; avatarUrl: string | null; email: string; role?: string }[];
 }
 
 interface Message {
@@ -56,6 +58,10 @@ const ProjectDiscussion: React.FC = () => {
 
     // View members dialog
     const [membersDialogOpen, setMembersDialogOpen] = useState(false);
+
+    // Delete channel dialog
+    const [deleteChannelConfirmOpen, setDeleteChannelConfirmOpen] = useState(false);
+    const [channelToDelete, setChannelToDelete] = useState<string | null>(null);
 
     const socketRef = useRef<Socket | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -175,6 +181,7 @@ const ProjectDiscussion: React.FC = () => {
             const res = await api.post('/chat/channels', {
                 projectId,
                 name: newChannelName.trim(),
+                memberIds: selectedMembers.map(m => m.id),
             });
             setChannels((prev) => [res.data, ...prev]);
             setSelectedChannel(res.data.id);
@@ -186,11 +193,47 @@ const ProjectDiscussion: React.FC = () => {
         }
     };
 
+    const handleDeleteChannel = async () => {
+        if (!channelToDelete) return;
+        try {
+            await api.delete(`/chat/channels/${channelToDelete}`);
+            setChannels((prev) => prev.filter(c => c.id !== channelToDelete));
+            if (selectedChannel === channelToDelete) {
+                const remaining = channels.filter(c => c.id !== channelToDelete);
+                setSelectedChannel(remaining.length > 0 ? remaining[0].id : null);
+            }
+        } catch (err) {
+            console.error('Delete channel error:', err);
+        } finally {
+            setDeleteChannelConfirmOpen(false);
+            setChannelToDelete(null);
+        }
+    };
+
+    const handleRemoveMember = async (memberId: string) => {
+        if (!selectedChannel) return;
+        try {
+            await api.delete(`/chat/channels/${selectedChannel}/members/${memberId}`);
+            setChannels(prev => prev.map(ch => {
+                if (ch.id === selectedChannel) {
+                    return {
+                        ...ch,
+                        members: ch.members?.filter(m => m.id !== memberId)
+                    };
+                }
+                return ch;
+            }));
+        } catch (err) {
+            console.error('Remove member error:', err);
+        }
+    };
+
     const openCreateDialog = () => {
         setDialogOpen(true);
     };
 
     const selectedChannelData = channels.find((c) => c.id === selectedChannel);
+    const isChannelOwner = selectedChannelData?.members?.some((m) => m.id === user?.id && m.role === 'OWNER') || false;
 
     const panelBg = isDark
         ? 'linear-gradient(180deg, #0f2137 0%, #0a1628 100%)'
@@ -251,6 +294,19 @@ const ProjectDiscussion: React.FC = () => {
                                         primary={ch.name}
                                         primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: ch.id === selectedChannel ? 600 : 400 }}
                                     />
+                                    {ch.members?.some(m => m.id === user?.id && m.role === 'OWNER') && (
+                                        <IconButton
+                                            size="small"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setChannelToDelete(ch.id);
+                                                setDeleteChannelConfirmOpen(true);
+                                            }}
+                                            sx={{ ml: 1 }}
+                                        >
+                                            <DeleteOutlineIcon fontSize="small" color="error" sx={{ opacity: 0.7 }} />
+                                        </IconButton>
+                                    )}
                                 </ListItemButton>
                             ))}
                         </List>
@@ -481,7 +537,18 @@ const ProjectDiscussion: React.FC = () => {
                     <DialogContent sx={{ p: 0 }}>
                         <List>
                             {selectedChannelData?.members?.map(m => (
-                                <ListItem key={m.id}>
+                                <ListItem 
+                                    key={m.id}
+                                    secondaryAction={
+                                        ((m.id !== user?.id && isChannelOwner) || (m.id === user?.id && !isChannelOwner)) ? (
+                                            <Tooltip title={m.id === user?.id ? "Leave Channel" : "Remove Member"}>
+                                                <IconButton edge="end" size="small" color="error" onClick={() => handleRemoveMember(m.id)}>
+                                                    <CloseIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                        ) : null
+                                    }
+                                >
                                     <ListItemAvatar>
                                         <Avatar src={m.avatarUrl || undefined} sx={{ bgcolor: theme.palette.primary.main, width: 36, height: 36, fontSize: '0.9rem' }}>
                                             {m.firstName[0]}{m.lastName[0]}
@@ -503,6 +570,18 @@ const ProjectDiscussion: React.FC = () => {
                     </DialogContent>
                     <DialogActions sx={{ p: 2 }}>
                         <Button onClick={() => setMembersDialogOpen(false)}>Close</Button>
+                    </DialogActions>
+                </Dialog>
+
+                {/* Delete Channel Confirm Dialog */}
+                <Dialog open={deleteChannelConfirmOpen} onClose={() => setDeleteChannelConfirmOpen(false)} maxWidth="xs" fullWidth>
+                    <DialogTitle sx={{ fontWeight: 700, color: theme.palette.error.main }}>Delete Channel?</DialogTitle>
+                    <DialogContent>
+                        <Typography>Are you sure you want to delete this channel? All messages within it will be permanently lost. This action cannot be undone.</Typography>
+                    </DialogContent>
+                    <DialogActions sx={{ p: 2 }}>
+                        <Button onClick={() => setDeleteChannelConfirmOpen(false)}>Cancel</Button>
+                        <Button variant="contained" color="error" onClick={handleDeleteChannel}>Delete</Button>
                     </DialogActions>
                 </Dialog>
             </Box>
