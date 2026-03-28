@@ -58,7 +58,7 @@ const Activity: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [page, rowsPerPage, projectId]);
+    }, [page, rowsPerPage, projectId, onlyCommits]);
 
     useEffect(() => {
         fetchActivities();
