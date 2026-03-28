@@ -67,39 +67,3 @@ button:focus-visible {
   }
 }
 
-/* --- Antigravity Scrollbar --- */
-/* Firefox */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(150, 150, 160, 0.25) transparent;
-}
-
-/* Webkit (Chrome, Safari, Edge) */
-::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
-}
-
-/* Invisible background track */
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-/* Floating, frosted glass resting state */
-::-webkit-scrollbar-thumb {
-  background-color: rgba(150, 150, 160, 0.2);
-  border: 3px solid transparent; /* Creates the invisible padding for the float effect */
-  background-clip: padding-box; /* Confines background color to inside the border */
-  border-radius: 9999px; /* Fully rounded pill shape */
-}
-
-/* Glowing, slightly larger state on hover */
-::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(120, 130, 255, 0.5); /* Subtle neon blue float glow */
-  border-width: 2px; /* Expands the thumb slightly */
-}
-
-/* Hide the corner where horizontal and vertical scrollbars meet */
-::-webkit-scrollbar-corner {
-  background: transparent;
-}

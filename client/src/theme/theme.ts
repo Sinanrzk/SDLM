@@ -91,6 +91,36 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
         borderRadius: 12,
     },
     components: {
+        MuiCssBaseline: {
+            styleOverrides: {
+                // Firefox
+                '*': {
+                    scrollbarWidth: 'thin',
+                    scrollbarColor: mode === 'dark' ? 'rgba(150, 150, 160, 0.25) transparent' : 'rgba(100, 110, 120, 0.2) transparent',
+                },
+                // Webkit
+                '*::-webkit-scrollbar': {
+                    width: '12px',
+                    height: '12px',
+                },
+                '*::-webkit-scrollbar-track': {
+                    background: 'transparent',
+                },
+                '*::-webkit-scrollbar-thumb': {
+                    backgroundColor: mode === 'dark' ? 'rgba(150, 150, 160, 0.2)' : 'rgba(100, 110, 120, 0.2)',
+                    border: '3px solid transparent',
+                    backgroundClip: 'padding-box',
+                    borderRadius: '9999px',
+                },
+                '*::-webkit-scrollbar-thumb:hover': {
+                    backgroundColor: mode === 'dark' ? 'rgba(120, 130, 255, 0.5)' : 'rgba(59, 130, 246, 0.4)',
+                    borderWidth: '2px', // Expands thumb slightly on hover
+                },
+                '*::-webkit-scrollbar-corner': {
+                    background: 'transparent',
+                },
+            },
+        },
         MuiButton: {
             styleOverrides: {
                 root: {
