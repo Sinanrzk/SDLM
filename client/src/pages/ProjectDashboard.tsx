@@ -39,11 +39,14 @@ interface RecentBug {
 
 interface MemberInfo {
     id: string;
+    userId?: string;
     email?: string;
     firstName?: string;
     lastName?: string;
     globalRole?: string;
     projectRole?: string;
+    role?: string;
+    user?: { id: string; firstName: string; lastName: string };
 }
 
 interface LinkedAction {
@@ -177,8 +180,8 @@ const ProjectDashboard: React.FC = () => {
     const completedTasks = taskSummary.find(s => s.status === 'COMPLETED')?._count.id || 0;
     const openBugs = recentBugs.filter(b => b.status === 'OPEN' || b.status === 'IN_PROGRESS').length;
 
-    const currentMember = members.find(m => m.id === currentUser?.id);
-    const isManager = currentUser?.globalRole === 'ADMIN' || currentMember?.projectRole === 'PROJECT_MANAGER';
+    const currentMember = members.find(m => m.userId === currentUser?.id || m.user?.id === currentUser?.id || m.id === currentUser?.id);
+    const isManager = currentUser?.globalRole === 'ADMIN' || currentMember?.role === 'PROJECT_MANAGER' || currentMember?.projectRole === 'PROJECT_MANAGER';
 
     const cardSx = {
         borderRadius: 3,
