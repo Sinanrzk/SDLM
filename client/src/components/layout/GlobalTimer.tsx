@@ -82,7 +82,9 @@ const GlobalTimer: React.FC = () => {
         let interval: number;
         if (activeTimer) {
             interval = window.setInterval(() => {
-                setElapsedSeconds(prev => prev + 1);
+                const start = new Date(activeTimer.startTime).getTime();
+                const now = new Date().getTime();
+                setElapsedSeconds(Math.floor((now - start) / 1000));
             }, 1000);
         }
         return () => window.clearInterval(interval);

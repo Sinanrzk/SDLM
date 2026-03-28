@@ -28,8 +28,9 @@ interface ActiveTimer {
     taskId?: string;
     bugId?: string;
     startTime: string;
-    timerType?: string;
+    timerType?: 'task' | 'bug';
     task?: { id: string };
+    bug?: { id: string };
 }
 
 interface WorkTimerPanelProps {
@@ -65,18 +66,22 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
     const entityId = taskId || bugId;
     const entityType = taskId ? 'task' : 'bug';
 
-    const fetchTimerData = useCallback(async () => {
+    const fetchTimerData = useCallback(async (showLoading = true) => {
         try {
-            setLoading(true);
+            if (showLoading) setLoading(true);
             const logsUrl = taskId ? `/tasks/${taskId}/worklogs` : `/bugs/${bugId}/worklogs`;
-            const logsRes = await api.get(logsUrl);
+            
+            const [logsRes, activeRes] = await Promise.all([
+                api.get(logsUrl),
+                api.get('/timer/active')
+            ]);
+            
             setWorkLogs(logsRes.data);
 
-            const activeRes = await api.get('/timer/active');
             if (activeRes.data) {
                 const timerType = activeRes.data.timerType || 'task';
                 const timerId = activeRes.data.id;
-                const timerEntityId = timerType === 'task' ? activeRes.data.task?.id : activeRes.data.task?.id;
+                const timerEntityId = timerType === 'task' ? activeRes.data.task?.id : activeRes.data.bug?.id;
 
                 if (timerEntityId === entityId) {
                     setActiveTimer({ ...activeRes.data, timerType });
@@ -84,7 +89,7 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
                     const now = new Date().getTime();
                     setElapsedSeconds(Math.floor((now - start) / 1000));
                 } else {
-                    setActiveTimer({ id: timerId, startTime: activeRes.data.startTime, timerType, task: activeRes.data.task });
+                    setActiveTimer({ id: timerId, startTime: activeRes.data.startTime, timerType, task: activeRes.data.task, bug: activeRes.data.bug });
                 }
             } else {
                 setActiveTimer(null);
@@ -92,24 +97,26 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
         } catch (error) {
             console.error('Error fetching timer data:', error);
         } finally {
-            setLoading(false);
+            if (showLoading) setLoading(false);
         }
     }, [taskId, bugId, entityId]);
 
     useEffect(() => {
-        fetchTimerData();
+        fetchTimerData(true);
     }, [fetchTimerData]);
 
     useEffect(() => {
         let interval: number;
         const isTimerForThisEntity = activeTimer && (
             (activeTimer.timerType === 'task' && activeTimer.task?.id === entityId) ||
-            (activeTimer.timerType === 'bug' && activeTimer.task?.id === entityId) ||
+            (activeTimer.timerType === 'bug' && activeTimer.bug?.id === entityId) ||
             (!activeTimer.timerType && activeTimer.task?.id === entityId)
         );
-        if (isTimerForThisEntity) {
+        if (isTimerForThisEntity && activeTimer?.startTime) {
             interval = window.setInterval(() => {
-                setElapsedSeconds(prev => prev + 1);
+                const start = new Date(activeTimer.startTime).getTime();
+                const now = new Date().getTime();
+                setElapsedSeconds(Math.floor((now - start) / 1000));
             }, 1000);
         }
         return () => window.clearInterval(interval);
@@ -120,7 +127,7 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
             setActionLoading(true);
             const body = taskId ? { taskId } : { bugId };
             await api.post('/timer/start', body);
-            await fetchTimerData();
+            await fetchTimerData(false);
             window.dispatchEvent(new Event('timer-sync'));
         } catch (error: unknown) {
             console.error('Error starting timer', error);
@@ -136,7 +143,7 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
         try {
             setActionLoading(true);
             await api.post('/timer/stop', { timerId: activeTimer.id, type: entityType });
-            await fetchTimerData();
+            await fetchTimerData(false);
             window.dispatchEvent(new Event('timer-sync'));
         } catch (error: unknown) {
             console.error('Error stopping timer', error);
@@ -158,8 +165,11 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
         return <Skeleton variant="rectangular" height={200} />;
     }
 
-    const isTimerRunningForThisEntity = activeTimer?.task?.id === entityId;
-    const isTimerRunningForAnother = activeTimer && activeTimer.task?.id !== entityId;
+    const isTimerRunningForThisEntity = activeTimer && (
+        (activeTimer.timerType === 'task' && activeTimer.task?.id === entityId) ||
+        (activeTimer.timerType === 'bug' && activeTimer.bug?.id === entityId)
+    );
+    const isTimerRunningForAnother = activeTimer && !isTimerRunningForThisEntity;
     const isAssignedToMe = assignedToId === user?.id;
     const canTrackTime = user?.globalRole === 'DEVELOPER' || user?.globalRole === 'TESTER';
 
