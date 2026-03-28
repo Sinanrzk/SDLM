@@ -12,6 +12,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import api from '../services/api';
 import GitHubSettings from '../components/project/GitHubSettings';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 
 interface TaskSummary {
     status: string;
@@ -37,8 +39,11 @@ interface RecentBug {
 
 interface MemberInfo {
     id: string;
-    role: string;
-    user: { firstName: string; lastName: string };
+    email?: string;
+    firstName?: string;
+    lastName?: string;
+    globalRole?: string;
+    projectRole?: string;
 }
 
 interface LinkedAction {
@@ -113,6 +118,7 @@ const ProjectDashboard: React.FC = () => {
     const { projectId } = useParams<{ projectId: string }>();
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
+    const currentUser = useSelector((state: RootState) => state.auth.user);
 
     const [loading, setLoading] = useState(true);
     const [taskSummary, setTaskSummary] = useState<TaskSummary[]>([]);
@@ -170,6 +176,9 @@ const ProjectDashboard: React.FC = () => {
 
     const completedTasks = taskSummary.find(s => s.status === 'COMPLETED')?._count.id || 0;
     const openBugs = recentBugs.filter(b => b.status === 'OPEN' || b.status === 'IN_PROGRESS').length;
+
+    const currentMember = members.find(m => m.id === currentUser?.id);
+    const isManager = currentUser?.globalRole === 'ADMIN' || currentMember?.projectRole === 'PROJECT_MANAGER';
 
     const cardSx = {
         borderRadius: 3,
@@ -576,13 +585,15 @@ const ProjectDashboard: React.FC = () => {
                 </Grid>
 
                 {/* GitHub Settings */}
-                <Grid size={{ xs: 12, md: 6 }}>
-                    <Fade in timeout={900}>
-                        <Box>
-                            {projectId && <GitHubSettings projectId={projectId} />}
-                        </Box>
-                    </Fade>
-                </Grid>
+                {isManager && (
+                    <Grid size={{ xs: 12, md: 6 }}>
+                        <Fade in timeout={900}>
+                            <Box>
+                                {projectId && <GitHubSettings projectId={projectId} />}
+                            </Box>
+                        </Fade>
+                    </Grid>
+                )}
             </Grid>
         </Box>
     );

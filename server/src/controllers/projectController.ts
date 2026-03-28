@@ -132,12 +132,7 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
     try {
         const id = req.params.id as string;
         const userRole = req.user.role;
-
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
-            res.status(403).json({ message: 'Only Project Managers and Admins can update projects' });
-            return;
-        }
-
+        const userId = req.user.id;
         const body = req.body;
 
         const existingProject = await prisma.project.findUnique({ where: { id } });
@@ -148,8 +143,27 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
 
         const allowedFields = [
             'name', 'description', 'status', 'priority',
-            'startDate', 'endDate', 'progressPercent'
+            'startDate', 'endDate', 'progressPercent',
+            'githubRepo', 'githubWebhookSecret'
         ];
+
+        // Specific RBAC for GitHub Settings vs General Project Updates
+        if (body.githubRepo !== undefined || body.githubWebhookSecret !== undefined) {
+             if (userRole !== 'ADMIN') {
+                const projectMember = await prisma.projectMember.findUnique({
+                    where: { projectId_userId: { projectId: id, userId: userId } }
+                });
+                if (!projectMember || projectMember.role !== 'PROJECT_MANAGER') {
+                    res.status(403).json({ message: 'Only this project\'s manager can configure GitHub settings' });
+                    return;
+                }
+             }
+        } else {
+             if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+                 res.status(403).json({ message: 'Only Project Managers and Admins can update projects' });
+                 return;
+             }
+        }
 
         const updateData: any = {};
         for (const field of allowedFields) {
