@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import axios from 'axios';
+
 
 // We need to test the interceptors, so we import the configured api instance
 // But first, we need to mock import.meta.env
