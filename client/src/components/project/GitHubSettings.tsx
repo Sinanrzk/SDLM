@@ -25,7 +25,8 @@ const GitHubSettings: React.FC<GitHubSettingsProps> = ({ projectId }) => {
     const [successMessage, setSuccessMessage] = useState('');
     const [error, setError] = useState('');
 
-    const webhookUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/github/webhook/${projectId}`;
+    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
+    const webhookUrl = `${baseUrl}/github/webhook/${projectId}`;
 
     const fetchProject = useCallback(async () => {
         try {
