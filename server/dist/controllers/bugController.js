@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteBug = exports.updateBug = exports.getBugs = exports.createBug = void 0;
+exports.getBugWorkLogs = exports.deleteBug = exports.updateBug = exports.getBugs = exports.createBug = void 0;
 const database_1 = require("../config/database");
 const socket_1 = require("../websocket/socket");
 const activityController_1 = require("./activityController");
+const timerController_1 = require("./timerController");
 const SEVERITY_ORDER = {
     CRITICAL: 0,
     HIGH: 1,
@@ -113,18 +114,18 @@ const getBugs = async (req, res) => {
             else {
                 whereClause.reportedById = userId;
             }
-            const bugs = await database_1.prisma.bug.findMany({
-                where: whereClause,
-                include: {
-                    assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
-                    reportedBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
-                    project: { select: { id: true, name: true } },
-                },
-                orderBy: { createdAt: 'desc' },
-            });
-            bugs.sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99));
-            res.json(bugs);
         }
+        const bugs = await database_1.prisma.bug.findMany({
+            where: whereClause,
+            include: {
+                assignedTo: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                reportedBy: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+                project: { select: { id: true, name: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+        bugs.sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 99) - (SEVERITY_ORDER[b.severity] ?? 99));
+        res.json(bugs);
     }
     catch (error) {
         console.error(error);
@@ -248,6 +249,9 @@ const updateBug = async (req, res) => {
             },
         });
         (0, socket_1.getIO)().emit(`project:${bug.projectId}:bug_updated`, bug);
+        if (cleanData.status === 'RESOLVED') {
+            await (0, timerController_1.autoStopBugTimer)(id);
+        }
         if (updateData.assignedToId && updateData.assignedToId !== existingBug.assignedToId) {
             await database_1.prisma.notification.create({
                 data: {
@@ -316,4 +320,29 @@ const deleteBug = async (req, res) => {
     }
 };
 exports.deleteBug = deleteBug;
+const getBugWorkLogs = async (req, res) => {
+    try {
+        const id = req.params.id;
+        const workLogs = await database_1.prisma.bugWorkLog.findMany({
+            where: { bugId: id },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true
+                    }
+                }
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+        res.json(workLogs);
+    }
+    catch (error) {
+        console.error('Error fetching bug work logs:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+exports.getBugWorkLogs = getBugWorkLogs;
 //# sourceMappingURL=bugController.js.map

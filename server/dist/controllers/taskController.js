@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteTask = exports.updateTask = exports.getTasks = exports.createTask = void 0;
+exports.deleteTask = exports.getTaskWorkLogs = exports.updateTask = exports.getTasks = exports.createTask = void 0;
 const database_1 = require("../config/database");
 const socket_1 = require("../websocket/socket");
 const activityController_1 = require("./activityController");
+const timerController_1 = require("./timerController");
 const PRIORITY_ORDER = {
     CRITICAL: 0,
     HIGH: 1,
@@ -206,6 +207,9 @@ const updateTask = async (req, res) => {
             },
         });
         (0, socket_1.getIO)().emit(`project:${task.projectId}:task_updated`, task);
+        if (cleanData.status === 'COMPLETED') {
+            await (0, timerController_1.autoStopTaskTimer)(id);
+        }
         if (updateData.status !== undefined && (userRole === 'DEVELOPER' || userRole === 'TESTER')) {
             const projectMembers = await database_1.prisma.projectMember.findMany({
                 where: { projectId: task.projectId, role: 'PROJECT_MANAGER' },
@@ -244,6 +248,33 @@ const updateTask = async (req, res) => {
     }
 };
 exports.updateTask = updateTask;
+const getTaskWorkLogs = async (req, res) => {
+    try {
+        const id = req.params.id;
+        const workLogs = await database_1.prisma.taskWorkLog.findMany({
+            where: { taskId: id },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        firstName: true,
+                        lastName: true,
+                        email: true
+                    }
+                }
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+        });
+        res.json(workLogs);
+    }
+    catch (error) {
+        console.error('Error fetching task work logs:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+exports.getTaskWorkLogs = getTaskWorkLogs;
 const deleteTask = async (req, res) => {
     try {
         const id = req.params.id;

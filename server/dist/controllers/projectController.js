@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteProject = exports.updateProject = exports.getProjectById = exports.getProjects = exports.createProject = void 0;
+exports.getProjectMembers = exports.deleteProject = exports.updateProject = exports.getProjectById = exports.getProjects = exports.createProject = void 0;
 const database_1 = require("../config/database");
 const activityController_1 = require("./activityController");
 const PRIORITY_ORDER = {
@@ -11,7 +11,7 @@ const PRIORITY_ORDER = {
 };
 const createProject = async (req, res) => {
     try {
-        const { name, description, projectCode, status, priority, startDate, endDate, budget, progressPercent } = req.body;
+        const { name, description, projectCode, status, priority, startDate, endDate, progressPercent } = req.body;
         const userId = req.user.id;
         const userRole = req.user.role;
         if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
@@ -44,7 +44,6 @@ const createProject = async (req, res) => {
                     priority,
                     startDate: effectiveStartDate,
                     endDate: endDate ? new Date(endDate) : null,
-                    budget,
                     progressPercent: progressPercent || 0,
                     createdById: userId,
                 },
@@ -130,8 +129,7 @@ const updateProject = async (req, res) => {
         }
         const allowedFields = [
             'name', 'description', 'status', 'priority',
-            'startDate', 'endDate', 'budget',
-            'spentAmount', 'progressPercent'
+            'startDate', 'endDate', 'progressPercent'
         ];
         const updateData = {};
         for (const field of allowedFields) {
@@ -197,25 +195,48 @@ const deleteProject = async (req, res) => {
             if (allReferenceIds.length > 0) {
                 await tx.notification.deleteMany({ where: { referenceId: { in: allReferenceIds } } });
             }
-            if (taskIds.length > 0) {
-                await tx.comment.deleteMany({ where: { taskId: { in: taskIds } } });
-            }
-            if (bugIds.length > 0) {
-                await tx.comment.deleteMany({ where: { bugId: { in: bugIds } } });
-            }
-            await tx.activityLog.deleteMany({ where: { projectId: id } });
-            await tx.bug.deleteMany({ where: { projectId: id } });
-            await tx.task.deleteMany({ where: { projectId: id } });
-            await tx.projectMember.deleteMany({ where: { projectId: id } });
             return tx.project.delete({ where: { id } });
         });
         await (0, activityController_1.logActivity)(userId, 'DELETED', 'PROJECT', id, `Deleted project: ${project.name}`);
         res.json({ message: 'Project and all related tasks/bugs deleted successfully' });
     }
     catch (error) {
-        console.error(error);
+        console.error('Error deleting project:', error);
         res.status(500).json({ message: 'Server error' });
     }
 };
 exports.deleteProject = deleteProject;
+const getProjectMembers = async (req, res) => {
+    try {
+        const id = req.params.id;
+        const members = await database_1.prisma.projectMember.findMany({
+            where: { projectId: id, isActive: true },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        email: true,
+                        firstName: true,
+                        lastName: true,
+                        globalRole: true,
+                    },
+                },
+            },
+        });
+        const result = members.map((m) => ({
+            id: m.user.id,
+            email: m.user.email,
+            firstName: m.user.firstName,
+            lastName: m.user.lastName,
+            globalRole: m.user.globalRole,
+            projectRole: m.role,
+        }));
+        res.json(result);
+    }
+    catch (error) {
+        console.error('Error fetching project members:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+exports.getProjectMembers = getProjectMembers;
 //# sourceMappingURL=projectController.js.map

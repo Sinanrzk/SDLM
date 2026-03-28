@@ -15,7 +15,10 @@ router.put('/:id/toggle-status', rbac_1.adminOnly, userController_1.toggleUserSt
 router.delete('/:id', rbac_1.adminOnly, userController_1.deleteUser);
 router.get('/project/:projectId/members', userController_1.getProjectMembers);
 router.post('/project/:projectId/members', userController_1.addProjectMember);
+router.post('/project/:projectId/members/bulk', userController_1.addProjectMembersBulk);
 router.put('/project-member/:memberId/role', userController_1.updateProjectMemberRole);
 router.delete('/project-member/:memberId', userController_1.removeProjectMember);
+router.get('/me/performance', userController_1.getMyPerformance);
+router.get('/:userId/worklogs', userController_1.getMemberWorkLogs);
 exports.default = router;
 //# sourceMappingURL=users.js.map

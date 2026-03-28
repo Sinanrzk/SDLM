@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteMyAccount = exports.completeOnboarding = exports.removeProjectMember = exports.updateProjectMemberRole = exports.addProjectMember = exports.getProjectMembers = exports.deleteUser = exports.toggleUserStatus = exports.updateUserRole = exports.getProfile = exports.getAllUsers = void 0;
+exports.getMyPerformance = exports.getMemberWorkLogs = exports.deleteMyAccount = exports.completeOnboarding = exports.removeProjectMember = exports.updateProjectMemberRole = exports.addProjectMembersBulk = exports.addProjectMember = exports.getProjectMembers = exports.deleteUser = exports.toggleUserStatus = exports.updateUserRole = exports.getProfile = exports.getAllUsers = void 0;
 const database_1 = require("../config/database");
 const authController_1 = require("./authController");
 const getAllUsers = async (req, res) => {
@@ -226,6 +226,68 @@ const addProjectMember = async (req, res) => {
     }
 };
 exports.addProjectMember = addProjectMember;
+const addProjectMembersBulk = async (req, res) => {
+    try {
+        const projectId = String(req.params.projectId);
+        const { userIds } = req.body;
+        const requesterId = req.user.id;
+        const globalRole = req.user.role;
+        if (!Array.isArray(userIds) || userIds.length === 0) {
+            res.status(400).json({ message: 'userIds must be a non-empty array' });
+            return;
+        }
+        if (globalRole !== 'ADMIN') {
+            const requesterMembership = await database_1.prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId, userId: requesterId } },
+            });
+            if (!requesterMembership || requesterMembership.role !== 'PROJECT_MANAGER') {
+                res.status(403).json({ message: 'Only Admin or Project Manager can add members' });
+                return;
+            }
+        }
+        const roleMap = {
+            ADMIN: 'PROJECT_MANAGER',
+            PROJECT_MANAGER: 'PROJECT_MANAGER',
+            DEVELOPER: 'DEVELOPER',
+            TESTER: 'TESTER',
+        };
+        const added = [];
+        const skipped = [];
+        for (const userId of userIds) {
+            const existing = await database_1.prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId, userId } },
+            });
+            if (existing) {
+                skipped.push(userId);
+                continue;
+            }
+            const targetUser = await database_1.prisma.user.findUnique({
+                where: { id: userId },
+                select: { globalRole: true },
+            });
+            if (!targetUser) {
+                skipped.push(userId);
+                continue;
+            }
+            const projectRole = roleMap[targetUser.globalRole] || 'DEVELOPER';
+            const member = await database_1.prisma.projectMember.create({
+                data: { projectId, userId, role: projectRole },
+                include: {
+                    user: {
+                        select: { id: true, email: true, firstName: true, lastName: true, avatarUrl: true },
+                    },
+                },
+            });
+            added.push(member);
+        }
+        res.status(201).json({ added, skipped });
+    }
+    catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+exports.addProjectMembersBulk = addProjectMembersBulk;
 const updateProjectMemberRole = async (req, res) => {
     try {
         const memberId = String(req.params.memberId);
@@ -388,4 +450,84 @@ const deleteMyAccount = async (req, res) => {
     }
 };
 exports.deleteMyAccount = deleteMyAccount;
+const getMemberWorkLogs = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const { projectId } = req.query;
+        const requestRole = req.user.role;
+        if (requestRole !== 'ADMIN' && requestRole !== 'PROJECT_MANAGER') {
+            res.status(403).json({ message: 'Only Project Managers and Admins can view member work logs' });
+            return;
+        }
+        if (!projectId) {
+            res.status(400).json({ message: 'projectId query parameter is required' });
+            return;
+        }
+        const taskWorkLogs = await database_1.prisma.taskWorkLog.findMany({
+            where: {
+                userId: String(userId),
+                task: { projectId: String(projectId) },
+            },
+            include: {
+                task: { select: { id: true, title: true } },
+                user: { select: { id: true, firstName: true, lastName: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+        const bugWorkLogs = await database_1.prisma.bugWorkLog.findMany({
+            where: {
+                userId: String(userId),
+                bug: { projectId: String(projectId) },
+            },
+            include: {
+                bug: { select: { id: true, title: true } },
+                user: { select: { id: true, firstName: true, lastName: true } },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+        res.json({ taskWorkLogs, bugWorkLogs });
+    }
+    catch (error) {
+        console.error('Error fetching member work logs:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+exports.getMemberWorkLogs = getMemberWorkLogs;
+const getMyPerformance = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const taskWorkLogs = await database_1.prisma.taskWorkLog.findMany({
+            where: { userId },
+            include: {
+                task: {
+                    select: {
+                        id: true,
+                        title: true,
+                        project: { select: { id: true, name: true } }
+                    }
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+        const bugWorkLogs = await database_1.prisma.bugWorkLog.findMany({
+            where: { userId },
+            include: {
+                bug: {
+                    select: {
+                        id: true,
+                        title: true,
+                        project: { select: { id: true, name: true } }
+                    }
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+        res.json({ taskWorkLogs, bugWorkLogs });
+    }
+    catch (error) {
+        console.error('Error fetching personal performance:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+exports.getMyPerformance = getMyPerformance;
 //# sourceMappingURL=userController.js.map

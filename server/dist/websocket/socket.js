@@ -13,7 +13,7 @@ exports.getOnlineUserIds = getOnlineUserIds;
 const initializeSocket = (server) => {
     exports.io = io = new socket_io_1.Server(server, {
         cors: {
-            origin: environment_1.config.frontendUrl,
+            origin: [environment_1.config.frontendUrl, 'http://localhost:5173'],
             methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
             credentials: true,
         },
