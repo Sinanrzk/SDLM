@@ -79,7 +79,7 @@ const GlobalSearch: React.FC = () => {
 
     return (
         <ClickAwayListener onClickAway={handleClose}>
-            <Box sx={{ position: 'relative', mx: 2, flexGrow: 1, maxWidth: 400 }}>
+            <Box sx={{ position: 'relative', mx: { xs: 0, sm: 2 }, flexGrow: 1, maxWidth: { xs: '100%', md: 400 } }}>
                 <TextField
                     size="small"
                     placeholder="Search projects, tasks, bugs..."
@@ -121,15 +121,16 @@ const GlobalSearch: React.FC = () => {
                 {isOpen && (
                     <Paper
                         sx={{
-                            position: 'absolute',
-                            top: '100%',
-                            left: 0,
-                            right: 0,
-                            mt: 1,
+                            position: { xs: 'fixed', sm: 'absolute' },
+                            top: { xs: 56, sm: '100%' },
+                            left: { xs: 0, sm: 0 },
+                            right: { xs: 0, sm: 0 },
+                            mt: { xs: 0, sm: 1 },
                             zIndex: 9999,
-                            maxHeight: 400,
+                            maxHeight: { xs: 'calc(100vh - 56px)', sm: 400 },
                             overflow: 'auto',
                             boxShadow: 8,
+                            borderRadius: { xs: 0, sm: 2 },
                         }}
                     >
                         {!hasResults ? (

@@ -252,12 +252,12 @@ const ProjectDashboard: React.FC = () => {
             }}
         >
             {/* Summary Cards */}
-            <Box display="flex" gap={3} flexWrap="wrap">
+            <Box display="flex" gap={{ xs: 2, sm: 3 }} flexWrap="wrap">
                 {summaryCards.map((card, index) => (
-                    <Box key={card.label} sx={{ flex: '1 1 200px', minWidth: 180 }}>
+                    <Box key={card.label} sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 180 } }}>
                         <Fade in timeout={500 + index * 80}>
                             <Card sx={{ background: card.gradient, color: 'white', borderRadius: 3 }}>
-                                <CardContent sx={{ py: 2.5 }}>
+                                <CardContent sx={{ py: 2.5, px: { xs: 2, sm: 2.5 } }}>
                                     <Box display="flex" justifyContent="space-between" alignItems="center">
                                         <Box>
                                             <Typography variant="body2" sx={{ opacity: 0.85, fontWeight: 500, mb: 0.5 }}>
@@ -298,9 +298,10 @@ const ProjectDashboard: React.FC = () => {
                             <TableContainer
                                 sx={{
                                     maxHeight: 360,
+                                    overflowX: 'auto',
                                 }}
                             >
-                                <Table size="small" stickyHeader>
+                                <Table size="small" stickyHeader sx={{ minWidth: 400 }}>
                                     <TableHead>
                                         <TableRow>
                                             <TableCell sx={{ fontWeight: 600 }}>Task</TableCell>
@@ -381,9 +382,10 @@ const ProjectDashboard: React.FC = () => {
                             <TableContainer
                                 sx={{
                                     maxHeight: 360,
+                                    overflowX: 'auto',
                                 }}
                             >
-                                <Table size="small" stickyHeader>
+                                <Table size="small" stickyHeader sx={{ minWidth: 400 }}>
                                     <TableHead>
                                         <TableRow>
                                             <TableCell sx={{ fontWeight: 600 }}>Bug</TableCell>

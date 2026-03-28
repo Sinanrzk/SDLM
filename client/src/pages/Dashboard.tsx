@@ -110,17 +110,17 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon, gradient }) => 
             },
         }}
     >
-        <CardContent>
+        <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
             <Box display="flex" justifyContent="space-between" alignItems="center">
                 <Box>
-                    <Typography variant="body2" sx={{ opacity: 0.9, fontWeight: 500, mb: 1 }}>
+                    <Typography variant="body2" sx={{ opacity: 0.9, fontWeight: 500, mb: 0.5 }}>
                         {title}
                     </Typography>
-                    <Typography variant="h3" fontWeight="bold">
+                    <Typography variant="h3" fontWeight="bold" sx={{ fontSize: { xs: '1.75rem', sm: '2rem', md: '3rem' } }}>
                         {value}
                     </Typography>
                 </Box>
-                <Box sx={{ fontSize: 48, opacity: 0.3 }}>
+                <Box sx={{ fontSize: { xs: 36, md: 48 }, opacity: 0.3 }}>
                     {icon}
                 </Box>
             </Box>
@@ -161,9 +161,9 @@ const Dashboard: React.FC = () => {
         return (
             <Box>
                 <Typography variant="h4" fontWeight="bold" sx={{ mb: 3 }}>Dashboard</Typography>
-                <Box display="flex" gap={3} flexWrap="wrap" mb={3}>
+                <Box display="flex" gap={{ xs: 2, sm: 3 }} flexWrap="wrap" mb={3}>
                     {[1, 2, 3, 4].map((i) => (
-                        <Box key={i} sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                        <Box key={i} sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
                             <Skeleton variant="rectangular" height={120} sx={{ borderRadius: 2 }} />
                         </Box>
                     ))}
@@ -187,9 +187,9 @@ const Dashboard: React.FC = () => {
             </Typography>
 
             {/* Summary Cards */}
-            <Box display="flex" gap={3} flexWrap="wrap" sx={{ mb: 4 }}>
+            <Box display="flex" gap={{ xs: 2, sm: 3 }} flexWrap="wrap" sx={{ mb: { xs: 2, md: 4 } }}>
                 {/* ... cards ... */}
-                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
                     <StatCard
                         title="Total Projects"
                         value={stats.totalProjects}
@@ -197,7 +197,7 @@ const Dashboard: React.FC = () => {
                         gradient="linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)"
                     />
                 </Box>
-                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
                     <StatCard
                         title="Active Projects"
                         value={stats.activeProjects}
@@ -205,7 +205,7 @@ const Dashboard: React.FC = () => {
                         gradient="linear-gradient(135deg, #0f2137 0%, #1e40af 100%)"
                     />
                 </Box>
-                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
                     <StatCard
                         title="Total Tasks"
                         value={stats.totalTasks}
@@ -213,7 +213,7 @@ const Dashboard: React.FC = () => {
                         gradient="linear-gradient(135deg, #334155 0%, #719eddff 100%)"
                     />
                 </Box>
-                <Box sx={{ flex: '1 1 200px', minWidth: 200 }}>
+                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
                     <StatCard
                         title="Open Bugs"
                         value={stats.openBugs}
@@ -299,13 +299,13 @@ const Dashboard: React.FC = () => {
             {/* Recent Tasks & Bugs Layout */}
             <Box display="flex" gap={3} flexDirection={{ xs: 'column', lg: 'row' }}>
                 {/* Recent Tasks List */}
-                <Paper sx={{ p: 3, borderRadius: 2, flex: 1, overflow: 'hidden' }}>
+                <Paper sx={{ p: { xs: 1.5, sm: 2, md: 3 }, borderRadius: 2, flex: 1, overflow: 'hidden', minWidth: 0 }}>
                     <Typography variant="h6" fontWeight="bold" gutterBottom>
                         Top Tasks
                     </Typography>
                     {stats.recentTasks && stats.recentTasks.length > 0 ? (
-                        <TableContainer>
-                            <Table size="small">
+                        <TableContainer sx={{ overflowX: 'auto' }}>
+                            <Table size="small" sx={{ minWidth: 500 }}>
                                 <TableHead>
                                     <TableRow>
                                         <TableCell>Task Name</TableCell>
@@ -378,13 +378,13 @@ const Dashboard: React.FC = () => {
                 </Paper>
 
                 {/* Recent Bugs List */}
-                <Paper sx={{ p: 3, borderRadius: 2, flex: 1, overflow: 'hidden' }}>
+                <Paper sx={{ p: { xs: 1.5, sm: 2, md: 3 }, borderRadius: 2, flex: 1, overflow: 'hidden', minWidth: 0 }}>
                     <Typography variant="h6" fontWeight="bold" gutterBottom>
                         Top Bugs
                     </Typography>
                     {stats.recentBugs && stats.recentBugs.length > 0 ? (
-                        <TableContainer>
-                            <Table size="small">
+                        <TableContainer sx={{ overflowX: 'auto' }}>
+                            <Table size="small" sx={{ minWidth: 500 }}>
                                 <TableHead>
                                     <TableRow>
                                         <TableCell>Bug Title</TableCell>

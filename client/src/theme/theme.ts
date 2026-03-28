@@ -65,22 +65,28 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
         h1: {
             fontWeight: 700,
             letterSpacing: '-0.02em',
+            fontSize: 'clamp(1.75rem, 1.5rem + 1vw, 2.5rem)',
         },
         h2: {
             fontWeight: 700,
             letterSpacing: '-0.01em',
+            fontSize: 'clamp(1.5rem, 1.3rem + 0.8vw, 2rem)',
         },
         h3: {
             fontWeight: 700,
+            fontSize: 'clamp(1.25rem, 1.1rem + 0.6vw, 1.75rem)',
         },
         h4: {
             fontWeight: 700,
+            fontSize: 'clamp(1.125rem, 1rem + 0.5vw, 1.5rem)',
         },
         h5: {
             fontWeight: 600,
+            fontSize: 'clamp(1rem, 0.95rem + 0.3vw, 1.25rem)',
         },
         h6: {
             fontWeight: 600,
+            fontSize: 'clamp(0.875rem, 0.85rem + 0.2vw, 1.125rem)',
         },
         button: {
             textTransform: 'none',
@@ -126,12 +132,17 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
                 root: {
                     borderRadius: 10,
                     padding: '10px 24px',
+                    minHeight: 44,
                     boxShadow: 'none',
                     '&:hover': {
                         boxShadow: mode === 'dark'
                             ? '0 8px 20px rgba(59, 130, 246, 0.3)'
                             : '0 8px 20px rgba(30, 64, 175, 0.25)',
                     },
+                },
+                sizeSmall: {
+                    minHeight: 36,
+                    padding: '6px 16px',
                 },
                 contained: {
                     background: mode === 'dark'
@@ -210,6 +221,21 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
                         ? '1px solid rgba(59, 130, 246, 0.2)'
                         : '1px solid #e2e8f0',
                     background: mode === 'dark' ? '#0f2137' : '#ffffff',
+                    margin: 16,
+                    width: 'calc(100% - 32px)',
+                    maxHeight: 'calc(100% - 32px)',
+                },
+            },
+        },
+        MuiIconButton: {
+            styleOverrides: {
+                root: {
+                    minWidth: 44,
+                    minHeight: 44,
+                },
+                sizeSmall: {
+                    minWidth: 36,
+                    minHeight: 36,
                 },
             },
         },

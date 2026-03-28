@@ -1,10 +1,11 @@
+/* ─── Root Container ─── */
 #root {
-  max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+  /* No max-width constraint — let MUI layouts handle this */
 }
 
+/* ─── Legacy classes (kept for compat, cleaned up) ─── */
 .logo {
   height: 6em;
   padding: 1.5em;

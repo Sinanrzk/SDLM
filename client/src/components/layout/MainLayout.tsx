@@ -10,7 +10,7 @@ import List from '@mui/material/List';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
-import Container from '@mui/material/Container';
+
 import Chip from '@mui/material/Chip';
 import Badge from '@mui/material/Badge';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -212,14 +212,14 @@ const MainLayout: React.FC = () => {
         <Box sx={{ display: 'flex' }}>
             <CssBaseline />
             <AppBar position="absolute" open={open && !isMobile}>
-                <Toolbar sx={{ pr: '24px' }}>
+                <Toolbar sx={{ pr: { xs: 1, sm: 2, md: '24px' }, pl: { xs: 1, sm: 2 }, minHeight: { xs: 56, sm: 64 } }}>
                     <IconButton
                         edge="start"
                         color="inherit"
                         aria-label="open drawer"
                         onClick={toggleDrawer}
                         sx={{
-                            marginRight: '36px',
+                            marginRight: { xs: 1, sm: 2, md: '36px' },
                             ...(open && !isMobile && { display: 'none' }),
                         }}
                     >
@@ -230,15 +230,17 @@ const MainLayout: React.FC = () => {
                         variant="h6"
                         color="inherit"
                         noWrap
-                        sx={{ fontWeight: 700, mr: 2 }}
+                        sx={{ fontWeight: 700, mr: { xs: 1, sm: 2 }, display: { xs: 'none', sm: 'block' } }}
                     >
                         SDLM
                     </Typography>
-                    <GlobalSearch />
+                    <Box sx={{ display: { xs: 'none', sm: 'block' }, flexGrow: { sm: 1, md: 0 } }}>
+                        <GlobalSearch />
+                    </Box>
                     <Box sx={{ flexGrow: 1 }} />
                     <GlobalTimer />
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="body1" sx={{ display: { xs: 'none', sm: 'block' } }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
+                        <Typography variant="body2" sx={{ display: { xs: 'none', lg: 'block' } }}>
                             {user?.firstName} {user?.lastName}
                         </Typography>
                         <Chip
@@ -250,26 +252,26 @@ const MainLayout: React.FC = () => {
                                 fontWeight: 600,
                                 fontSize: '0.7rem',
                                 height: 24,
-                                display: { xs: 'none', sm: 'flex' },
+                                display: { xs: 'none', md: 'flex' },
                             }}
                         />
                     </Box>
                     <IconButton
                         color="inherit"
                         onClick={toggleTheme}
-                        sx={{ mr: 1 }}
+                        size="small"
                     >
                         {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
                     </IconButton>
-                    <IconButton color="inherit" onClick={() => { navigate('/notifications'); fetchUnreadCount(); }}>
+                    <IconButton color="inherit" onClick={() => { navigate('/notifications'); fetchUnreadCount(); }} size="small">
                         <Badge badgeContent={unreadCount} color="error" max={99}>
                             <NotificationsIcon />
                         </Badge>
                     </IconButton>
-                    <IconButton color="inherit" onClick={() => navigate('/profile')}>
+                    <IconButton color="inherit" onClick={() => navigate('/profile')} size="small" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                         <PersonIcon />
                     </IconButton>
-                    <IconButton color="inherit" onClick={handleLogout}>
+                    <IconButton color="inherit" onClick={handleLogout} size="small">
                         <LogoutIcon />
                     </IconButton>
                 </Toolbar>
@@ -304,10 +306,17 @@ const MainLayout: React.FC = () => {
                     ModalProps={{ keepMounted: true }}
                     sx={{
                         display: { xs: 'block', md: 'none' },
-                        '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
+                        '& .MuiDrawer-paper': {
+                            boxSizing: 'border-box',
+                            width: { xs: 260, sm: drawerWidth },
+                            background: theme.palette.mode === 'dark'
+                                ? 'linear-gradient(180deg, #0f2137 0%, #0a1628 100%)'
+                                : '#ffffff',
+                        },
                     }}
                 >
-                    <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', px: 1 }}>
+                    <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>SDLM</Typography>
                         <IconButton onClick={toggleDrawer}>
                             <ChevronLeftIcon />
                         </IconButton>
@@ -327,6 +336,7 @@ const MainLayout: React.FC = () => {
                     flexGrow: 1,
                     height: '100vh',
                     overflow: 'auto',
+                    overflowX: 'hidden',
                     transition: theme.transitions.create('margin', {
                         easing: theme.transitions.easing.sharp,
                         duration: theme.transitions.duration.leavingScreen,
@@ -337,9 +347,9 @@ const MainLayout: React.FC = () => {
                 }}
             >
                 <Toolbar />
-                <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+                <Box sx={{ px: { xs: 1.5, sm: 2, md: 3, lg: 4 }, py: { xs: 2, sm: 3, md: 4 }, maxWidth: 1400, mx: 'auto', width: '100%' }}>
                     <Outlet />
-                </Container>
+                </Box>
             </Box>
         </Box>
     );

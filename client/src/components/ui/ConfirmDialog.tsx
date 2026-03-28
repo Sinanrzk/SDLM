@@ -9,6 +9,7 @@ import {
     TextField,
     Box,
     useTheme,
+    useMediaQuery,
     alpha
 } from '@mui/material';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
@@ -37,6 +38,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     onClose
 }) => {
     const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const [inputValue, setInputValue] = useState('');
 
     const isConfirmDisabled = requireInput ? inputValue !== requireInput : false;
@@ -54,7 +56,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     };
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
+        <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth fullScreen={isMobile}>
             <DialogTitle sx={{
                 display: 'flex',
                 alignItems: 'center',

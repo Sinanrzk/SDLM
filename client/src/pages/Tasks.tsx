@@ -310,7 +310,7 @@ const Tasks: React.FC = () => {
 
     return (
         <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+            <Box display="flex" justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} flexDirection={{ xs: 'column', sm: 'row' }} gap={1.5} mb={3}>
                 <Typography
                     variant="h4"
                     fontWeight="bold"
@@ -325,6 +325,7 @@ const Tasks: React.FC = () => {
                         startIcon={<AddIcon />}
                         onClick={() => handleOpenDialog()}
                         disabled={projects.length === 0}
+                        sx={{ whiteSpace: 'nowrap' }}
                     >
                         New Task
                     </Button>
@@ -364,11 +365,15 @@ const Tasks: React.FC = () => {
             ) : (
                 <DragDropContext onDragEnd={handleDragEnd}>
                     <Box
-                        display="grid"
-                        gridTemplateColumns={{ xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }}
-                        gap={2}
                         sx={{
-                            minHeight: 'calc(100vh - 250px)',
+                            display: { xs: 'flex', lg: 'grid' },
+                            gridTemplateColumns: { lg: 'repeat(4, 1fr)' },
+                            gap: 2,
+                            minHeight: { md: 'calc(100vh - 250px)' },
+                            overflowX: { xs: 'auto', lg: 'visible' },
+                            pb: { xs: 2, lg: 0 },
+                            scrollSnapType: { xs: 'x mandatory', lg: 'none' },
+                            WebkitOverflowScrolling: 'touch',
                         }}
                     >
                         {statusColumns.map((status) => (
@@ -378,14 +383,18 @@ const Tasks: React.FC = () => {
                                         ref={provided.innerRef}
                                         {...provided.droppableProps}
                                         sx={{
-                                            p: 2,
+                                            p: { xs: 1.5, sm: 2 },
                                             borderTop: `4px solid ${statusColors[status]}`,
                                             display: 'flex',
                                             flexDirection: 'column',
-                                            maxHeight: { xs: 'none', md: 'calc(100vh - 250px)' },
-                                            height: { xs: 'auto', md: '100%' },
+                                            minWidth: { xs: 280, sm: 300, lg: 'auto' },
+                                            maxWidth: { xs: '85vw', sm: 'none' },
+                                            maxHeight: { xs: 'none', lg: 'calc(100vh - 250px)' },
+                                            height: { xs: 'auto', lg: '100%' },
                                             overflow: 'hidden',
                                             transition: 'background-color 0.2s ease',
+                                            scrollSnapAlign: { xs: 'start', lg: 'none' },
+                                            flexShrink: 0,
                                             bgcolor: snapshot.isDraggingOver
                                                 ? theme.palette.mode === 'dark'
                                                     ? 'rgba(59, 130, 246, 0.08)'

@@ -274,12 +274,14 @@ const ProjectDiscussion: React.FC = () => {
 
     return (
         <Fade in timeout={450}>
-            <Box sx={{ display: 'flex', height: 'calc(100vh - 130px)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, height: { xs: 'calc(100vh - 110px)', md: 'calc(100vh - 130px)' }, gap: 2 }}>
                 {/* Left Panel — Channel List */}
                 <Paper
                     sx={{
-                        width: 280,
-                        minWidth: 280,
+                        width: { xs: '100%', md: 280 },
+                        minWidth: { xs: '100%', md: 280 },
+                        height: { xs: 160, md: 'auto' },
+                        flexShrink: 0,
                         display: 'flex',
                         flexDirection: 'column',
                         background: panelBg,

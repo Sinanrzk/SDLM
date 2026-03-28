@@ -213,10 +213,10 @@ const Team: React.FC = () => {
 
     return (
         <Box>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+            <Box display="flex" justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} flexDirection={{ xs: 'column', sm: 'row' }} gap={1} mb={3}>
                 <Box display="flex" alignItems="center" gap={1}>
-                    <GroupIcon sx={{ fontSize: 32 }} color="primary" />
-                    <Typography variant="h4" fontWeight="bold" color="primary">
+                    <GroupIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="primary" />
+                    <Typography variant="h4" fontWeight="bold" color="primary" sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}>
                         Team Members
                     </Typography>
                 </Box>
@@ -238,10 +238,10 @@ const Team: React.FC = () => {
             )}
 
             {/* Project Selector and Search */}
-            <Paper sx={{ p: 2, mb: 3 }}>
+            <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }}>
                 <Box display="flex" gap={2} flexWrap="wrap" alignItems="center">
                     {!routeProjectId && (
-                        <FormControl sx={{ minWidth: 250 }}>
+                        <FormControl sx={{ minWidth: { xs: '100%', sm: 250 } }}>
                             <InputLabel>Select Project</InputLabel>
                             <Select
                                 value={selectedProject}
@@ -261,7 +261,7 @@ const Team: React.FC = () => {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         size="small"
-                        sx={{ minWidth: 200 }}
+                        sx={{ minWidth: { xs: '100%', sm: 200 }, flex: { sm: 1 } }}
                         InputProps={{
                             startAdornment: (
                                 <InputAdornment position="start">
@@ -270,13 +270,14 @@ const Team: React.FC = () => {
                             ),
                         }}
                     />
-                    <Box flex={1} />
+                    <Box flex={{ xs: 'none', sm: 1 }} />
                     {isPMorAdmin && (
                         <Button
                             variant="contained"
                             startIcon={<AddIcon />}
                             onClick={() => setOpenDialog(true)}
                             disabled={!selectedProject || availableUsers.length === 0}
+                            sx={{ whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' } }}
                         >
                             Add Member
                         </Button>
@@ -289,12 +290,12 @@ const Team: React.FC = () => {
                 {['PROJECT_MANAGER', 'DEVELOPER', 'TESTER'].map(role => {
                     const count = projectMembers.filter(m => m.role === role).length;
                     return (
-                        <Card key={role} sx={{ flex: '1 1 150px', minWidth: 150 }}>
-                            <CardContent sx={{ py: 2 }}>
-                                <Typography variant="body2" color="text.secondary" gutterBottom>
+                        <Card key={role} sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 150px' }, minWidth: { xs: 120, sm: 150 } }}>
+                            <CardContent sx={{ py: 2, px: { xs: 1.5, sm: 2 } }}>
+                                <Typography variant="body2" color="text.secondary" gutterBottom sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
                                     {role.replace('_', ' ')}
                                 </Typography>
-                                <Typography variant="h4" fontWeight="bold" color={roleColors[role]}>
+                                <Typography variant="h4" fontWeight="bold" color={roleColors[role]} sx={{ fontSize: { xs: '1.75rem', sm: '2.125rem' } }}>
                                     {count}
                                 </Typography>
                             </CardContent>
@@ -305,8 +306,8 @@ const Team: React.FC = () => {
 
             {/* Members Table */}
             {selectedProject ? (
-                <TableContainer component={Paper}>
-                    <Table>
+                <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
+                    <Table sx={{ minWidth: 600 }}>
                         <TableHead sx={{ bgcolor: 'primary.main' }}>
                             <TableRow>
                                 <TableCell sx={{ color: 'white', fontWeight: 600 }}>Member</TableCell>

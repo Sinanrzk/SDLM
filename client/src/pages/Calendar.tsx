@@ -203,10 +203,11 @@ const Calendar: React.FC = () => {
             </Box>
 
             <Paper sx={{
-                p: 2,
+                p: { xs: 1, sm: 2 },
                 bgcolor: isDark ? '#0f2137' : '#ffffff',
                 border: isDark ? '1px solid rgba(59, 130, 246, 0.15)' : '1px solid #e2e8f0',
                 boxShadow: isDark ? 'none' : undefined,
+                overflow: 'hidden',
             }}>
                 <Box sx={{
                     '& .fc': {
@@ -265,7 +266,7 @@ const Calendar: React.FC = () => {
                         color: isDark ? '#e2e8f0 !important' : 'inherit',
                     },
                     '& .fc-daygrid-day-frame': {
-                        minHeight: '80px',
+                        minHeight: { xs: '50px', sm: '80px' },
                     },
                     '& .fc-daygrid-day': {
                         bgcolor: isDark ? '#0a1628 !important' : '#ffffff !important',

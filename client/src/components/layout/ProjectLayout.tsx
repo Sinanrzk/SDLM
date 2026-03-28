@@ -195,7 +195,7 @@ const ProjectLayout: React.FC = () => {
                                 variant="determinate"
                                 value={project.progressPercent}
                                 sx={{
-                                    width: 120,
+                                    width: { xs: 80, sm: 120 },
                                     height: 6,
                                     borderRadius: 3,
                                     bgcolor: isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
@@ -242,8 +242,9 @@ const ProjectLayout: React.FC = () => {
                             minHeight: 48,
                             textTransform: 'none',
                             fontWeight: 600,
-                            fontSize: '0.85rem',
+                            fontSize: { xs: '0.75rem', sm: '0.85rem' },
                             gap: 0.5,
+                            px: { xs: 1.5, sm: 2 },
                             transition: 'all 0.2s ease',
                             '&:hover': {
                                 bgcolor: isDark

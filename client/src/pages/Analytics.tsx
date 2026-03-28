@@ -134,7 +134,7 @@ const Analytics: React.FC = () => {
     }
 
     const cardSx = {
-        p: 3,
+        p: { xs: 2, sm: 3 },
         borderRadius: 3,
         background: isDark
             ? 'linear-gradient(135deg, rgba(15,33,55,0.95), rgba(21,42,70,0.95))'
@@ -150,8 +150,8 @@ const Analytics: React.FC = () => {
 
     const chartPaperSx = {
         ...cardSx,
-        p: 3,
-        height: 400,
+        p: { xs: 1.5, sm: 2, md: 3 },
+        height: { xs: 300, sm: 350, md: 400 },
         display: 'flex',
         flexDirection: 'column' as const,
     };

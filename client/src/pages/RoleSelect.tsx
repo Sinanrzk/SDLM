@@ -109,8 +109,8 @@ const RoleSelect: React.FC = () => {
                             key={role.value}
                             onClick={() => setSelectedRole(role.value)}
                             sx={{
-                                width: 260,
-                                p: 4,
+                                width: { xs: '100%', sm: 260 },
+                                p: { xs: 3, sm: 4 },
                                 cursor: 'pointer',
                                 display: 'flex',
                                 flexDirection: 'column',

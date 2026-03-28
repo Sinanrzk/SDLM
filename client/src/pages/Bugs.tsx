@@ -248,7 +248,7 @@ const Bugs: React.FC = () => {
     return (
         <Fade in timeout={450}>
             <Box>
-                <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+                <Box display="flex" justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} flexDirection={{ xs: 'column', sm: 'row' }} gap={1.5} mb={3}>
                     <Box display="flex" alignItems="center" gap={1}>
                         <BugReportIcon sx={{ fontSize: { xs: 24, md: 32 } }} color="error" />
                         <Typography
@@ -260,10 +260,11 @@ const Bugs: React.FC = () => {
                             Bug Tracker
                         </Typography>
                     </Box>
-                    <Box display="flex" gap={2} alignItems="center">
+                    <Box display="flex" gap={{ xs: 1, sm: 2 }} alignItems="center" flexWrap="wrap">
                         <FormControlLabel
                             control={<Switch checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />}
                             label="Show Closed"
+                            sx={{ mr: 0 }}
                         />
                         {canReportBugs && (
                             <Button
@@ -272,6 +273,7 @@ const Bugs: React.FC = () => {
                                 onClick={() => handleOpenDialog()}
                                 disabled={projects.length === 0}
                                 color="error"
+                                sx={{ whiteSpace: 'nowrap' }}
                             >
                                 Report Bug
                             </Button>

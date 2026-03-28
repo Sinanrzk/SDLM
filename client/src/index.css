@@ -1,7 +1,16 @@
+/* ─── Global Reset & Foundation ─── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
+  /* Fluid base font-size: 14px at 320px → 16px at 1280px */
+  font-size: clamp(0.875rem, 0.833rem + 0.208vw, 1rem);
 
   color-scheme: light dark;
   color: rgba(255, 255, 255, 0.87);
@@ -11,8 +20,22 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* Prevent horizontal overflow globally */
+  overflow-x: hidden;
 }
 
+/* ─── Fluid Media ─── */
+img,
+video,
+svg,
+canvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ─── Links ─── */
 a {
   font-weight: 500;
   color: #646cff;
@@ -22,19 +45,31 @@ a:hover {
   color: #535bf2;
 }
 
+/* ─── Body ─── */
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
+/* ─── Headings (fluid) ─── */
 h1 {
-  font-size: 3.2em;
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 3.2rem);
   line-height: 1.1;
 }
 
+/* ─── Touch Targets ─── */
+button,
+[role="button"],
+a,
+input[type="submit"],
+input[type="button"],
+.MuiButtonBase-root {
+  min-height: 44px;
+}
+
+/* ─── Buttons ─── */
 button {
   border-radius: 8px;
   border: 1px solid transparent;
@@ -54,6 +89,12 @@ button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
+/* ─── Tables ─── */
+table {
+  border-collapse: collapse;
+}
+
+/* ─── Light mode overrides ─── */
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
@@ -66,4 +107,3 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
-
