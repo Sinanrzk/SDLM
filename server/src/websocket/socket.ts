@@ -15,7 +15,7 @@ export const getOnlineUserIds = (): string[] => {
 export const initializeSocket = (server: HttpServer): Server => {
     io = new Server(server, {
         cors: {
-            origin: config.frontendUrl,
+            origin: [config.frontendUrl, 'http://localhost:5173'],
             methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
             credentials: true,
         },
