@@ -36,8 +36,8 @@ const statusColors: Record<string, string> = {
 const tabConfig = [
     { label: 'Dashboard', icon: <DashboardIcon />, path: '' },
     { label: 'Tasks', icon: <AssignmentIcon />, path: 'tasks' },
-    { label: 'Members', icon: <GroupIcon />, path: 'members' },
     { label: 'Bugs', icon: <BugReportIcon />, path: 'bugs' },
+    { label: 'Members', icon: <GroupIcon />, path: 'members' },
     { label: 'Activity', icon: <HistoryIcon />, path: 'activity', pmOnly: true },
     { label: 'Analytics', icon: <BarChartIcon />, path: 'analytics', pmOnly: true },
     { label: 'Discussion', icon: <ChatIcon />, path: 'discussion' },

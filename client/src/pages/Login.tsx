@@ -136,14 +136,23 @@ const Login: React.FC = () => {
 
                     {/* Google Login */}
                     <Box sx={{ width: '100%', mb: 2, display: 'flex', justifyContent: 'center' }}>
-                        <GoogleLogin
-                            onSuccess={handleGoogleSuccess}
-                            onError={() => {
-                                console.log('Login Failed');
-                            }}
-                            theme="filled_blue"
-                            shape="pill"
-                        />
+                        <Box sx={{
+                            borderRadius: '40px',
+                            overflow: 'hidden',
+                            display: 'inline-flex',
+                            bgcolor: 'transparent',
+                            // Add a subtle border to match the design instead of Google's shadow if clipped
+                            border: '1px solid rgba(59, 130, 246, 0.2)'
+                        }}>
+                            <GoogleLogin
+                                onSuccess={handleGoogleSuccess}
+                                onError={() => {
+                                    console.log('Login Failed');
+                                }}
+                                theme="filled_black" // looks better on dark theme
+                                shape="pill"
+                            />
+                        </Box>
                     </Box>
 
                     {/* Divider */}
