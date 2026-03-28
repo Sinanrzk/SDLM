@@ -174,7 +174,7 @@ export const deleteChannel = async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        const isOwner = channel.members.some(m => m.userId === req.user.id && (m as any).role === 'OWNER');
+        const isOwner = channel.members.some(m => m.userId === req.user.id && m.role === 'OWNER');
         if (!isOwner && req.user.role !== 'ADMIN') {
             res.status(403).json({ message: 'Only the channel owner can delete it' });
             return;
@@ -218,7 +218,7 @@ export const getChannelMembers = async (req: AuthRequest, res: Response) => {
             lastName: m.user.lastName,
             avatarUrl: m.user.avatarUrl,
             email: m.user.email,
-            role: (m as any).role,
+            role: m.role,
         }));
 
         res.json(members);
@@ -251,7 +251,7 @@ export const removeChannelMember = async (req: AuthRequest, res: Response) => {
         }
 
         const isSelfLeave = req.user.id === userId;
-        const isOwner = channel.members.some(m => m.userId === req.user.id && (m as any).role === 'OWNER');
+        const isOwner = channel.members.some(m => m.userId === req.user.id && m.role === 'OWNER');
 
         if (!isSelfLeave && !isOwner && req.user.role !== 'ADMIN') {
             res.status(403).json({ message: 'Not authorized to remove this member' });
