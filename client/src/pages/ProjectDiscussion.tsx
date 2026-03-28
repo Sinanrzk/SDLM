@@ -10,7 +10,8 @@ import AddIcon from '@mui/icons-material/Add';
 import TagIcon from '@mui/icons-material/Tag';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import CloseIcon from '@mui/icons-material/Close';
+import ExitToAppIcon from '@mui/icons-material/ExitToApp';
+import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import { io as ioClient, Socket } from 'socket.io-client';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
@@ -59,9 +60,12 @@ const ProjectDiscussion: React.FC = () => {
     // View members dialog
     const [membersDialogOpen, setMembersDialogOpen] = useState(false);
 
-    // Delete channel dialog
     const [deleteChannelConfirmOpen, setDeleteChannelConfirmOpen] = useState(false);
     const [channelToDelete, setChannelToDelete] = useState<string | null>(null);
+
+    // Remove member/leave channel dialog
+    const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
+    const [memberToRemove, setMemberToRemove] = useState<{ id: string; firstName: string; lastName: string } | null>(null);
 
     const socketRef = useRef<Socket | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -210,21 +214,40 @@ const ProjectDiscussion: React.FC = () => {
         }
     };
 
-    const handleRemoveMember = async (memberId: string) => {
-        if (!selectedChannel) return;
+    const handleRemoveMemberClick = (member: any) => {
+        setMemberToRemove(member);
+        setRemoveConfirmOpen(true);
+    };
+
+    const confirmRemoveMember = async () => {
+        if (!selectedChannel || !memberToRemove) return;
         try {
-            await api.delete(`/chat/channels/${selectedChannel}/members/${memberId}`);
-            setChannels(prev => prev.map(ch => {
-                if (ch.id === selectedChannel) {
-                    return {
-                        ...ch,
-                        members: ch.members?.filter(m => m.id !== memberId)
-                    };
-                }
-                return ch;
-            }));
+            await api.delete(`/chat/channels/${selectedChannel}/members/${memberToRemove.id}`);
+            if (memberToRemove.id === user?.id) {
+                // User left the channel
+                setChannels(prev => prev.filter(ch => ch.id !== selectedChannel));
+                setMembersDialogOpen(false);
+                setSelectedChannel((prevSelected) => {
+                    const remaining = channels.filter(c => c.id !== prevSelected);
+                    return remaining.length > 0 ? remaining[0].id : null;
+                });
+            } else {
+                // Removed another member
+                setChannels(prev => prev.map(ch => {
+                    if (ch.id === selectedChannel) {
+                        return {
+                            ...ch,
+                            members: ch.members?.filter(m => m.id !== memberToRemove.id)
+                        };
+                    }
+                    return ch;
+                }));
+            }
         } catch (err) {
             console.error('Remove member error:', err);
+        } finally {
+            setRemoveConfirmOpen(false);
+            setMemberToRemove(null);
         }
     };
 
@@ -541,11 +564,16 @@ const ProjectDiscussion: React.FC = () => {
                                     key={m.id}
                                     secondaryAction={
                                         ((m.id !== user?.id && isChannelOwner) || (m.id === user?.id && !isChannelOwner)) ? (
-                                            <Tooltip title={m.id === user?.id ? "Leave Channel" : "Remove Member"}>
-                                                <IconButton edge="end" size="small" color="error" onClick={() => handleRemoveMember(m.id)}>
-                                                    <CloseIcon fontSize="small" />
-                                                </IconButton>
-                                            </Tooltip>
+                                            <Button 
+                                                variant="outlined" 
+                                                color="error" 
+                                                size="small" 
+                                                startIcon={m.id === user?.id ? <ExitToAppIcon /> : <PersonRemoveIcon />}
+                                                onClick={() => handleRemoveMemberClick(m)}
+                                                sx={{ textTransform: 'none', borderRadius: 2 }}
+                                            >
+                                                {m.id === user?.id ? "Leave" : "Remove"}
+                                            </Button>
                                         ) : null
                                     }
                                 >
@@ -582,6 +610,26 @@ const ProjectDiscussion: React.FC = () => {
                     <DialogActions sx={{ p: 2 }}>
                         <Button onClick={() => setDeleteChannelConfirmOpen(false)}>Cancel</Button>
                         <Button variant="contained" color="error" onClick={handleDeleteChannel}>Delete</Button>
+                    </DialogActions>
+                </Dialog>
+
+                {/* Remove Member / Leave Channel Confirm Dialog */}
+                <Dialog open={removeConfirmOpen} onClose={() => setRemoveConfirmOpen(false)} maxWidth="xs" fullWidth>
+                    <DialogTitle sx={{ fontWeight: 700, color: theme.palette.error.main }}>
+                        {memberToRemove?.id === user?.id ? 'Leave Channel?' : 'Remove Member?'}
+                    </DialogTitle>
+                    <DialogContent>
+                        <Typography>
+                            {memberToRemove?.id === user?.id 
+                                ? `Are you sure you want to leave the channel? You will no longer be able to see or send messages here.` 
+                                : `Are you sure you want to remove ${memberToRemove?.firstName} ${memberToRemove?.lastName} from this channel?`}
+                        </Typography>
+                    </DialogContent>
+                    <DialogActions sx={{ p: 2 }}>
+                        <Button onClick={() => setRemoveConfirmOpen(false)}>Cancel</Button>
+                        <Button variant="contained" color="error" onClick={confirmRemoveMember}>
+                            {memberToRemove?.id === user?.id ? 'Leave' : 'Remove'}
+                        </Button>
                     </DialogActions>
                 </Dialog>
             </Box>
