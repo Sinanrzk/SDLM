@@ -60,7 +60,7 @@ const UserManagement: React.FC = () => {
                     color="primary"
                     sx={{ fontSize: { xs: '1.5rem', md: '2.125rem' } }}
                 >
-                    User Management
+                    All Users
                 </Typography>
             </Box>
 
