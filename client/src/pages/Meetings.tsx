@@ -6,6 +6,10 @@ import {
     Avatar, AvatarGroup, Tooltip, IconButton, useTheme, Tabs, Tab,
     OutlinedInput, FormControlLabel, Switch, Divider,
 } from '@mui/material';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import dayjs, { Dayjs } from 'dayjs';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import VideocamIcon from '@mui/icons-material/Videocam';
 import AddIcon from '@mui/icons-material/Add';
@@ -96,7 +100,7 @@ const Meetings: React.FC = () => {
     const [projectId, setProjectId] = useState('');
     const [platform, setPlatform] = useState<'GOOGLE_MEET' | 'ZOOM'>('GOOGLE_MEET');
     const [meetingLink, setMeetingLink] = useState('');
-    const [scheduledAt, setScheduledAt] = useState('');
+    const [scheduledAt, setScheduledAt] = useState<Dayjs | null>(null);
     const [durationMinutes, setDurationMinutes] = useState(30);
     const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
     const [selectAll, setSelectAll] = useState(true);
@@ -172,7 +176,7 @@ const Meetings: React.FC = () => {
         setProjectId('');
         setPlatform('GOOGLE_MEET');
         setMeetingLink('');
-        setScheduledAt('');
+        setScheduledAt(null);
         setDurationMinutes(30);
         setSelectedMemberIds([]);
         setSelectAll(true);
@@ -226,7 +230,7 @@ const Meetings: React.FC = () => {
                 projectId,
                 platform,
                 meetingLink: meetingLink.trim(),
-                scheduledAt: new Date(scheduledAt).toISOString(),
+                scheduledAt: scheduledAt?.toISOString(),
                 durationMinutes,
                 participantIds: selectedMemberIds,
             });
@@ -716,18 +720,22 @@ const Meetings: React.FC = () => {
                             }}
                         />
 
-                        {/* Date/Time */}
-                        <TextField
-                            id="meeting-datetime"
-                            label="Date & Time *"
-                            type="datetime-local"
-                            value={scheduledAt}
-                            onChange={(e) => setScheduledAt(e.target.value)}
-                            fullWidth
-                            variant="outlined"
-                            size="small"
-                            InputLabelProps={{ shrink: true }}
-                        />
+                        {/* Date/Time using MUI X Date Pickers */}
+                        <LocalizationProvider dateAdapter={AdapterDayjs}>
+                            <DateTimePicker
+                                label="Date & Time *"
+                                value={scheduledAt}
+                                onChange={(newValue) => setScheduledAt(newValue)}
+                                slotProps={{
+                                    textField: {
+                                        id: 'meeting-datetime',
+                                        fullWidth: true,
+                                        variant: 'outlined',
+                                        size: 'small',
+                                    },
+                                }}
+                            />
+                        </LocalizationProvider>
 
                         {/* Duration */}
                         <FormControl fullWidth size="small">
