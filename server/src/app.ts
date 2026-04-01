@@ -19,6 +19,7 @@ import githubRoutes from './routes/github';
 import timerRoutes from './routes/timer';
 import performanceRoutes from './routes/performance';
 import commitRoutes from './routes/commits';
+import meetingRoutes from './routes/meetings';
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.use('/api/github', githubRoutes);
 app.use('/api/timer', timerRoutes);
 app.use('/api/performance', performanceRoutes);
 app.use('/api/commits', commitRoutes);
+app.use('/api/meetings', meetingRoutes);
 
 // Basic route
 app.get('/', (req: express.Request, res: express.Response) => {

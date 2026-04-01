@@ -24,6 +24,7 @@ const Analytics = lazy(() => import('./pages/Analytics'));
 const ProjectDiscussion = lazy(() => import('./pages/ProjectDiscussion'));
 const PerformanceIndex = lazy(() => import('./pages/Performance'));
 const MemberPerformance = lazy(() => import('./pages/Performance/MemberPerformance'));
+const Meetings = lazy(() => import('./pages/Meetings'));
 
 // Loading Spinner
 const LoadingFallback = () => (
@@ -89,6 +90,7 @@ const App: React.FC = () => {
             <Route index element={<PerformanceIndex />} />
             <Route path="member/:id" element={<MemberPerformance />} />
           </Route>
+          <Route path="meetings" element={<Meetings />} />
         </Route>
       </Routes>
     </Suspense>

@@ -33,6 +33,9 @@ export const getNotifications = async (req: AuthRequest, res: Response) => {
                         projectId = bug?.projectId || null;
                     } else if (n.referenceType === 'PROJECT') {
                         projectId = n.referenceId;
+                    } else if (n.referenceType === 'MEETING') {
+                        // Meeting notifications don't need projectId enrichment
+                        // They navigate to /meetings directly
                     }
                 }
                 return { ...n, projectId };

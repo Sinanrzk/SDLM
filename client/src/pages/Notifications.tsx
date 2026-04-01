@@ -11,6 +11,7 @@ import InfoIcon from '@mui/icons-material/Info';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
 import CircleIcon from '@mui/icons-material/Circle';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import VideocamIcon from '@mui/icons-material/Videocam';
 import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 import { useNavigate } from 'react-router-dom';
@@ -36,6 +37,7 @@ const typeIcons: Record<string, React.ReactNode> = {
 
     DEADLINE_REMINDER: <InfoIcon sx={{ color: '#ef4444' }} />,
     TASK_OVERDUE: <WarningAmberIcon sx={{ color: '#ef4444' }} />,
+    MEETING_SCHEDULED: <VideocamIcon sx={{ color: '#8b5cf6' }} />,
 };
 
 const Notifications: React.FC = () => {
@@ -98,6 +100,10 @@ const Notifications: React.FC = () => {
             } else if (notification.referenceType === 'PROJECT') {
                 navigate(`/projects/${notification.projectId}`);
             }
+        }
+        // Meeting notifications navigate to meetings page
+        if (notification.referenceType === 'MEETING') {
+            navigate('/meetings');
         }
     };
 

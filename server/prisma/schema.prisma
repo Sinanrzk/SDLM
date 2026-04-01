@@ -27,7 +27,7 @@ model User {
   tasksCreated      Task[]           @relation("TaskCreator")
   tasksAssigned     Task[]           @relation("TaskAssignee")
   bugsReported      Bug[]            @relation("BugReporter")
-  bugsAssigned      Bug[]            @relation("BugAssignee")
+  bugsAssigned      Bug[]           @relation("BugAssignee")
 
   notifications     Notification[]
   activityLogs      ActivityLog[]
@@ -35,6 +35,8 @@ model User {
   channelMemberships ChatChannelMember[]
   workLogs          TaskWorkLog[]
   bugWorkLogs       BugWorkLog[]
+  meetingsScheduled  Meeting[]            @relation("MeetingScheduler")
+  meetingParticipations MeetingParticipant[]
 
   @@map("users")
 }
@@ -68,6 +70,7 @@ model Project {
   bugs          Bug[]
   activities    ActivityLog[]
   chatChannels  ChatChannel[]
+  meetings      Meeting[]
   commits       Commit[]
   
   githubRepo            String?       @map("github_repo")
@@ -253,6 +256,7 @@ enum NotificationType {
   BUG_REPORTED
   TASK_OVERDUE
   BUG_OVERDUE
+  MEETING_SCHEDULED
 }
 
 model ActivityLog {
@@ -332,4 +336,42 @@ model Commit {
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@map("commits")
+}
+
+model Meeting {
+  id              String              @id @default(uuid())
+  title           String
+  description     String?
+  projectId       String              @map("project_id")
+  scheduledById   String              @map("scheduled_by")
+  platform        MeetingPlatform
+  meetingLink     String              @map("meeting_link")
+  scheduledAt     DateTime            @map("scheduled_at")
+  durationMinutes Int                 @default(30) @map("duration_minutes")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  project       Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scheduledBy   User                 @relation("MeetingScheduler", fields: [scheduledById], references: [id])
+  participants  MeetingParticipant[]
+
+  @@map("meetings")
+}
+
+model MeetingParticipant {
+  id        String   @id @default(uuid())
+  meetingId String   @map("meeting_id")
+  userId    String   @map("user_id")
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
+  @@map("meeting_participants")
+}
+
+enum MeetingPlatform {
+  GOOGLE_MEET
+  ZOOM
 }
