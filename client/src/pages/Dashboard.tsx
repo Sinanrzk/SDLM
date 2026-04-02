@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, alpha, Button } from '@mui/material';
+import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, alpha, Button, Alert, Grid } from '@mui/material';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import type { RootState } from '../store/store';
@@ -8,6 +8,7 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import LayersIcon from '@mui/icons-material/Layers';
 import api from '../services/api';
+import axios from 'axios';
 
 interface Project {
     id: string;
@@ -138,42 +139,92 @@ const Dashboard: React.FC = () => {
         openBugs: 0,
     });
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const { user } = useSelector((state: RootState) => state.auth);
     const navigate = useNavigate();
     const isProjectManager = user?.globalRole === 'PROJECT_MANAGER' || user?.globalRole === 'ADMIN';
 
     useEffect(() => {
+        const controller = new AbortController();
+        const fetchDashboardData = async () => {
+            try {
+                const response = await api.get('/dashboard', { signal: controller.signal });
+                setStats(response.data);
+            } catch (err) {
+                if (!axios.isCancel(err)) {
+                    setError('Failed to load dashboard data. Please try again.');
+                    console.error('Error fetching dashboard data:', err);
+                }
+            } finally {
+                setLoading(false);
+            }
+        };
         fetchDashboardData();
+        return () => controller.abort();
     }, []);
 
-    const fetchDashboardData = async () => {
-        try {
-            const response = await api.get('/dashboard');
-            setStats(response.data);
-        } catch (error) {
-            console.error('Error fetching dashboard data:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const hour = new Date().getHours();
+    const timeOfDay = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+    const currentDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
 
     if (loading) {
         return (
-            <Box>
+            <Box pt={2}>
                 <Typography variant="h4" fontWeight="bold" sx={{ mb: 3 }}>Dashboard</Typography>
-                <Box display="flex" gap={{ xs: 2, sm: 3 }} flexWrap="wrap" mb={3}>
+                <Grid container spacing={3} mb={3}>
                     {[1, 2, 3, 4].map((i) => (
-                        <Box key={i} sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
+                        <Grid size={{ xs: 6, sm: 3 }} key={i}>
                             <Skeleton variant="rectangular" height={120} sx={{ borderRadius: 2 }} />
-                        </Box>
+                        </Grid>
                     ))}
-                </Box>
+                </Grid>
+                <Skeleton variant="rectangular" height={200} sx={{ borderRadius: 2, mb: 3 }} />
+                <Grid container spacing={3}>
+                    <Grid size={{ xs: 12, lg: 6 }}>
+                        <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 2 }} />
+                    </Grid>
+                    <Grid size={{ xs: 12, lg: 6 }}>
+                        <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 2 }} />
+                    </Grid>
+                </Grid>
             </Box>
         );
     }
 
     return (
-        <Box>
+        <Box pt={2}>
+            {/* Welcome Banner */}
+            <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, p: 3, mb: 3 }}>
+                <Typography variant="h5" fontWeight="bold" gutterBottom>
+                    Good {timeOfDay}, {user?.firstName} 👋
+                </Typography>
+                <Typography variant="body2" color="text.secondary" gutterBottom>
+                    {currentDate}
+                </Typography>
+                <Typography variant="body1" sx={{ mt: 1 }}>
+                    You have {stats.openBugs} open bugs and {stats.totalTasks - stats.completedTasks} pending tasks.
+                </Typography>
+            </Paper>
+
+            {error && (
+                <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
+                    {error}
+                </Alert>
+            )}
+
+            {/* Quick Actions Bar */}
+            <Box display="flex" gap={2} mb={3} flexWrap="wrap">
+                <Button variant="contained" startIcon={<AssignmentIcon />} onClick={() => navigate('/tasks')}>
+                    + New Task
+                </Button>
+                <Button variant="outlined" startIcon={<BugReportIcon />} onClick={() => navigate('/bugs')}>
+                    + Report Bug
+                </Button>
+                <Button variant="outlined" startIcon={<LayersIcon />} onClick={() => navigate('/projects')}>
+                    View Projects
+                </Button>
+            </Box>
+
             <Typography
                 variant="h4"
                 fontWeight="bold"
@@ -187,41 +238,40 @@ const Dashboard: React.FC = () => {
             </Typography>
 
             {/* Summary Cards */}
-            <Box display="flex" gap={{ xs: 2, sm: 3 }} flexWrap="wrap" sx={{ mb: { xs: 2, md: 4 } }}>
-                {/* ... cards ... */}
-                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
+            <Grid container spacing={3} sx={{ mb: { xs: 2, md: 4 } }}>
+                <Grid size={{ xs: 6, sm: 3 }}>
                     <StatCard
                         title="Total Projects"
                         value={stats.totalProjects}
                         icon={<LayersIcon fontSize="inherit" />}
                         gradient="linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)"
                     />
-                </Box>
-                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
+                </Grid>
+                <Grid size={{ xs: 6, sm: 3 }}>
                     <StatCard
                         title="Active Projects"
                         value={stats.activeProjects}
                         icon={<DashboardIcon fontSize="inherit" />}
                         gradient="linear-gradient(135deg, #0f2137 0%, #1e40af 100%)"
                     />
-                </Box>
-                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
+                </Grid>
+                <Grid size={{ xs: 6, sm: 3 }}>
                     <StatCard
                         title="Total Tasks"
                         value={stats.totalTasks}
                         icon={<AssignmentIcon fontSize="inherit" />}
                         gradient="linear-gradient(135deg, #334155 0%, #719eddff 100%)"
                     />
-                </Box>
-                <Box sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 200px' }, minWidth: { xs: 140, sm: 200 } }}>
+                </Grid>
+                <Grid size={{ xs: 6, sm: 3 }}>
                     <StatCard
                         title="Open Bugs"
                         value={stats.openBugs}
                         icon={<BugReportIcon fontSize="inherit" />}
                         gradient="linear-gradient(135deg, #991f1f80 0%, #d55c5cff 100%)"
                     />
-                </Box>
-            </Box>
+                </Grid>
+            </Grid>
 
             {/* Project Status Overview - Shows each project with name and status */}
             <Paper sx={{ p: { xs: 2, md: 3 }, mb: 3, overflow: 'hidden' }}>
@@ -230,7 +280,7 @@ const Dashboard: React.FC = () => {
                 </Typography>
                 {stats.projects && stats.projects.length > 0 ? (
                     <TableContainer sx={{ overflowX: 'auto' }}>
-                        <Table size="small" sx={{ minWidth: 600 }}>
+                        <Table size="small" sx={{ minWidth: 600, '& .MuiTableRow-root': { height: 56 }, '& .MuiTableCell-root': { py: 1.5 } }}>
                             <TableHead>
                                 <TableRow sx={{ bgcolor: 'primary.main' }}>
                                     <TableCell sx={{ color: 'white', fontWeight: 600 }}>Project Name</TableCell>
@@ -288,18 +338,23 @@ const Dashboard: React.FC = () => {
                         </Table>
                     </TableContainer>
                 ) : (
-                    <Box py={4} textAlign="center">
-                        <Typography color="text.secondary">
-                            No projects yet. Create your first project to see it here!
+                    <Box py={6} display="flex" flexDirection="column" alignItems="center" gap={2}>
+                        <LayersIcon sx={{ fontSize: 64, color: 'text.disabled' }} />
+                        <Typography variant="body1" color="text.secondary">
+                            No projects found.
                         </Typography>
+                        <Button variant="outlined" size="small" onClick={() => navigate('/projects')}>
+                            Create Project
+                        </Button>
                     </Box>
                 )}
             </Paper>
 
             {/* Recent Tasks & Bugs Layout */}
-            <Box display="flex" gap={3} flexDirection={{ xs: 'column', lg: 'row' }}>
+            <Grid container spacing={3}>
                 {/* Recent Tasks List */}
-                <Paper sx={{ p: { xs: 1.5, sm: 2, md: 3 }, borderRadius: 2, flex: 1, overflow: 'hidden', minWidth: 0 }}>
+                <Grid size={{ xs: 12, lg: 6 }}>
+                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', p: { xs: 1.5, sm: 2, md: 3 }, borderRadius: 2, height: '100%', overflow: 'hidden', minWidth: 0 }}>
                     <Typography variant="h6" fontWeight="bold" gutterBottom>
                         Top Tasks
                     </Typography>
@@ -373,12 +428,22 @@ const Dashboard: React.FC = () => {
                             </Table>
                         </TableContainer>
                     ) : (
-                        <Typography color="text.secondary" align="center" py={3}>No recent tasks found.</Typography>
+                        <Box py={6} display="flex" flexDirection="column" alignItems="center" gap={2}>
+                            <AssignmentIcon sx={{ fontSize: 64, color: 'text.disabled' }} />
+                            <Typography variant="body1" color="text.secondary">
+                                No recent tasks found.
+                            </Typography>
+                            <Button variant="outlined" size="small" onClick={() => navigate('/tasks')}>
+                                View All
+                            </Button>
+                        </Box>
                     )}
                 </Paper>
+                </Grid>
 
                 {/* Recent Bugs List */}
-                <Paper sx={{ p: { xs: 1.5, sm: 2, md: 3 }, borderRadius: 2, flex: 1, overflow: 'hidden', minWidth: 0 }}>
+                <Grid size={{ xs: 12, lg: 6 }}>
+                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', p: { xs: 1.5, sm: 2, md: 3 }, borderRadius: 2, height: '100%', overflow: 'hidden', minWidth: 0 }}>
                     <Typography variant="h6" fontWeight="bold" gutterBottom>
                         Top Bugs
                     </Typography>
@@ -452,10 +517,19 @@ const Dashboard: React.FC = () => {
                             </Table>
                         </TableContainer>
                     ) : (
-                        <Typography color="text.secondary" align="center" py={3}>No recent bugs found.</Typography>
+                        <Box py={6} display="flex" flexDirection="column" alignItems="center" gap={2}>
+                            <BugReportIcon sx={{ fontSize: 64, color: 'text.disabled' }} />
+                            <Typography variant="body1" color="text.secondary">
+                                No recent bugs found.
+                            </Typography>
+                            <Button variant="outlined" size="small" onClick={() => navigate('/bugs')}>
+                                View All
+                            </Button>
+                        </Box>
                     )}
                 </Paper>
-            </Box>
+                </Grid>
+            </Grid>
         </Box>
     );
 };

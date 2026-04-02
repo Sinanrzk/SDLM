@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Box, Typography, Avatar, Chip, Button, Divider, useTheme, alpha, CircularProgress, Fade } from '@mui/material';
+import { Box, Typography, Avatar, Chip, Button, Divider, useTheme, alpha, CircularProgress, Fade, Alert } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import FolderIcon from '@mui/icons-material/Folder';
 import PersonalPerformance from './PersonalPerformance';
 import api from '../../services/api';
+import axios from 'axios';
 
 interface MemberProfile {
     name: string;
@@ -21,26 +22,40 @@ const MemberPerformance: React.FC = () => {
     const userId = id || '';
     const [profile, setProfile] = useState<MemberProfile | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        const controller = new AbortController();
         const fetchProfile = async () => {
             try {
                 setLoading(true);
-                const res = await api.get(`/performance/member/${userId}`);
+                const res = await api.get(`/performance/member/${userId}`, { signal: controller.signal });
                 setProfile(res.data.profile);
             } catch (err) {
-                console.error('Failed to fetch member profile:', err);
+                if (!axios.isCancel(err)) {
+                    setError('Failed to load member profile. Please try again.');
+                    console.error('Failed to fetch member profile:', err);
+                }
             } finally {
                 setLoading(false);
             }
         };
         if (userId) fetchProfile();
+        return () => controller.abort();
     }, [userId]);
 
     if (loading) {
         return (
             <Box display="flex" justifyContent="center" alignItems="center" minHeight={400}>
                 <CircularProgress />
+            </Box>
+        );
+    }
+
+    if (error) {
+        return (
+            <Box display="flex" justifyContent="center" alignItems="center" minHeight={400} sx={{ px: 3 }}>
+                <Alert severity="error">{error}</Alert>
             </Box>
         );
     }
@@ -59,9 +74,10 @@ const MemberPerformance: React.FC = () => {
                 {/* Header / Navigation */}
                 <Box mb={4} display="flex" alignItems="center">
                 <Button
+                    variant="outlined"
                     startIcon={<ArrowBackIcon />}
                     onClick={() => navigate('/performance')}
-                    sx={{ mr: 2, color: 'text.secondary', '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' } }}
+                    sx={{ mr: 2, color: 'text.secondary', borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)', '&:hover': { bgcolor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' } }}
                 >
                     Back to Team
                 </Button>
