@@ -20,11 +20,19 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
     (response) => response,
-    (error) => {
+    async (error) => {
         if (error.response?.status === 401) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            window.location.href = '/login';
+            try {
+                // Lazy import to avoid circular dependencies
+                const { store } = await import('../store/store');
+                const { logout } = await import('../store/slices/authSlice');
+                store.dispatch(logout());
+                window.location.href = '/login';
+            } catch {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login';
+            }
         }
         return Promise.reject(error);
     }

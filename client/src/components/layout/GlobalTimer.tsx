@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, createContext, useContext } from 'react';
 import { Box, Typography, useTheme, keyframes } from '@mui/material';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useNavigate } from 'react-router-dom';
@@ -24,9 +24,21 @@ interface ActiveTimer {
     };
 }
 
-const GlobalTimer: React.FC = () => {
-    const theme = useTheme();
-    const isDark = theme.palette.mode === 'dark';
+interface TimerContextType {
+    isTimerRunning: boolean;
+    elapsedDisplay: string;
+    // Internal usage for the visual component
+    activeTimer?: ActiveTimer | null;
+    handleClick?: () => void;
+    canHaveTimer?: boolean;
+}
+
+export const TimerContext = createContext<TimerContextType>({
+    isTimerRunning: false,
+    elapsedDisplay: '00:00',
+});
+
+export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const navigate = useNavigate();
     const user = useSelector((state: RootState) => state.auth.user);
     const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
@@ -59,7 +71,6 @@ const GlobalTimer: React.FC = () => {
     useEffect(() => {
         if (!canHaveTimer) return;
 
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchActiveTimer();
 
         // Poll every 30 seconds to catch timers started/stopped in other tabs
@@ -90,10 +101,6 @@ const GlobalTimer: React.FC = () => {
         return () => window.clearInterval(interval);
     }, [activeTimer]);
 
-    if (!canHaveTimer || !activeTimer) {
-        return null;
-    }
-
     const formatElapsed = (seconds: number) => {
         const h = Math.floor(seconds / 3600);
         const m = Math.floor((seconds % 3600) / 60);
@@ -102,10 +109,34 @@ const GlobalTimer: React.FC = () => {
     };
 
     const handleClick = () => {
-        if (!activeTimer.task?.projectId) return;
+        if (!activeTimer?.task?.projectId) return;
         const targetTab = activeTimer.timerType === 'bug' ? 'bugs' : 'tasks';
         navigate(`/projects/${activeTimer.task.projectId}/${targetTab}`);
     };
+
+    const contextValue: TimerContextType = {
+        isTimerRunning: !!activeTimer,
+        elapsedDisplay: formatElapsed(elapsedSeconds),
+        activeTimer,
+        handleClick,
+        canHaveTimer
+    };
+
+    return (
+        <TimerContext.Provider value={contextValue}>
+            {children}
+        </TimerContext.Provider>
+    );
+};
+
+const GlobalTimer: React.FC = () => {
+    const theme = useTheme();
+    const isDark = theme.palette.mode === 'dark';
+    const { isTimerRunning, elapsedDisplay, activeTimer, handleClick, canHaveTimer } = useContext(TimerContext);
+
+    if (!canHaveTimer || !isTimerRunning || !activeTimer) {
+        return null;
+    }
 
     return (
         <Box
@@ -148,7 +179,7 @@ const GlobalTimer: React.FC = () => {
                     color: isDark ? '#93c5fd' : '#1d4ed8'
                 }}
             >
-                {formatElapsed(elapsedSeconds)}
+                {elapsedDisplay}
             </Typography>
             <Typography
                 variant="caption"

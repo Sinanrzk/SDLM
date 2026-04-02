@@ -6,14 +6,13 @@ import {
 } from '@mui/material';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import BugReportIcon from '@mui/icons-material/BugReport';
-import GroupIcon from '@mui/icons-material/Group';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import AccessTimeFilledIcon from '@mui/icons-material/AccessTimeFilled';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
     PieChart, Pie, Cell,
-    BarChart, Bar,
+    BarChart, Bar, LineChart, Line
 } from 'recharts';
 import api from '../services/api';
 
@@ -198,13 +197,6 @@ const Analytics: React.FC = () => {
                 gradient: GRADIENTS.cyan,
                 suffix: '%',
             },
-            {
-                label: 'Team Members',
-                value: overview?.activeDevs ?? 0,
-                sub: 'on this project',
-                icon: <GroupIcon sx={{ fontSize: 36 }} />,
-                gradient: GRADIENTS.purple,
-            },
         ] : [
             {
                 label: 'Total Projects',
@@ -228,14 +220,16 @@ const Analytics: React.FC = () => {
                 icon: <BugReportIcon sx={{ fontSize: 36 }} />,
                 gradient: GRADIENTS.red,
             },
-            {
-                label: 'Active Members',
-                value: overview?.activeDevs ?? 0,
-                sub: 'across projects',
-                icon: <GroupIcon sx={{ fontSize: 36 }} />,
-                gradient: GRADIENTS.purple,
-            },
         ]),
+        {
+            label: 'Avg Task Velocity',
+            value: overview?.activeDevs && tasksOverTime.length > 0
+                ? ((overview.completedTasks || 0) / overview.activeDevs / tasksOverTime.length).toFixed(1)
+                : '—',
+            sub: overview?.activeDevs && tasksOverTime.length > 0 ? 'tasks / dev / week' : 'Insufficient data',
+            icon: <TrendingUpIcon sx={{ fontSize: 36 }} />,
+            gradient: GRADIENTS.cyan,
+        },
         ...(workSummary ? [{
             label: 'Total Work Hours',
             value: workSummary.totalHours,
@@ -245,6 +239,9 @@ const Analytics: React.FC = () => {
             suffix: 'h'
         }] : [])
     ];
+    
+    // Bug trend data comes from API or is empty
+    const bugTrendData: any[] = [];
 
     return (
         <Box>
@@ -294,7 +291,7 @@ const Analytics: React.FC = () => {
                                         {card.label}
                                     </Typography>
                                     <Typography variant="h4" sx={{ fontWeight: 700, color: card.gradient[0], my: 0.5 }}>
-                                        <AnimatedNumber value={card.value} suffix={card.suffix || ''} />
+                                        {typeof card.value === 'number' ? <AnimatedNumber value={card.value} suffix={card.suffix || ''} /> : card.value}
                                     </Typography>
                                     <Typography variant="caption" sx={{ opacity: 0.5, fontSize: '0.7rem' }}>
                                         {card.sub}
@@ -355,6 +352,39 @@ const Analytics: React.FC = () => {
                                 </AreaChart>
                             </ResponsiveContainer>
                         </Box>
+                    </Paper>
+                </Grid>
+            </Grid>
+
+            {/* ─── Bug Trend Chart ─── */}
+            <Grid container spacing={3} sx={{ mb: 3 }}>
+                <Grid size={{ xs: 12 }}>
+                    <Paper sx={chartPaperSx}>
+                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, letterSpacing: '-0.01em' }}>
+                            Bug Trend Analysis
+                            <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.5 }}>
+                                Reported vs Resolved
+                            </Typography>
+                        </Typography>
+                            <Box sx={{ flexGrow: 1 }}>
+                                {bugTrendData && bugTrendData.length > 0 ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <LineChart data={bugTrendData}>
+                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'} />
+                                            <XAxis dataKey="name" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
+                                            <YAxis tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} allowDecimals={false} tickLine={false} axisLine={false} />
+                                            <Tooltip contentStyle={tooltipStyle} />
+                                            <Legend wrapperStyle={{ paddingTop: 8 }} />
+                                            <Line type="monotone" dataKey="reported" stroke="#ef4444" strokeWidth={3} dot={{ r: 4 }} name="Reported" />
+                                            <Line type="monotone" dataKey="resolved" stroke="#22c55e" strokeWidth={3} dot={{ r: 4 }} name="Resolved" />
+                                        </LineChart>
+                                    </ResponsiveContainer>
+                                ) : (
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary', typography: 'body2' }}>
+                                        Bug trend data will appear here once available.
+                                    </Box>
+                                )}
+                            </Box>
                     </Paper>
                 </Grid>
             </Grid>

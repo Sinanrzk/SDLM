@@ -12,6 +12,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import GroupIcon from '@mui/icons-material/Group';
 import AssessmentIcon from '@mui/icons-material/Assessment';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import Skeleton from '@mui/material/Skeleton';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import api from '../services/api';
@@ -55,6 +56,9 @@ const roleColors: Record<string, string> = {
     DEVELOPER: '#11998e',
     TESTER: '#f59e0b',
 };
+
+const statusColor: Record<string, string> = { online: 'success.main', away: 'warning.main', offline: 'text.disabled' };
+const statusLabel: Record<string, string> = { online: 'Online', away: 'Away', offline: 'Offline' };
 
 const Team: React.FC = () => {
     const [users, setUsers] = useState<User[]>([]);
@@ -332,26 +336,20 @@ const Team: React.FC = () => {
                                     <TableRow key={member.id} hover>
                                         <TableCell>
                                             <Box display="flex" alignItems="center" gap={1}>
-                                                <Box sx={{ position: 'relative', display: 'inline-flex' }}>
-                                                    <Avatar sx={{ bgcolor: roleColors[member.role], width: 32, height: 32 }}>
-                                                        {member.user.firstName[0]}{member.user.lastName[0]}
-                                                    </Avatar>
-                                                    <Box
-                                                        sx={{
-                                                            position: 'absolute',
-                                                            bottom: 0,
-                                                            right: 0,
-                                                            width: 10,
-                                                            height: 10,
-                                                            borderRadius: '50%',
-                                                            bgcolor: isOnline(member.user.id) ? '#22c55e' : '#9ca3af',
-                                                            border: '2px solid white',
-                                                        }}
-                                                    />
+                                                <Avatar sx={{ bgcolor: roleColors[member.role], width: 32, height: 32 }}>
+                                                    {member.user.firstName[0]}{member.user.lastName[0]}
+                                                </Avatar>
+                                                <Box>
+                                                    <Typography variant="body2" fontWeight="500">
+                                                        {member.user.firstName} {member.user.lastName}
+                                                    </Typography>
+                                                    <Box display="flex" alignItems="center" gap={0.5}>
+                                                        <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: statusColor[isOnline(member.user.id) ? 'online' : 'offline'] }} />
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {statusLabel[isOnline(member.user.id) ? 'online' : 'offline']}
+                                                        </Typography>
+                                                    </Box>
                                                 </Box>
-                                                <Typography variant="body2" fontWeight="500">
-                                                    {member.user.firstName} {member.user.lastName}
-                                                </Typography>
                                                 {isPMorAdmin && (
                                                     <Button
                                                         size="small"
@@ -363,6 +361,15 @@ const Team: React.FC = () => {
                                                         Time Log
                                                     </Button>
                                                 )}
+                                                <Button
+                                                    size="small"
+                                                    variant="text"
+                                                    onClick={() => navigate(`/performance/member/${member.userId}`)}
+                                                    sx={{ ml: 1, textTransform: 'none', fontSize: '0.7rem', py: 0.25, px: 1, minWidth: 0 }}
+                                                    startIcon={<TrendingUpIcon />}
+                                                >
+                                                    View Performance
+                                                </Button>
                                             </Box>
                                         </TableCell>
                                         <TableCell>{member.user.email}</TableCell>

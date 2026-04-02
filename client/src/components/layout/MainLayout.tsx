@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { styled, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import CssBaseline from '@mui/material/CssBaseline';
-import MuiDrawer from '@mui/material/Drawer';
+import Drawer from '@mui/material/Drawer';
 import Box from '@mui/material/Box';
-import MuiAppBar, { type AppBarProps as MuiAppBarProps } from '@mui/material/AppBar';
+import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import List from '@mui/material/List';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
-
 import Chip from '@mui/material/Chip';
 import Badge from '@mui/material/Badge';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -35,74 +34,12 @@ import { useThemeMode } from '../../theme/ThemeProvider';
 import type { RootState } from '../../store/store';
 import api from '../../services/api';
 import GlobalSearch from '../GlobalSearch';
-import GlobalTimer from './GlobalTimer';
-
+import { TimerContext } from './GlobalTimer';
+import { getSocket } from '../../hooks/usePresence';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
 
 const drawerWidth: number = 240;
-
-interface AppBarProps extends MuiAppBarProps {
-    open?: boolean;
-}
-
-const AppBar = styled(MuiAppBar, {
-    shouldForwardProp: (prop) => prop !== 'open',
-})<AppBarProps>(({ theme, open }) => ({
-    zIndex: theme.zIndex.drawer + 1,
-    background: theme.palette.mode === 'dark'
-        ? 'linear-gradient(135deg, #0f2137 0%, #152a46 100%)'
-        : 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)',
-    backdropFilter: 'blur(10px)',
-    boxShadow: theme.palette.mode === 'dark'
-        ? '0 4px 24px rgba(0, 0, 0, 0.5), 0 0 40px rgba(59, 130, 246, 0.1)'
-        : '0 4px 24px rgba(30, 64, 175, 0.25)',
-    borderBottom: theme.palette.mode === 'dark'
-        ? '1px solid rgba(59, 130, 246, 0.15)'
-        : 'none',
-    transition: theme.transitions.create(['width', 'margin'], {
-        easing: theme.transitions.easing.sharp,
-        duration: theme.transitions.duration.leavingScreen,
-    }),
-    ...(open && {
-        marginLeft: drawerWidth,
-        width: `calc(100% - ${drawerWidth}px)`,
-        transition: theme.transitions.create(['width', 'margin'], {
-            easing: theme.transitions.easing.sharp,
-            duration: theme.transitions.duration.enteringScreen,
-        }),
-    }),
-}));
-
-const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' })(
-    ({ theme, open }) => ({
-        '& .MuiDrawer-paper': {
-            position: 'relative',
-            whiteSpace: 'nowrap',
-            width: drawerWidth,
-            background: theme.palette.mode === 'dark'
-                ? 'linear-gradient(180deg, #0f2137 0%, #0a1628 100%)'
-                : '#ffffff',
-            borderRight: theme.palette.mode === 'dark'
-                ? '1px solid rgba(59, 130, 246, 0.12)'
-                : '1px solid #e2e8f0',
-            transition: theme.transitions.create('width', {
-                easing: theme.transitions.easing.sharp,
-                duration: theme.transitions.duration.enteringScreen,
-            }),
-            boxSizing: 'border-box',
-            ...(!open && {
-                overflowX: 'hidden',
-                transition: theme.transitions.create('width', {
-                    easing: theme.transitions.easing.sharp,
-                    duration: theme.transitions.duration.leavingScreen,
-                }),
-                width: theme.spacing(7),
-                [theme.breakpoints.up('sm')]: {
-                    width: theme.spacing(9),
-                },
-            }),
-        },
-    }),
-);
 
 const roleColorMap: Record<string, string> = {
     ADMIN: '#ef4444',
@@ -112,8 +49,9 @@ const roleColorMap: Record<string, string> = {
 };
 
 const MainLayout: React.FC = () => {
-    const [open, setOpen] = useState(true);
+    const [mobileOpen, setMobileOpen] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
+    const [reminderOpen, setReminderOpen] = useState(false);
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
@@ -121,30 +59,51 @@ const MainLayout: React.FC = () => {
     const { mode, toggleTheme } = useThemeMode();
     const { user } = useSelector((state: RootState) => state.auth);
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const { isTimerRunning, elapsedDisplay } = React.useContext(TimerContext);
 
     const userRole = user?.globalRole || 'DEVELOPER';
     const isAdminOrPM = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
 
     const fetchUnreadCount = useCallback(async () => {
         try {
-            const response = await api.get('/notifications');
-            setUnreadCount(response.data.unreadCount || 0);
+            const response = await api.get('/notifications/unread-count');
+            setUnreadCount(response.data.count || 0);
         } catch {
             // silently fail
         }
     }, []);
 
+    // Socket & Notifications
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (!user?.id) return;
         fetchUnreadCount();
-        const interval = setInterval(fetchUnreadCount, 30000);
-        return () => clearInterval(interval);
-    }, [fetchUnreadCount]);
+        
+        const socket = getSocket();
+        const handleNotificationNew = () => {
+            setUnreadCount((prev) => prev + 1);
+        };
+        
+        socket.on('notification:new', handleNotificationNew);
+        return () => {
+            socket.off('notification:new', handleNotificationNew);
+        };
+    }, [fetchUnreadCount, user?.id]);
+
+    // Timer Reminder
+    useEffect(() => {
+        if (!user?.id) return;
+        const todayStr = new Date().toDateString();
+        const lastReminderStr = localStorage.getItem('timerReminderShown-' + todayStr);
+        
+        if (!isTimerRunning && new Date().getHours() >= 10 && !lastReminderStr) {
+            setReminderOpen(true);
+            localStorage.setItem('timerReminderShown-' + todayStr, 'true');
+        }
+    }, [user?.id, isTimerRunning]);
 
     useEffect(() => {
         if (isMobile) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setOpen(false);
+            setMobileOpen(false);
         }
     }, [location.pathname, isMobile]);
 
@@ -171,10 +130,6 @@ const MainLayout: React.FC = () => {
         }
     });
 
-    const toggleDrawer = () => {
-        setOpen(!open);
-    };
-
     const handleLogout = () => {
         dispatch(logout());
         navigate('/login');
@@ -190,40 +145,67 @@ const MainLayout: React.FC = () => {
         { path: '/meetings', label: 'Meetings', icon: <VideocamIcon />, show: true },
     ];
 
-    const renderNavItems = (withToggle = false) => (
-        <List component="nav">
-            {navItems.filter(item => item.show).map(item => (
-                <ListItemButton
-                    key={item.path}
-                    onClick={() => {
-                        navigate(item.path);
-                        if (withToggle) toggleDrawer();
-                    }}
-                    sx={getNavItemSx(item.path)}
-                >
-                    <ListItemIcon sx={{ color: isActive(item.path) ? '#3b82f6' : 'inherit' }}>
-                        {item.icon}
-                    </ListItemIcon>
-                    <ListItemText primary={item.label} />
-                </ListItemButton>
-            ))}
-        </List>
+    const handleNotificationClick = async () => {
+        navigate('/notifications');
+        setUnreadCount(0);
+        try {
+            await api.post('/notifications/mark-all-read');
+        } catch (error) {
+            console.error('Error marking notifications as read:', error);
+        }
+    };
+
+    const drawerContent = (
+        <>
+            <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>SDLM</Typography>
+                {isMobile && (
+                    <IconButton onClick={() => setMobileOpen(false)}>
+                        <ChevronLeftIcon />
+                    </IconButton>
+                )}
+            </Toolbar>
+            <Divider />
+            <List component="nav">
+                {navItems.filter(item => item.show).map(item => (
+                    <ListItemButton
+                        key={item.path}
+                        onClick={() => {
+                            navigate(item.path);
+                            if (isMobile) setMobileOpen(false);
+                        }}
+                        sx={getNavItemSx(item.path)}
+                    >
+                        <ListItemIcon sx={{ color: isActive(item.path) ? '#3b82f6' : 'inherit' }}>
+                            {item.icon}
+                        </ListItemIcon>
+                        <ListItemText primary={item.label} />
+                    </ListItemButton>
+                ))}
+            </List>
+        </>
     );
 
     return (
         <Box sx={{ display: 'flex' }}>
             <CssBaseline />
-            <AppBar position="absolute" open={open && !isMobile}>
+            <AppBar 
+                position="fixed" 
+                sx={{ 
+                    zIndex: theme.zIndex.drawer + 1,
+                    background: theme.palette.mode === 'dark' 
+                        ? 'linear-gradient(135deg, #0f2137 0%, #152a46 100%)' 
+                        : 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)',
+                    width: { md: `calc(100% - ${drawerWidth}px)` },
+                    ml: { md: `${drawerWidth}px` },
+                }}
+            >
                 <Toolbar sx={{ pr: { xs: 1, sm: 2, md: '24px' }, pl: { xs: 1, sm: 2 }, minHeight: { xs: 56, sm: 64 } }}>
                     <IconButton
-                        edge="start"
                         color="inherit"
-                        aria-label="open drawer"
-                        onClick={toggleDrawer}
-                        sx={{
-                            marginRight: { xs: 1, sm: 2, md: '36px' },
-                            ...(open && !isMobile && { display: 'none' }),
-                        }}
+                        edge="start"
+                        onClick={() => setMobileOpen(true)}
+                        sx={{ mr: 2, display: { md: 'none' } }}
                     >
                         <MenuIcon />
                     </IconButton>
@@ -240,7 +222,19 @@ const MainLayout: React.FC = () => {
                         <GlobalSearch />
                     </Box>
                     <Box sx={{ flexGrow: 1 }} />
-                    <GlobalTimer />
+                    {isTimerRunning && (
+                        <Chip
+                            icon={<Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main',
+                              animation: 'pulse 1.5s infinite', '@keyframes pulse': {
+                                '0%': { opacity: 1 }, '50%': { opacity: 0.4 }, '100%': { opacity: 1 }
+                              }}} />}
+                            label={elapsedDisplay}
+                            size="small"
+                            variant="outlined"
+                            color="success"
+                            sx={{ fontFamily: 'monospace', fontWeight: 700, mr: 1, bgcolor: 'rgba(255,255,255,0.1)', color: 'white', borderColor: 'rgba(255,255,255,0.3)' }}
+                        />
+                    )}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
                         <Typography variant="body2" sx={{ display: { xs: 'none', lg: 'block' } }}>
                             {user?.firstName} {user?.lastName}
@@ -258,14 +252,10 @@ const MainLayout: React.FC = () => {
                             }}
                         />
                     </Box>
-                    <IconButton
-                        color="inherit"
-                        onClick={toggleTheme}
-                        size="small"
-                    >
+                    <IconButton color="inherit" onClick={toggleTheme} size="small">
                         {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
                     </IconButton>
-                    <IconButton color="inherit" onClick={() => { navigate('/notifications'); fetchUnreadCount(); }} size="small">
+                    <IconButton color="inherit" onClick={handleNotificationClick} size="small">
                         <Badge badgeContent={unreadCount} color="error" max={99}>
                             <NotificationsIcon />
                         </Badge>
@@ -279,54 +269,31 @@ const MainLayout: React.FC = () => {
                 </Toolbar>
             </AppBar>
 
-            {/* Desktop Drawer */}
-            {!isMobile && (
-                <Drawer variant="permanent" open={open}>
-                    <Toolbar
-                        sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'flex-end',
-                            px: [1],
-                        }}
-                    >
-                        <IconButton onClick={toggleDrawer}>
-                            <ChevronLeftIcon />
-                        </IconButton>
-                    </Toolbar>
-                    <Divider />
-                    {renderNavItems()}
-                </Drawer>
-            )}
+            {/* Mobile: temporary */}
+            <Drawer
+                variant="temporary"
+                open={mobileOpen}
+                onClose={() => setMobileOpen(false)}
+                ModalProps={{ keepMounted: true }}
+                sx={{
+                    display: { xs: 'block', md: 'none' },
+                    '& .MuiDrawer-paper': { width: drawerWidth, boxSizing: 'border-box' }
+                }}
+            >
+                {drawerContent}
+            </Drawer>
 
-            {/* Mobile Drawer */}
-            {isMobile && (
-                <MuiDrawer
-                    variant="temporary"
-                    open={open}
-                    onClose={toggleDrawer}
-                    ModalProps={{ keepMounted: true }}
-                    sx={{
-                        display: { xs: 'block', md: 'none' },
-                        '& .MuiDrawer-paper': {
-                            boxSizing: 'border-box',
-                            width: { xs: 260, sm: drawerWidth },
-                            background: theme.palette.mode === 'dark'
-                                ? 'linear-gradient(180deg, #0f2137 0%, #0a1628 100%)'
-                                : '#ffffff',
-                        },
-                    }}
-                >
-                    <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2 }}>
-                        <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>SDLM</Typography>
-                        <IconButton onClick={toggleDrawer}>
-                            <ChevronLeftIcon />
-                        </IconButton>
-                    </Toolbar>
-                    <Divider />
-                    {renderNavItems(true)}
-                </MuiDrawer>
-            )}
+            {/* Desktop: permanent */}
+            <Drawer
+                variant="permanent"
+                sx={{
+                    display: { xs: 'none', md: 'block' },
+                    '& .MuiDrawer-paper': { width: drawerWidth, boxSizing: 'border-box' }
+                }}
+                open
+            >
+                {drawerContent}
+            </Drawer>
 
             <Box
                 component="main"
@@ -339,13 +306,7 @@ const MainLayout: React.FC = () => {
                     height: '100vh',
                     overflow: 'auto',
                     overflowX: 'hidden',
-                    transition: theme.transitions.create('margin', {
-                        easing: theme.transitions.easing.sharp,
-                        duration: theme.transitions.duration.leavingScreen,
-                    }),
-                    ...(open && !isMobile && {
-                        marginLeft: 0,
-                    }),
+                    ml: { md: `${drawerWidth}px` }
                 }}
             >
                 <Toolbar />
@@ -353,6 +314,17 @@ const MainLayout: React.FC = () => {
                     <Outlet />
                 </Box>
             </Box>
+
+            <Snackbar
+                open={reminderOpen}
+                autoHideDuration={8000}
+                onClose={() => setReminderOpen(false)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+            >
+                <Alert onClose={() => setReminderOpen(false)} severity="info" sx={{ width: '100%', mt: 8 }}>
+                    Don't forget to start your work timer for today!
+                </Alert>
+            </Snackbar>
         </Box>
     );
 };

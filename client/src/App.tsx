@@ -4,6 +4,7 @@ import MainLayout from './components/layout/MainLayout';
 import { useSelector } from 'react-redux';
 import type { RootState } from './store/store';
 import { CircularProgress, Box, Typography } from '@mui/material';
+import ErrorBoundary from './components/ErrorBoundary';
 
 // Lazy Load Pages
 const Login = lazy(() => import('./pages/Login'));
@@ -22,6 +23,7 @@ const RoleSelect = lazy(() => import('./pages/RoleSelect'));
 const CalendarPage = lazy(() => import('./pages/Calendar'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const ProjectDiscussion = lazy(() => import('./pages/ProjectDiscussion'));
+import { TimerProvider } from './components/layout/GlobalTimer';
 const PerformanceIndex = lazy(() => import('./pages/Performance'));
 const MemberPerformance = lazy(() => import('./pages/Performance/MemberPerformance'));
 const Meetings = lazy(() => import('./pages/Meetings'));
@@ -58,41 +60,45 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
 const App: React.FC = () => {
   return (
     <Suspense fallback={<LoadingFallback />}>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/select-role" element={
-          <ProtectedRoute>
-            <RoleSelect />
-          </ProtectedRoute>
-        } />
+      <ErrorBoundary>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/select-role" element={
+            <ProtectedRoute>
+              <RoleSelect />
+            </ProtectedRoute>
+          } />
 
-        <Route path="/" element={
-          <ProtectedRoute>
-            <MainLayout />
-          </ProtectedRoute>
-        }>
-          <Route index element={<Dashboard />} />
-          <Route path="projects" element={<Projects />} />
-          <Route path="projects/:projectId" element={<ProjectLayout />}>
-            <Route index element={<ProjectDashboard />} />
-            <Route path="tasks" element={<Tasks />} />
-            <Route path="bugs" element={<Bugs />} />
-            <Route path="members" element={<Team />} />
-            <Route path="activity" element={<Activity />} />
-            <Route path="analytics" element={<Analytics />} />
-            <Route path="discussion" element={<ProjectDiscussion />} />
+          <Route path="/" element={
+            <ProtectedRoute>
+              <TimerProvider>
+                <MainLayout />
+              </TimerProvider>
+            </ProtectedRoute>
+          }>
+            <Route index element={<Dashboard />} />
+            <Route path="projects" element={<Projects />} />
+            <Route path="projects/:projectId" element={<ProjectLayout />}>
+              <Route index element={<ProjectDashboard />} />
+              <Route path="tasks" element={<Tasks />} />
+              <Route path="bugs" element={<Bugs />} />
+              <Route path="members" element={<Team />} />
+              <Route path="activity" element={<Activity />} />
+              <Route path="analytics" element={<Analytics />} />
+              <Route path="discussion" element={<ProjectDiscussion />} />
+            </Route>
+            <Route path="users" element={<UserManagement />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="performance">
+              <Route index element={<PerformanceIndex />} />
+              <Route path="member/:id" element={<MemberPerformance />} />
+            </Route>
+            <Route path="meetings" element={<Meetings />} />
           </Route>
-          <Route path="users" element={<UserManagement />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="calendar" element={<CalendarPage />} />
-          <Route path="performance">
-            <Route index element={<PerformanceIndex />} />
-            <Route path="member/:id" element={<MemberPerformance />} />
-          </Route>
-          <Route path="meetings" element={<Meetings />} />
-        </Route>
-      </Routes>
+        </Routes>
+      </ErrorBoundary>
     </Suspense>
   );
 };

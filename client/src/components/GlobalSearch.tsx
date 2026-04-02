@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
     Box, TextField, Paper, Typography, List, ListItemButton, ListItemIcon,
-    ListItemText, Chip, InputAdornment, ClickAwayListener, CircularProgress, Avatar
+    ListItemText, Chip, InputAdornment, ClickAwayListener, CircularProgress, Avatar,
+    ListSubheader
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import LayersIcon from '@mui/icons-material/Layers';
@@ -20,6 +21,7 @@ interface SearchResults {
 const GlobalSearch: React.FC = () => {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SearchResults | null>(null);
+    const [activeFilter, setActiveFilter] = useState<'all' | 'projects' | 'tasks' | 'bugs' | 'members'>('all');
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -140,12 +142,25 @@ const GlobalSearch: React.FC = () => {
                                 </Typography>
                             </Box>
                         ) : (
-                            <List dense disablePadding>
-                                {results!.projects.length > 0 && (
-                                    <>
-                                        <Typography variant="overline" sx={{ px: 2, pt: 1, display: 'block', color: 'text.secondary' }}>
-                                            Projects
-                                        </Typography>
+                            <Box>
+                                <Box sx={{ p: 1.5, pb: 0, display: 'flex', gap: 1, flexWrap: 'wrap', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                    {(['all', 'projects', 'tasks', 'bugs', 'members'] as const).map(f => (
+                                        <Chip
+                                            key={f}
+                                            label={f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1)}
+                                            size="small"
+                                            onClick={() => setActiveFilter(f)}
+                                            color={activeFilter === f ? 'primary' : 'default'}
+                                            variant={activeFilter === f ? 'filled' : 'outlined'}
+                                        />
+                                    ))}
+                                </Box>
+                                <List dense disablePadding>
+                                    {(activeFilter === 'all' || activeFilter === 'projects') && results!.projects.length > 0 && (
+                                        <>
+                                            <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>
+                                                Projects
+                                            </ListSubheader>
                                         {results!.projects.map((p) => (
                                             <ListItemButton key={p.id} onClick={() => handleNavigate('/projects')}>
                                                 <ListItemIcon sx={{ minWidth: 36 }}>
@@ -158,11 +173,11 @@ const GlobalSearch: React.FC = () => {
                                     </>
                                 )}
 
-                                {results!.tasks.length > 0 && (
-                                    <>
-                                        <Typography variant="overline" sx={{ px: 2, pt: 1, display: 'block', color: 'text.secondary' }}>
-                                            Tasks
-                                        </Typography>
+                                    {(activeFilter === 'all' || activeFilter === 'tasks') && results!.tasks.length > 0 && (
+                                        <>
+                                            <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>
+                                                Tasks
+                                            </ListSubheader>
                                         {results!.tasks.map((t) => (
                                             <ListItemButton key={t.id} onClick={() => handleNavigate('/tasks')}>
                                                 <ListItemIcon sx={{ minWidth: 36 }}>
@@ -175,11 +190,11 @@ const GlobalSearch: React.FC = () => {
                                     </>
                                 )}
 
-                                {results!.bugs.length > 0 && (
-                                    <>
-                                        <Typography variant="overline" sx={{ px: 2, pt: 1, display: 'block', color: 'text.secondary' }}>
-                                            Bugs
-                                        </Typography>
+                                    {(activeFilter === 'all' || activeFilter === 'bugs') && results!.bugs.length > 0 && (
+                                        <>
+                                            <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>
+                                                Bugs
+                                            </ListSubheader>
                                         {results!.bugs.map((b) => (
                                             <ListItemButton key={b.id} onClick={() => handleNavigate('/bugs')}>
                                                 <ListItemIcon sx={{ minWidth: 36 }}>
@@ -192,11 +207,11 @@ const GlobalSearch: React.FC = () => {
                                     </>
                                 )}
 
-                                {results!.users.length > 0 && (
-                                    <>
-                                        <Typography variant="overline" sx={{ px: 2, pt: 1, display: 'block', color: 'text.secondary' }}>
-                                            People
-                                        </Typography>
+                                    {(activeFilter === 'all' || activeFilter === 'members') && results!.users.length > 0 && (
+                                        <>
+                                            <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '32px' }}>
+                                                Members
+                                            </ListSubheader>
                                         {results!.users.map((u) => (
                                             <ListItemButton key={u.id} onClick={() => handleNavigate('/team')}>
                                                 <ListItemIcon sx={{ minWidth: 36 }}>
@@ -211,6 +226,7 @@ const GlobalSearch: React.FC = () => {
                                     </>
                                 )}
                             </List>
+                        </Box>
                         )}
                     </Paper>
                 )}
