@@ -344,11 +344,6 @@ Pre-configured for Node environments:
 4. **Push**: `git push origin feature/impactful-change`
 5. **Open** a Pull Request
 
----
-
-## 📄 License
-
-This project is built for educational and portfolio demonstration purposes.
 
 ---
 
