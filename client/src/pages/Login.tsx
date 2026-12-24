@@ -1,56 +1,56 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { loginStart, loginSuccess, loginFailure } from '../store/slices/authSlice';
+import { loginStart, loginSuccess, loginFailure, clearError } from '../store/slices/authSlice';
 import api from '../services/api';
 import {
     Container, Box, Typography, Alert, Paper,
-    TextField, Button, Divider, Collapse, IconButton, CircularProgress
+    TextField, Button, CircularProgress,
+    InputAdornment, IconButton
 } from '@mui/material';
-import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
-import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import type { AxiosError } from 'axios';
 import type { RootState } from '../store/store';
+
+type AuthMode = 'signin' | 'signup';
 
 const Login: React.FC = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const { error } = useSelector((state: RootState) => state.auth);
 
-    const [showRegister, setShowRegister] = useState(false);
+    const [mode, setMode] = useState<AuthMode>('signin');
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [localError, setLocalError] = useState<string | null>(null);
 
-    // Login form state
+    // Sign in form state
     const [loginEmail, setLoginEmail] = useState('');
     const [loginPassword, setLoginPassword] = useState('');
 
-    // Register form state
-    const [regEmail, setRegEmail] = useState('');
-    const [regPassword, setRegPassword] = useState('');
+    // Sign up form state
     const [regFirstName, setRegFirstName] = useState('');
     const [regLastName, setRegLastName] = useState('');
+    const [regEmail, setRegEmail] = useState('');
+    const [regPassword, setRegPassword] = useState('');
+    const [regConfirmPassword, setRegConfirmPassword] = useState('');
 
-    const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-        dispatch(loginStart());
-        try {
-            const response = await api.post('/auth/google', { token: credentialResponse.credential });
-            dispatch(loginSuccess(response.data));
-
-            const isNew = response.data.isNewUser;
-            navigate(isNew ? '/select-role' : '/');
-        } catch (err: unknown) {
-            const msg = (err as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Google Login failed';
-            dispatch(loginFailure(msg));
-        }
+    const switchMode = (newMode: AuthMode) => {
+        setMode(newMode);
+        setLocalError(null);
+        setShowPassword(false);
+        dispatch(clearError());
     };
 
-    const handleTestLogin = async (e: React.FormEvent) => {
+    const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
+        setLocalError(null);
         dispatch(loginStart());
         setLoading(true);
         try {
-            const response = await api.post('/auth/test-login', {
-                email: loginEmail,
+            const response = await api.post('/auth/login', {
+                email: loginEmail.trim(),
                 password: loginPassword,
             });
             dispatch(loginSuccess(response.data));
@@ -58,28 +58,41 @@ const Login: React.FC = () => {
             const isNew = response.data.isNewUser;
             navigate(isNew ? '/select-role' : '/');
         } catch (err: unknown) {
-            const msg = (err as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Login failed';
+            const msg = (err as AxiosError<{ message?: string }>)?.response?.data?.message || 'Sign in failed';
             dispatch(loginFailure(msg));
         } finally {
             setLoading(false);
         }
     };
 
-    const handleTestRegister = async (e: React.FormEvent) => {
+    const handleSignUp = async (e: React.FormEvent) => {
         e.preventDefault();
+        setLocalError(null);
+        dispatch(clearError());
+
+        if (regPassword.length < 6) {
+            setLocalError('Password must be at least 6 characters long.');
+            return;
+        }
+
+        if (regPassword !== regConfirmPassword) {
+            setLocalError('Passwords do not match.');
+            return;
+        }
+
         dispatch(loginStart());
         setLoading(true);
         try {
-            const response = await api.post('/auth/test-register', {
-                email: regEmail,
+            const response = await api.post('/auth/register', {
+                firstName: regFirstName.trim(),
+                lastName: regLastName.trim(),
+                email: regEmail.trim(),
                 password: regPassword,
-                firstName: regFirstName,
-                lastName: regLastName,
             });
             dispatch(loginSuccess(response.data));
             navigate('/select-role');
         } catch (err: unknown) {
-            const msg = (err as import('axios').AxiosError<{message?: string}>)?.response?.data?.message || 'Registration failed';
+            const msg = (err as AxiosError<{ message?: string }>)?.response?.data?.message || 'Sign up failed';
             dispatch(loginFailure(msg));
         } finally {
             setLoading(false);
@@ -97,6 +110,22 @@ const Login: React.FC = () => {
         '& .MuiInputLabel-root.Mui-focused': { color: '#3b82f6' },
     };
 
+    const passwordAdornment = (
+        <InputAdornment position="end">
+            <IconButton
+                onClick={() => setShowPassword((prev) => !prev)}
+                edge="end"
+                size="small"
+                sx={{ color: '#94a3b8' }}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+                {showPassword ? <VisibilityOffOutlinedIcon fontSize="small" /> : <VisibilityOutlinedIcon fontSize="small" />}
+            </IconButton>
+        </InputAdornment>
+    );
+
+    const displayedError = localError || error;
+
     return (
         <Box
             sx={{
@@ -105,12 +134,13 @@ const Login: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                p: 2,
             }}
         >
             <Container component="main" maxWidth="xs">
                 <Paper
                     sx={{
-                        p: 5,
+                        p: { xs: 3.5, sm: 5 },
                         width: '100%',
                         display: 'flex',
                         flexDirection: 'column',
@@ -126,54 +156,35 @@ const Login: React.FC = () => {
                         fontWeight="bold"
                         sx={{ color: '#f1f5f9', mb: 1 }}
                     >
-                        Welcome
+                        {mode === 'signin' ? 'Welcome Back' : 'Create Account'}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#94a3b8', mb: 3 }}>
-                        Sign in to your account
+                    <Typography variant="body2" sx={{ color: '#94a3b8', mb: 3, textAlign: 'center' }}>
+                        {mode === 'signin'
+                            ? 'Sign in to continue to your workspace'
+                            : 'Sign up to get started with SDLM'}
                     </Typography>
 
-                    {error && <Alert severity="error" sx={{ mt: 1, mb: 2, width: '100%' }}>{error}</Alert>}
+                    {displayedError && (
+                        <Alert severity="error" sx={{ mb: 2, width: '100%' }}>
+                            {displayedError}
+                        </Alert>
+                    )}
 
-                    {/* Google Login */}
-                    <Box sx={{ width: '100%', mb: 2, display: 'flex', justifyContent: 'center' }}>
-                        <Box sx={{
-                            borderRadius: '40px',
-                            overflow: 'hidden',
-                            display: 'inline-flex',
-                            bgcolor: 'transparent',
-                            // Add a subtle border to match the design instead of Google's shadow if clipped
-                            border: '1px solid rgba(59, 130, 246, 0.2)'
-                        }}>
-                            <GoogleLogin
-                                onSuccess={handleGoogleSuccess}
-                                onError={() => {
-                                    console.log('Login Failed');
-                                }}
-                                theme="filled_black" // looks better on dark theme
-                                shape="pill"
-                            />
-                        </Box>
-                    </Box>
-
-                    {/* Divider */}
-                    <Divider sx={{ width: '100%', my: 2, '&::before, &::after': { borderColor: 'rgba(148, 163, 184, 0.2)' } }}>
-                        <Typography variant="caption" sx={{ color: '#64748b', px: 1 }}>
-                            OR
-                        </Typography>
-                    </Divider>
-
-                    {/* Test Login / Register toggle */}
-                    <Collapse in={!showRegister} sx={{ width: '100%' }}>
-                        <Box component="form" onSubmit={handleTestLogin} sx={{ width: '100%' }}>
+                    {mode === 'signin' ? (
+                        <Box component="form" onSubmit={handleSignIn} sx={{ width: '100%' }}>
                             <TextField
                                 fullWidth size="small" label="Email" type="email"
                                 value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)}
-                                required sx={{ ...inputSx, mb: 1.5 }}
+                                required autoComplete="email"
+                                sx={{ ...inputSx, mb: 1.5 }}
                             />
                             <TextField
-                                fullWidth size="small" label="Password" type="password"
+                                fullWidth size="small" label="Password"
+                                type={showPassword ? 'text' : 'password'}
                                 value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)}
-                                required sx={{ ...inputSx, mb: 2 }}
+                                required autoComplete="current-password"
+                                InputProps={{ endAdornment: passwordAdornment }}
+                                sx={{ ...inputSx, mb: 2.5 }}
                             />
                             <Button
                                 type="submit" fullWidth variant="contained" disabled={loading}
@@ -189,52 +200,58 @@ const Login: React.FC = () => {
                                 {loading ? <CircularProgress size={22} sx={{ color: '#fff' }} /> : 'Sign In'}
                             </Button>
 
-                            <Button
-                                fullWidth
-                                startIcon={<PersonAddAltRoundedIcon />}
-                                onClick={() => setShowRegister(true)}
-                                sx={{
-                                    mt: 1.5, color: '#94a3b8', textTransform: 'none', fontSize: '0.8rem',
-                                    '&:hover': { color: '#3b82f6', bgcolor: 'rgba(59, 130, 246, 0.08)' }
-                                }}
-                            >
-                                Create test account
-                            </Button>
+                            <Typography variant="body2" align="center" sx={{ color: '#94a3b8', mt: 2.5 }}>
+                                Don&apos;t have an account?{' '}
+                                <Button
+                                    onClick={() => switchMode('signup')}
+                                    sx={{
+                                        p: 0,
+                                        minWidth: 0,
+                                        textTransform: 'none',
+                                        color: '#60a5fa',
+                                        fontWeight: 600,
+                                        verticalAlign: 'baseline',
+                                        '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
+                                    }}
+                                >
+                                    Sign up
+                                </Button>
+                            </Typography>
                         </Box>
-                    </Collapse>
-
-                    <Collapse in={showRegister} sx={{ width: '100%' }}>
-                        <Box component="form" onSubmit={handleTestRegister} sx={{ width: '100%' }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                                <IconButton size="small" onClick={() => setShowRegister(false)} sx={{ color: '#94a3b8', mr: 1 }}>
-                                    <ArrowBackRoundedIcon fontSize="small" />
-                                </IconButton>
-                                <Typography variant="subtitle2" sx={{ color: '#e2e8f0' }}>
-                                    Create Test Account
-                                </Typography>
-                            </Box>
-
+                    ) : (
+                        <Box component="form" onSubmit={handleSignUp} sx={{ width: '100%' }}>
                             <Box sx={{ display: 'flex', gap: 1.5, mb: 1.5 }}>
                                 <TextField
                                     fullWidth size="small" label="First Name"
                                     value={regFirstName} onChange={(e) => setRegFirstName(e.target.value)}
-                                    required sx={inputSx}
+                                    required autoComplete="given-name" sx={inputSx}
                                 />
                                 <TextField
                                     fullWidth size="small" label="Last Name"
                                     value={regLastName} onChange={(e) => setRegLastName(e.target.value)}
-                                    required sx={inputSx}
+                                    required autoComplete="family-name" sx={inputSx}
                                 />
                             </Box>
                             <TextField
                                 fullWidth size="small" label="Email" type="email"
                                 value={regEmail} onChange={(e) => setRegEmail(e.target.value)}
-                                required sx={{ ...inputSx, mb: 1.5 }}
+                                required autoComplete="email"
+                                sx={{ ...inputSx, mb: 1.5 }}
                             />
                             <TextField
-                                fullWidth size="small" label="Password" type="password"
+                                fullWidth size="small" label="Password"
+                                type={showPassword ? 'text' : 'password'}
                                 value={regPassword} onChange={(e) => setRegPassword(e.target.value)}
-                                required sx={{ ...inputSx, mb: 2 }}
+                                required autoComplete="new-password"
+                                InputProps={{ endAdornment: passwordAdornment }}
+                                sx={{ ...inputSx, mb: 1.5 }}
+                            />
+                            <TextField
+                                fullWidth size="small" label="Confirm Password"
+                                type={showPassword ? 'text' : 'password'}
+                                value={regConfirmPassword} onChange={(e) => setRegConfirmPassword(e.target.value)}
+                                required autoComplete="new-password"
+                                sx={{ ...inputSx, mb: 2.5 }}
                             />
                             <Button
                                 type="submit" fullWidth variant="contained" disabled={loading}
@@ -249,16 +266,26 @@ const Login: React.FC = () => {
                             >
                                 {loading ? <CircularProgress size={22} sx={{ color: '#fff' }} /> : 'Create Account'}
                             </Button>
+
+                            <Typography variant="body2" align="center" sx={{ color: '#94a3b8', mt: 2.5 }}>
+                                Already have an account?{' '}
+                                <Button
+                                    onClick={() => switchMode('signin')}
+                                    sx={{
+                                        p: 0,
+                                        minWidth: 0,
+                                        textTransform: 'none',
+                                        color: '#60a5fa',
+                                        fontWeight: 600,
+                                        verticalAlign: 'baseline',
+                                        '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
+                                    }}
+                                >
+                                    Sign in
+                                </Button>
+                            </Typography>
                         </Box>
-                    </Collapse>
-
-                    <Box sx={{ width: '100%', display: 'flex', alignItems: 'center', mt: 2 }}>
-                        <Box sx={{ flex: 1, height: '1px', bgcolor: 'rgba(148, 163, 184, 0.2)' }} />
-                    </Box>
-
-                    <Typography variant="body2" align="center" sx={{ color: '#94a3b8', mt: 1.5 }}>
-                        Access is restricted to authorized users.
-                    </Typography>
+                    )}
                 </Paper>
             </Container>
         </Box>

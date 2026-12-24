@@ -20,9 +20,9 @@ export const generateTokens = (user: any) => {
     return { accessToken, refreshToken };
 };
 
-// ---------- Test-purpose email/password auth ----------
+// ---------- Email/password auth ----------
 
-export const testLogin = async (req: Request, res: Response) => {
+export const login = async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body;
 
@@ -51,14 +51,15 @@ export const testLogin = async (req: Request, res: Response) => {
             data: { lastLogin: new Date() },
         });
 
-        res.json({ user, ...tokens, isNewUser: false });
+        const { passwordHash: _passwordHash, ...safeUser } = user;
+        res.json({ user: safeUser, ...tokens, isNewUser: false });
     } catch (error) {
-        console.error('Test login error:', error);
+        console.error('Login error:', error);
         res.status(500).json({ message: 'Login failed' });
     }
 };
 
-export const testRegister = async (req: Request, res: Response) => {
+export const register = async (req: Request, res: Response) => {
     try {
         const { email, password, firstName, lastName } = req.body;
 
@@ -91,9 +92,10 @@ export const testRegister = async (req: Request, res: Response) => {
             data: { lastLogin: new Date() },
         });
 
-        res.status(201).json({ user, ...tokens, isNewUser: true });
+        const { passwordHash: _passwordHash, ...safeUser } = user;
+        res.status(201).json({ user: safeUser, ...tokens, isNewUser: true });
     } catch (error) {
-        console.error('Test register error:', error);
+        console.error('Register error:', error);
         res.status(500).json({ message: 'Registration failed' });
     }
 };

@@ -57,9 +57,12 @@ const authSlice = createSlice({
             state.user = action.payload;
             localStorage.setItem('user', JSON.stringify(action.payload));
         },
+        clearError: (state) => {
+            state.error = null;
+        },
 
     },
 });
 
-export const { loginStart, loginSuccess, loginFailure, logout, setUser } = authSlice.actions;
+export const { loginStart, loginSuccess, loginFailure, logout, setUser, clearError } = authSlice.actions;
 export default authSlice.reducer;

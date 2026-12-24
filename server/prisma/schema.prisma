@@ -20,7 +20,6 @@ model User {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
   lastLogin     DateTime? @map("last_login")
-  googleId      String?   @unique @map("google_id")
   
   projectsCreated   Project[]        @relation("ProjectCreator")
   projectMemberships ProjectMember[]

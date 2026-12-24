@@ -1,11 +1,9 @@
 import { Router } from 'express';
-import { googleLogin } from '../controllers/googleAuthController';
-import { testLogin, testRegister } from '../controllers/authController';
+import { login, register } from '../controllers/authController';
 
 const router = Router();
 
-router.post('/google', googleLogin);
-router.post('/test-login', testLogin);
-router.post('/test-register', testRegister);
+router.post('/login', login);
+router.post('/register', register);
 
 export default router;

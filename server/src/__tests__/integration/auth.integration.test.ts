@@ -32,8 +32,8 @@ describe('Auth Integration Tests', () => {
         jest.clearAllMocks();
     });
 
-    // ── POST /api/auth/test-register ──
-    describe('POST /api/auth/test-register', () => {
+    // ── POST /api/auth/register ──
+    describe('POST /api/auth/register', () => {
         it('should register a new user and return 201', async () => {
             mockPrisma.user.findUnique.mockResolvedValue(null); // no existing user
             mockPrisma.user.create.mockResolvedValue({
@@ -47,7 +47,7 @@ describe('Auth Integration Tests', () => {
             mockPrisma.user.update.mockResolvedValue({});
 
             const res = await request(app)
-                .post('/api/auth/test-register')
+                .post('/api/auth/register')
                 .send({
                     email: 'new@test.com',
                     password: 'Password123!',
@@ -69,7 +69,7 @@ describe('Auth Integration Tests', () => {
             });
 
             const res = await request(app)
-                .post('/api/auth/test-register')
+                .post('/api/auth/register')
                 .send({
                     email: 'existing@test.com',
                     password: 'Password123!',
@@ -83,7 +83,7 @@ describe('Auth Integration Tests', () => {
 
         it('should return 400 when required fields are missing', async () => {
             const res = await request(app)
-                .post('/api/auth/test-register')
+                .post('/api/auth/register')
                 .send({ email: 'test@test.com' }); // missing password, firstName, lastName
 
             expect(res.status).toBe(400);
@@ -91,8 +91,8 @@ describe('Auth Integration Tests', () => {
         });
     });
 
-    // ── POST /api/auth/test-login ──
-    describe('POST /api/auth/test-login', () => {
+    // ── POST /api/auth/login ──
+    describe('POST /api/auth/login', () => {
         it('should login and return 200 with tokens', async () => {
             const hashedPassword = await bcrypt.hash('Password123!', 10);
             mockPrisma.user.findUnique.mockResolvedValue({
@@ -104,7 +104,7 @@ describe('Auth Integration Tests', () => {
             mockPrisma.user.update.mockResolvedValue({});
 
             const res = await request(app)
-                .post('/api/auth/test-login')
+                .post('/api/auth/login')
                 .send({ email: 'login@test.com', password: 'Password123!' });
 
             expect(res.status).toBe(200);
@@ -121,7 +121,7 @@ describe('Auth Integration Tests', () => {
             });
 
             const res = await request(app)
-                .post('/api/auth/test-login')
+                .post('/api/auth/login')
                 .send({ email: 'login@test.com', password: 'WrongPassword' });
 
             expect(res.status).toBe(401);
@@ -132,7 +132,7 @@ describe('Auth Integration Tests', () => {
             mockPrisma.user.findUnique.mockResolvedValue(null);
 
             const res = await request(app)
-                .post('/api/auth/test-login')
+                .post('/api/auth/login')
                 .send({ email: 'noone@test.com', password: 'Password123!' });
 
             expect(res.status).toBe(401);
@@ -140,7 +140,7 @@ describe('Auth Integration Tests', () => {
 
         it('should return 400 when email or password is missing', async () => {
             const res = await request(app)
-                .post('/api/auth/test-login')
+                .post('/api/auth/login')
                 .send({ email: 'test@test.com' }); // missing password
 
             expect(res.status).toBe(400);

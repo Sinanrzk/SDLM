@@ -17,7 +17,7 @@ export default function () {
 
   // 1. Register
   const registerRes = http.post(
-    `${BASE_URL}/api/auth/test-register`,
+    `${BASE_URL}/api/auth/register`,
     JSON.stringify({
       email: uniqueEmail,
       password: 'TestPass123!',
@@ -32,7 +32,7 @@ export default function () {
 
   // 2. Login
   const loginRes = http.post(
-    `${BASE_URL}/api/auth/test-login`,
+    `${BASE_URL}/api/auth/login`,
     JSON.stringify({ email: uniqueEmail, password: 'TestPass123!' }),
     { headers: { 'Content-Type': 'application/json' } }
   );
