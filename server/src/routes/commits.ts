@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 import { getProjectCommits } from '../controllers/commitController';
 
 const router = Router();
 
-router.get('/', authenticate, getProjectCommits);
+router.get('/', authenticate, requireOnboarded, getProjectCommits);
 
 export default router;

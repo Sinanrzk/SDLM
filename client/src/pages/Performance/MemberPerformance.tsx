@@ -70,9 +70,9 @@ const MemberPerformance: React.FC = () => {
 
     return (
         <Fade in timeout={500}>
-            <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
+            <Box sx={{ width: '100%', pb: 4 }}>
                 {/* Header / Navigation */}
-                <Box mb={4} display="flex" alignItems="center">
+                <Box mb={3} display="flex" alignItems="center">
                 <Button
                     variant="outlined"
                     startIcon={<ArrowBackIcon />}

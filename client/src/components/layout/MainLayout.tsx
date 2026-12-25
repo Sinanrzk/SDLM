@@ -36,17 +36,11 @@ import api from '../../services/api';
 import GlobalSearch from '../GlobalSearch';
 import { TimerContext } from './GlobalTimer';
 import { getSocket } from '../../hooks/usePresence';
+import { getRoleColor, getRoleLabel, isContributorRole, isManagementRole } from '../../constants/roles';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 
 const drawerWidth: number = 240;
-
-const roleColorMap: Record<string, string> = {
-    ADMIN: '#ef4444',
-    PROJECT_MANAGER: '#8b5cf6',
-    DEVELOPER: '#3b82f6',
-    TESTER: '#f59e0b',
-};
 
 const MainLayout: React.FC = () => {
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -61,8 +55,9 @@ const MainLayout: React.FC = () => {
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
     const { isTimerRunning, elapsedDisplay } = React.useContext(TimerContext);
 
-    const userRole = user?.globalRole || 'DEVELOPER';
-    const isAdminOrPM = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
+    const userRole = user?.globalRole || '';
+    const isOnboarded = user?.isOnboarded !== false;
+    const isAdminOrPM = isManagementRole(userRole);
 
     const fetchUnreadCount = useCallback(async () => {
         try {
@@ -136,13 +131,15 @@ const MainLayout: React.FC = () => {
     };
 
     const navItems = [
-        { path: '/', label: 'Dashboard', icon: <DashboardIcon />, show: true },
-        { path: '/projects', label: 'Projects', icon: <LayersIcon />, show: true },
-        { path: '/performance', label: 'Performance', icon: <AssessmentIcon />, show: userRole === 'DEVELOPER' || userRole === 'TESTER' || isAdminOrPM },
-        { path: '/users', label: 'Users', icon: <PersonIcon />, show: isAdminOrPM },
-        { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: true },
-        { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: true },
-        { path: '/meetings', label: 'Meetings', icon: <VideocamIcon />, show: true },
+        { path: '/', label: 'Dashboard', icon: <DashboardIcon />, show: isOnboarded },
+        { path: '/projects', label: 'Projects', icon: <LayersIcon />, show: isOnboarded },
+        { path: '/performance', label: 'Performance', icon: <AssessmentIcon />, show: isOnboarded && (isContributorRole(userRole) || isAdminOrPM) },
+        { path: '/users', label: 'Users', icon: <PersonIcon />, show: isOnboarded && isAdminOrPM },
+        { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: isOnboarded },
+        { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: isOnboarded },
+        { path: '/meetings', label: 'Meetings', icon: <VideocamIcon />, show: isOnboarded },
+        { path: '/onboarding', label: 'Onboarding', icon: <PersonIcon />, show: !isOnboarded },
+        { path: '/profile', label: 'Profile', icon: <PersonIcon />, show: !isOnboarded },
     ];
 
     const handleNotificationClick = async () => {
@@ -218,9 +215,11 @@ const MainLayout: React.FC = () => {
                     >
                         SDLM
                     </Typography>
-                    <Box sx={{ display: { xs: 'none', sm: 'block' }, flexGrow: { sm: 1, md: 0 } }}>
-                        <GlobalSearch />
-                    </Box>
+                    {isOnboarded && (
+                        <Box sx={{ display: { xs: 'none', sm: 'block' }, flexGrow: { sm: 1, md: 0 } }}>
+                            <GlobalSearch />
+                        </Box>
+                    )}
                     <Box sx={{ flexGrow: 1 }} />
                     {isTimerRunning && (
                         <Chip
@@ -239,27 +238,31 @@ const MainLayout: React.FC = () => {
                         <Typography variant="body2" sx={{ display: { xs: 'none', lg: 'block' } }}>
                             {user?.firstName} {user?.lastName}
                         </Typography>
-                        <Chip
-                            label={userRole.replace('_', ' ')}
-                            size="small"
-                            sx={{
-                                bgcolor: roleColorMap[userRole] || '#6b7280',
-                                color: 'white',
-                                fontWeight: 600,
-                                fontSize: '0.7rem',
-                                height: 24,
-                                display: { xs: 'none', md: 'flex' },
-                            }}
-                        />
+                        {isOnboarded && (
+                            <Chip
+                                label={user?.roleLabel || getRoleLabel(userRole)}
+                                size="small"
+                                sx={{
+                                    bgcolor: getRoleColor(userRole),
+                                    color: 'white',
+                                    fontWeight: 600,
+                                    fontSize: '0.7rem',
+                                    height: 24,
+                                    display: { xs: 'none', md: 'flex' },
+                                }}
+                            />
+                        )}
                     </Box>
                     <IconButton color="inherit" onClick={toggleTheme} size="small">
                         {mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
                     </IconButton>
-                    <IconButton color="inherit" onClick={handleNotificationClick} size="small">
-                        <Badge badgeContent={unreadCount} color="error" max={99}>
-                            <NotificationsIcon />
-                        </Badge>
-                    </IconButton>
+                    {isOnboarded && (
+                        <IconButton color="inherit" onClick={handleNotificationClick} size="small">
+                            <Badge badgeContent={unreadCount} color="error" max={99}>
+                                <NotificationsIcon />
+                            </Badge>
+                        </IconButton>
+                    )}
                     <IconButton color="inherit" onClick={() => navigate('/profile')} size="small" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                         <PersonIcon />
                     </IconButton>

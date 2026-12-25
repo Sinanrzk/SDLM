@@ -1,13 +1,14 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
-import { authorize } from '../middleware/rbac';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 import { getNotifications, markAsRead, markAllAsRead, checkOverdueTasks } from '../controllers/notificationController';
 
 const router = Router();
 
-router.get('/', authenticate, getNotifications);
-router.put('/read-all', authenticate, markAllAsRead);
-router.put('/:id/read', authenticate, markAsRead);
-router.post('/check-overdue', authenticate, checkOverdueTasks);
+router.use(authenticate, requireOnboarded);
+
+router.get('/', getNotifications);
+router.put('/read-all', markAllAsRead);
+router.put('/:id/read', markAsRead);
+router.post('/check-overdue', checkOverdueTasks);
 
 export default router;

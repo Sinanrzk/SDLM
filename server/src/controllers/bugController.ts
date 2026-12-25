@@ -4,6 +4,16 @@ import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
 import { logActivity } from './activityController';
 import { autoStopBugTimer } from './timerController';
+import {
+    BUG_DELETER_ROLES,
+    BUG_REPORTER_ROLES,
+    PROJECT_ROLES,
+    isAdmin,
+    isDeveloperProjectRole,
+    isDeveloperRole,
+    isProjectManagerRole,
+    isQARole,
+} from '../constants/roles';
 
 // Severity order for sorting
 const SEVERITY_ORDER: Record<string, number> = {
@@ -19,17 +29,15 @@ export const createBug = async (req: AuthRequest, res: Response) => {
         const userId = req.user.id;
         const userRole = req.user.role;
 
-        // Only Tester and Admin can report bugs
-        if (userRole !== 'ADMIN' && userRole !== 'TESTER') {
-            res.status(403).json({ message: 'Only Testers and Admins can report bugs' });
+        // Only QA Engineer and Admin can report bugs
+        if (!userRole || !BUG_REPORTER_ROLES.includes(userRole as any)) {
+            res.status(403).json({ message: 'Only QA Engineers and Admins can report bugs' });
             return;
         }
 
-        // Only Admin can assign developers during creation (Testers cannot)
-        // PMs cannot create bugs anymore
-        if (userRole === 'TESTER') {
+        // Only Admin can assign developers during creation (QA Engineers cannot)
+        if (isQARole(userRole)) {
             req.body.assignedToId = null;
-            // Testers can only create bugs with status OPEN
             req.body.status = 'OPEN';
         }
 
@@ -39,10 +47,9 @@ export const createBug = async (req: AuthRequest, res: Response) => {
                 title,
                 description,
                 severity: severity || 'MEDIUM',
-                status: 'OPEN', // Always OPEN on creation for Testers/Default
+                status: 'OPEN',
                 reportedById: userId,
-                // Only use assignedToId if not Tester
-                assignedToId: userRole === 'TESTER' ? null : (req.body.assignedToId || null),
+                assignedToId: isQARole(userRole) ? null : (req.body.assignedToId || null),
                 stepsToReproduce,
                 expectedBehavior,
                 actualBehavior,
@@ -73,7 +80,7 @@ export const createBug = async (req: AuthRequest, res: Response) => {
         } else if (!assignedToId) {
             // Notify Project Managers about unassigned bug
             const projectPMs = await prisma.projectMember.findMany({
-                where: { projectId, role: 'PROJECT_MANAGER' },
+                where: { projectId, role: PROJECT_ROLES.PROJECT_MANAGER },
             });
             for (const pm of projectPMs) {
                 // Don't notify if the PM is the reporter
@@ -115,21 +122,21 @@ export const getBugs = async (req: AuthRequest, res: Response) => {
         }
 
         // ADMIN sees all bugs
-        if (userRole === 'ADMIN') {
+        if (isAdmin(userRole)) {
             // no additional filter
         }
         // PM sees bugs from their projects
-        else if (userRole === 'PROJECT_MANAGER') {
+        else if (isProjectManagerRole(userRole)) {
             if (!projectId) {
                 whereClause.project = { members: { some: { userId } } };
             }
         }
-        // DEVELOPER sees only bugs assigned to them
-        else if (userRole === 'DEVELOPER') {
+        // DEVELOPER / UI_UX_DEVELOPER sees only bugs assigned to them
+        else if (isDeveloperRole(userRole)) {
             whereClause.assignedToId = userId;
         }
-        // TESTER sees bugs they reported + bugs from their projects
-        else if (userRole === 'TESTER') {
+        // QA_ENGINEER sees bugs they reported + bugs from their projects
+        else if (isQARole(userRole)) {
             if (!projectId) {
                 whereClause.OR = [
                     { reportedById: userId },
@@ -175,14 +182,13 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
 
         let cleanData: any = {};
 
-        // Developers can only update bug status on bugs assigned to them
-        if (userRole === 'DEVELOPER') {
+        // Developers and UI/UX Developers can only update bug status on bugs assigned to them
+        if (isDeveloperRole(userRole)) {
             if (existingBug.assignedToId !== userId) {
                 res.status(403).json({ message: 'You can only update bugs assigned to you' });
                 return;
             }
             if (updateData.status !== undefined) {
-                // Developer allowed statuses: IN_PROGRESS, RESOLVED, WONT_FIX
                 const allowedStatuses = ['IN_PROGRESS', 'RESOLVED', 'WONT_FIX'];
                 if (!allowedStatuses.includes(updateData.status) && updateData.status !== existingBug.status) {
                     res.status(400).json({ message: 'Developers can only set status to IN_PROGRESS, RESOLVED, or WONT_FIX' });
@@ -194,28 +200,19 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
                 return;
             }
         }
-        // PM and Admin can update everything including assigning a developer
-        // BUT strict requirement: PM should only have option to view bug description and assign button
-        else if (userRole === 'PROJECT_MANAGER') {
-            // PM cannot update title, description, severity, status directly (only as a side effect if needed, but req says only assign)
-            // We fully block other updates for PM based on "PM from reporting bug only Tester can report it. Pm can only assign it"
-
+        // PM can only assign bugs
+        else if (isProjectManagerRole(userRole)) {
             if (updateData.assignedToId !== undefined) {
-                // Validate that the assignee is a DEVELOPER in this project
                 if (updateData.assignedToId) {
                     const assigneeMember = await prisma.projectMember.findUnique({
                         where: { projectId_userId: { projectId: existingBug.projectId, userId: updateData.assignedToId } }
                     });
 
-                    if (!assigneeMember || assigneeMember.role !== 'DEVELOPER') {
-                        res.status(400).json({ message: 'Can only assign bugs to Developers of this project' });
+                    if (!assigneeMember || !isDeveloperProjectRole(assigneeMember.role)) {
+                        res.status(400).json({ message: 'Can only assign bugs to Developers or UI/UX Developers of this project' });
                         return;
                     }
                     cleanData.assignedToId = updateData.assignedToId;
-
-                    // If assigning, we might want to ensure status allows it? 
-                    // If status was COMPLETED/CLOSED, assigning might allow re-opening? 
-                    // For now, simple assignment.
                 } else {
                     cleanData.assignedToId = null;
                 }
@@ -224,7 +221,7 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
                 return;
             }
         }
-        else if (userRole === 'ADMIN') {
+        else if (isAdmin(userRole)) {
             if (updateData.title !== undefined) cleanData.title = updateData.title;
             if (updateData.description !== undefined) cleanData.description = updateData.description;
             if (updateData.severity !== undefined) cleanData.severity = updateData.severity;
@@ -236,10 +233,10 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
             if (updateData.expectedBehavior !== undefined) cleanData.expectedBehavior = updateData.expectedBehavior;
             if (updateData.actualBehavior !== undefined) cleanData.actualBehavior = updateData.actualBehavior;
         }
-        // Tester can update status and details of bugs they reported
-        else if (userRole === 'TESTER') {
+        // QA Engineer can update status and details of bugs they reported
+        else if (isQARole(userRole)) {
             if (existingBug.reportedById !== userId) {
-                res.status(403).json({ message: 'Testers can only update bugs they reported' });
+                res.status(403).json({ message: 'QA Engineers can only update bugs they reported' });
                 return;
             }
             if (updateData.title !== undefined) cleanData.title = updateData.title;
@@ -247,27 +244,15 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
             if (updateData.severity !== undefined) cleanData.severity = updateData.severity;
 
             if (updateData.status !== undefined) {
-                // Tester allowed statuses: VERIFIED, CLOSED, UNRESOLVED 
-                // CRITICAL: "initialy when a tester reports a bug, the bug status should be only open, 
-                // after developer updates its status then tester can update the bug status as verified,closed, unresolved"
-
-                if (existingBug.status === 'OPEN') {
-                    // If it's still OPEN, Tester cannot change status yet (Developer hasn't picked it up/resolved it)
-                    // Unless maybe to close it if it was a mistake? 
-                    // The requirement says "after developer updates its status then tester can..."
-                    // I will BLOCK status change if current is OPEN, unless user is Admin.
-                    // But wait, what if Tester wants to edit description? That's allowed.
-                    // Constraining STATUS change:
-                    if (updateData.status !== 'OPEN') {
-                        res.status(400).json({ message: 'Testers can only update status after Developer action (cannot change from OPEN)' });
-                        return;
-                    }
+                if (existingBug.status === 'OPEN' && updateData.status !== 'OPEN') {
+                    res.status(400).json({ message: 'QA Engineers can only update status after Developer action (cannot change from OPEN)' });
+                    return;
                 }
 
                 const allowedStatuses = ['VERIFIED', 'CLOSED', 'UNRESOLVED'];
 
                 if (updateData.status !== existingBug.status && !allowedStatuses.includes(updateData.status)) {
-                    res.status(400).json({ message: 'Testers can only set status to VERIFIED, CLOSED, or UNRESOLVED' });
+                    res.status(400).json({ message: 'QA Engineers can only set status to VERIFIED, CLOSED, or UNRESOLVED' });
                     return;
                 }
                 cleanData.status = updateData.status;
@@ -329,7 +314,7 @@ export const updateBug = async (req: AuthRequest, res: Response) => {
 
             // 3. Project Managers
             const projectPMs = await prisma.projectMember.findMany({
-                where: { projectId: bug.projectId, role: 'PROJECT_MANAGER' },
+                where: { projectId: bug.projectId, role: PROJECT_ROLES.PROJECT_MANAGER },
             });
             projectPMs.forEach(pm => {
                 if (pm.userId !== userId) recipients.add(pm.userId);
@@ -364,9 +349,9 @@ export const deleteBug = async (req: AuthRequest, res: Response) => {
         const id = req.params.id as string;
         const userRole = req.user.role;
 
-        // Only Admin, PM, and Tester can delete bugs
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER' && userRole !== 'TESTER') {
-            res.status(403).json({ message: 'Only Admins, Project Managers, and Testers can delete bugs' });
+        // Only Admin, PM, and QA Engineer can delete bugs
+        if (!userRole || !BUG_DELETER_ROLES.includes(userRole as any)) {
+            res.status(403).json({ message: 'Only Admins, Project Managers, and QA Engineers can delete bugs' });
             return;
         }
 

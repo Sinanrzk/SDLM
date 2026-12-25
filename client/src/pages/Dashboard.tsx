@@ -3,6 +3,7 @@ import { Paper, Typography, Box, Card, CardContent, Skeleton, Chip, LinearProgre
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import type { RootState } from '../store/store';
+import { isManagementRole } from '../constants/roles';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
@@ -142,7 +143,7 @@ const Dashboard: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const { user } = useSelector((state: RootState) => state.auth);
     const navigate = useNavigate();
-    const isProjectManager = user?.globalRole === 'PROJECT_MANAGER' || user?.globalRole === 'ADMIN';
+    const isProjectManager = isManagementRole(user?.globalRole);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -166,6 +167,16 @@ const Dashboard: React.FC = () => {
     const hour = new Date().getHours();
     const timeOfDay = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
     const currentDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
+    const pendingTasks = Math.max(0, stats.totalTasks - stats.completedTasks);
+    const openBugs = Math.max(0, stats.openBugs);
+    const pendingParts: string[] = [];
+    if (openBugs > 0) {
+        pendingParts.push(`${openBugs} open ${openBugs === 1 ? 'bug' : 'bugs'}`);
+    }
+    if (pendingTasks > 0) {
+        pendingParts.push(`${pendingTasks} pending ${pendingTasks === 1 ? 'task' : 'tasks'}`);
+    }
+    const showWelcomeBanner = pendingParts.length > 0;
 
     if (loading) {
         return (
@@ -193,37 +204,26 @@ const Dashboard: React.FC = () => {
 
     return (
         <Box pt={2}>
-            {/* Welcome Banner */}
-            <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, p: 3, mb: 3 }}>
-                <Typography variant="h5" fontWeight="bold" gutterBottom>
-                    Good {timeOfDay}, {user?.firstName} 👋
-                </Typography>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                    {currentDate}
-                </Typography>
-                <Typography variant="body1" sx={{ mt: 1 }}>
-                    You have {stats.openBugs} open bugs and {stats.totalTasks - stats.completedTasks} pending tasks.
-                </Typography>
-            </Paper>
+            {/* Welcome Banner — only shown when there are pending tasks or open bugs */}
+            {showWelcomeBanner && (
+                <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, p: 3, mb: 3 }}>
+                    <Typography variant="h5" fontWeight="bold" gutterBottom>
+                        Good {timeOfDay}, {user?.firstName} 👋
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                        {currentDate}
+                    </Typography>
+                    <Typography variant="body1" sx={{ mt: 1 }}>
+                        You have {pendingParts.join(' and ')}.
+                    </Typography>
+                </Paper>
+            )}
 
             {error && (
                 <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
                     {error}
                 </Alert>
             )}
-
-            {/* Quick Actions Bar */}
-            <Box display="flex" gap={2} mb={3} flexWrap="wrap">
-                <Button variant="contained" startIcon={<AssignmentIcon />} onClick={() => navigate('/tasks')}>
-                    + New Task
-                </Button>
-                <Button variant="outlined" startIcon={<BugReportIcon />} onClick={() => navigate('/bugs')}>
-                    + Report Bug
-                </Button>
-                <Button variant="outlined" startIcon={<LayersIcon />} onClick={() => navigate('/projects')}>
-                    View Projects
-                </Button>
-            </Box>
 
             <Typography
                 variant="h4"

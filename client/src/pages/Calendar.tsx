@@ -12,6 +12,7 @@ import api from '../services/api';
 import { formatDate } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { isManagementRole } from '../constants/roles';
 
 interface Task {
     id: string;
@@ -59,8 +60,7 @@ const Calendar: React.FC = () => {
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
     const user = useSelector((state: RootState) => state.auth.user);
-    const userRole = user?.globalRole || '';
-    const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
+    const isPMOrAdmin = isManagementRole(user?.globalRole);
 
     const fetchTasks = useCallback(async () => {
         try {

@@ -23,6 +23,7 @@ import EventIcon from '@mui/icons-material/Event';
 import api from '../services/api';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { isAdmin, isManagementRole } from '../constants/roles';
 
 /* ─── Types ─── */
 interface Participant {
@@ -83,7 +84,7 @@ const Meetings: React.FC = () => {
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
     const user = useSelector((state: RootState) => state.auth.user);
-    const isAdminOrPM = user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER';
+    const isAdminOrPM = isManagementRole(user?.globalRole);
 
     // Data state
     const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -375,7 +376,7 @@ const Meetings: React.FC = () => {
                         const meta = platformMeta[meeting.platform];
                         const live = isLive(meeting);
                         const isPast = tab === 1;
-                        const canDelete = user?.id === meeting.scheduledBy.id || user?.globalRole === 'ADMIN';
+                        const canDelete = user?.id === meeting.scheduledBy.id || isAdmin(user?.globalRole);
 
                         return (
                             <Paper

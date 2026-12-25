@@ -108,29 +108,29 @@ const TeamPerformance: React.FC = () => {
 
     return (
         <Fade in timeout={500}>
-            <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
-            {/* Header */}
-            <Box mb={4} textAlign="center">
-                <Typography 
-                    variant="h4" 
-                    fontWeight="800" 
-                    gutterBottom
-                    sx={{
-                        background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.info.main} 100%)`,
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        display: 'inline-block'
-                    }}
-                >
-                    Team Performance Insights
-                </Typography>
-                <Typography variant="body1" color="text.secondary" fontWeight="400">
-                    Monitor productivity and contributions of all team members.
-                </Typography>
-            </Box>
+            <Box sx={{ width: '100%', pb: 4 }}>
+                {/* Header */}
+                <Box mb={3}>
+                    <Typography
+                        variant="h4"
+                        fontWeight="800"
+                        gutterBottom
+                        sx={{
+                            background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.info.main} 100%)`,
+                            WebkitBackgroundClip: 'text',
+                            WebkitTextFillColor: 'transparent',
+                            display: 'inline-block'
+                        }}
+                    >
+                        Team Performance Insights
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" fontWeight="400">
+                        Monitor productivity and contributions of all team members.
+                    </Typography>
+                </Box>
 
                 {/* SECTION 1: TEAM SUMMARY METRICS */}
-                <Grid container spacing={3} mb={4}>
+                <Grid container spacing={2.5} mb={3}>
                     {[
                     { label: 'Total Team Members', value: String(summary.totalTeamMembers), icon: <PeopleIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
                     { label: 'Total Tasks Completed', value: String(summary.totalTasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
@@ -161,7 +161,7 @@ const TeamPerformance: React.FC = () => {
 
                 {/* SECTION 2: TEAM PRODUCTIVITY CHART */}
                 <Fade in timeout={650}>
-                    <Card sx={{ ...cardStyle, mb: 4 }}>
+                    <Card sx={{ ...cardStyle, mb: 3 }}>
                         <CardContent sx={{ p: 3 }}>
                     <Typography variant="subtitle1" fontWeight="bold" mb={3}>Team Work Distribution</Typography>
                     {workDistributionData.length > 0 ? (

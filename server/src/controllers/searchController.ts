@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
+import { getRoleLabel, isManagementRole } from '../constants/roles';
 
 export const globalSearch = async (req: AuthRequest, res: Response) => {
     try {
@@ -35,7 +36,7 @@ export const globalSearch = async (req: AuthRequest, res: Response) => {
                 { description: { contains: query, mode: 'insensitive' } },
             ],
         };
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+        if (!isManagementRole(userRole)) {
             taskWhere.assignedToId = userId;
         }
         const tasks = await prisma.task.findMany({
@@ -57,7 +58,7 @@ export const globalSearch = async (req: AuthRequest, res: Response) => {
                 { description: { contains: query, mode: 'insensitive' } },
             ],
         };
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+        if (!isManagementRole(userRole)) {
             bugWhere.OR = [
                 { ...bugWhere, reportedById: userId },
                 { ...bugWhere, assignedToId: userId },
@@ -95,7 +96,12 @@ export const globalSearch = async (req: AuthRequest, res: Response) => {
             take: 5,
         });
 
-        res.json({ projects, tasks, bugs, users });
+        res.json({
+            projects,
+            tasks,
+            bugs,
+            users: users.map((u) => ({ ...u, roleLabel: getRoleLabel(u.globalRole) })),
+        });
     } catch (error) {
         console.error('Search error:', error);
         res.status(500).json({ message: 'Server error' });

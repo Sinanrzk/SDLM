@@ -2,6 +2,12 @@ import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { logActivity } from './activityController';
+import {
+    PROJECT_ROLES,
+    isAdmin,
+    isManagementRole,
+    isProjectManagerRole,
+} from '../constants/roles';
 
 // Priority order for sorting
 const PRIORITY_ORDER: Record<string, number> = {
@@ -13,11 +19,11 @@ const PRIORITY_ORDER: Record<string, number> = {
 
 export const createProject = async (req: AuthRequest, res: Response) => {
     try {
-        const { name, description, projectCode, status, priority, startDate, endDate, progressPercent } = req.body;
+        const { name, description, projectCode, priority, startDate, endDate } = req.body;
         const userId = req.user.id;
         const userRole = req.user.role;
 
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+        if (!isManagementRole(userRole)) {
             res.status(403).json({ message: 'Only Project Managers and Admins can create projects' });
             return;
         }
@@ -49,11 +55,11 @@ export const createProject = async (req: AuthRequest, res: Response) => {
                     name,
                     description,
                     projectCode,
-                    status,
+                    status: 'ACTIVE',
                     priority,
                     startDate: effectiveStartDate,
                     endDate: endDate ? new Date(endDate) : null,
-                    progressPercent: progressPercent || 0,
+                    progressPercent: 0,
                     createdById: userId,
                 },
             });
@@ -62,7 +68,7 @@ export const createProject = async (req: AuthRequest, res: Response) => {
                 data: {
                     projectId: project.id,
                     userId: userId,
-                    role: 'PROJECT_MANAGER',
+                    role: PROJECT_ROLES.PROJECT_MANAGER,
                 },
             });
 
@@ -84,7 +90,7 @@ export const getProjects = async (req: AuthRequest, res: Response) => {
         const userRole = req.user.role;
 
         let projects;
-        if (userRole === 'ADMIN') {
+        if (isAdmin(userRole)) {
             projects = await prisma.project.findMany({
                 include: { members: { include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } } } },
             });
@@ -149,17 +155,17 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
 
         // Specific RBAC for GitHub Settings vs General Project Updates
         if (body.githubRepo !== undefined || body.githubWebhookSecret !== undefined) {
-             if (userRole !== 'ADMIN') {
+             if (!isAdmin(userRole)) {
                 const projectMember = await prisma.projectMember.findUnique({
                     where: { projectId_userId: { projectId: id, userId: userId } }
                 });
-                if (!projectMember || projectMember.role !== 'PROJECT_MANAGER') {
+                if (!projectMember || !isProjectManagerRole(projectMember.role)) {
                     res.status(403).json({ message: 'Only this project\'s manager can configure GitHub settings' });
                     return;
                 }
              }
         } else {
-             if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+             if (!isManagementRole(userRole)) {
                  res.status(403).json({ message: 'Only Project Managers and Admins can update projects' });
                  return;
              }
@@ -221,12 +227,12 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
         const userId = req.user.id;
         const globalRole = req.user.role;
 
-        if (globalRole !== 'ADMIN') {
+        if (!isAdmin(globalRole)) {
             const userMembership = await prisma.projectMember.findUnique({
                 where: { projectId_userId: { projectId: id, userId } },
             });
 
-            if (!userMembership || userMembership.role !== 'PROJECT_MANAGER') {
+            if (!userMembership || !isProjectManagerRole(userMembership.role)) {
                 res.status(403).json({ message: 'Only Admin or Project Manager can delete projects' });
                 return;
             }

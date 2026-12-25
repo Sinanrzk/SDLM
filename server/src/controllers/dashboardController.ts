@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
+import { isAdmin, isDeveloperRole, isProjectManagerRole, isQARole } from '../constants/roles';
 
 // Priority order for sorting
 const PRIORITY_ORDER: Record<string, number> = {
@@ -24,7 +25,7 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
         const userRole = req.user.role;
 
         // --- Project data ---
-        const projectWhere = userRole === 'ADMIN'
+        const projectWhere = isAdmin(userRole)
             ? {}
             : { members: { some: { userId } } };
 
@@ -63,12 +64,12 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
 
         // --- Task data ---
         let taskWhere: any = {};
-        if (userRole === 'ADMIN') {
+        if (isAdmin(userRole)) {
             // see all
-        } else if (userRole === 'PROJECT_MANAGER') {
+        } else if (isProjectManagerRole(userRole)) {
             taskWhere = { project: { members: { some: { userId } } } };
         } else {
-            // DEVELOPER / TESTER: only their assigned tasks
+            // DEVELOPER / UI_UX_DEVELOPER / QA_ENGINEER: only their assigned tasks
             taskWhere = { assignedToId: userId };
         }
 
@@ -79,14 +80,14 @@ export const getDashboardData = async (req: AuthRequest, res: Response) => {
 
         // --- Bug data ---
         let bugWhere: any = {};
-        if (userRole === 'ADMIN') {
+        if (isAdmin(userRole)) {
             // see all
-        } else if (userRole === 'PROJECT_MANAGER') {
+        } else if (isProjectManagerRole(userRole)) {
             bugWhere = { project: { members: { some: { userId } } } };
-        } else if (userRole === 'DEVELOPER') {
-            // Developers only see bugs assigned to them
+        } else if (isDeveloperRole(userRole)) {
+            // Developers and UI/UX Developers only see bugs assigned to them
             bugWhere = { assignedToId: userId };
-        } else if (userRole === 'TESTER') {
+        } else if (isQARole(userRole)) {
             bugWhere = {
                 OR: [
                     { reportedById: userId },

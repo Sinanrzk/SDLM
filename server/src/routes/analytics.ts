@@ -7,11 +7,11 @@ import {
     getDeveloperWorkload,
     getWorkSummary,
 } from '../controllers/analyticsController';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, requireOnboarded);
 
 router.get('/overview', getAnalyticsOverview);
 router.get('/tasks-over-time', getTasksOverTime);

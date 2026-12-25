@@ -10,12 +10,13 @@ import AssignmentIcon from '@mui/icons-material/Assignment';
 import BugReportIcon from '@mui/icons-material/BugReport';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { getRoleLabel } from '../constants/roles';
 
 interface SearchResults {
     projects: Array<{ id: string; name: string; projectCode: string; status: string }>;
     tasks: Array<{ id: string; title: string; status: string; priority: string; project: { name: string } }>;
     bugs: Array<{ id: string; title: string; status: string; severity: string; project: { name: string } }>;
-    users: Array<{ id: string; firstName: string; lastName: string; email: string; globalRole: string; avatarUrl: string | null }>;
+    users: Array<{ id: string; firstName: string; lastName: string; email: string; globalRole: string; roleLabel?: string; avatarUrl: string | null }>;
 }
 
 const GlobalSearch: React.FC = () => {
@@ -220,7 +221,7 @@ const GlobalSearch: React.FC = () => {
                                                     </Avatar>
                                                 </ListItemIcon>
                                                 <ListItemText primary={`${u.firstName} ${u.lastName}`} secondary={u.email} />
-                                                <Chip label={u.globalRole.replace('_', ' ')} size="small" sx={{ fontSize: '0.6rem', height: 20 }} />
+                                                <Chip label={u.roleLabel || getRoleLabel(u.globalRole)} size="small" sx={{ fontSize: '0.6rem', height: 20 }} />
                                             </ListItemButton>
                                         ))}
                                     </>

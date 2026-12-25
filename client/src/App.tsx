@@ -1,8 +1,10 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from './components/layout/MainLayout';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from './store/store';
+import { setUser } from './store/slices/authSlice';
+import api from './services/api';
 import { CircularProgress, Box, Typography } from '@mui/material';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -46,7 +48,7 @@ const LoadingFallback = () => (
   </Box>
 );
 
-// Protected Route Wrapper
+// Protected Route Wrapper (must be logged in)
 const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
 
@@ -57,17 +59,61 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
   return children;
 };
 
+// Onboarded Route Wrapper (must be logged in AND have claimed Employee ID + Role ID)
+const OnboardedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user && user.isOnboarded === false) {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  return children;
+};
+
 const App: React.FC = () => {
+  const dispatch = useDispatch();
+  const { isAuthenticated, token } = useSelector((state: RootState) => state.auth);
+
+  // Refresh cached user profile from the server so role, active status, IDs, and onboarding stay in sync
+  useEffect(() => {
+    if (!isAuthenticated || !token) return;
+
+    let cancelled = false;
+    const refreshProfile = async () => {
+      try {
+        const response = await api.get('/users/profile');
+        if (!cancelled && response.data) {
+          dispatch(setUser(response.data));
+        }
+      } catch {
+        // 401/403 deactivation is handled by api interceptor
+      }
+    };
+
+    refreshProfile();
+    const handleFocus = () => { refreshProfile(); };
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [dispatch, isAuthenticated, token]);
+
   return (
     <Suspense fallback={<LoadingFallback />}>
       <ErrorBoundary>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/select-role" element={
+          <Route path="/onboarding" element={
             <ProtectedRoute>
               <RoleSelect />
             </ProtectedRoute>
           } />
+          <Route path="/select-role" element={<Navigate to="/onboarding" replace />} />
 
           <Route path="/" element={
             <ProtectedRoute>
@@ -76,9 +122,9 @@ const App: React.FC = () => {
               </TimerProvider>
             </ProtectedRoute>
           }>
-            <Route index element={<Dashboard />} />
-            <Route path="projects" element={<Projects />} />
-            <Route path="projects/:projectId" element={<ProjectLayout />}>
+            <Route index element={<OnboardedRoute><Dashboard /></OnboardedRoute>} />
+            <Route path="projects" element={<OnboardedRoute><Projects /></OnboardedRoute>} />
+            <Route path="projects/:projectId" element={<OnboardedRoute><ProjectLayout /></OnboardedRoute>}>
               <Route index element={<ProjectDashboard />} />
               <Route path="tasks" element={<Tasks />} />
               <Route path="bugs" element={<Bugs />} />
@@ -87,15 +133,15 @@ const App: React.FC = () => {
               <Route path="analytics" element={<Analytics />} />
               <Route path="discussion" element={<ProjectDiscussion />} />
             </Route>
-            <Route path="users" element={<UserManagement />} />
+            <Route path="users" element={<OnboardedRoute><UserManagement /></OnboardedRoute>} />
             <Route path="profile" element={<Profile />} />
-            <Route path="notifications" element={<Notifications />} />
-            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="notifications" element={<OnboardedRoute><Notifications /></OnboardedRoute>} />
+            <Route path="calendar" element={<OnboardedRoute><CalendarPage /></OnboardedRoute>} />
             <Route path="performance">
-              <Route index element={<PerformanceIndex />} />
-              <Route path="member/:id" element={<MemberPerformance />} />
+              <Route index element={<OnboardedRoute><PerformanceIndex /></OnboardedRoute>} />
+              <Route path="member/:id" element={<OnboardedRoute><MemberPerformance /></OnboardedRoute>} />
             </Route>
-            <Route path="meetings" element={<Meetings />} />
+            <Route path="meetings" element={<OnboardedRoute><Meetings /></OnboardedRoute>} />
           </Route>
         </Routes>
       </ErrorBoundary>

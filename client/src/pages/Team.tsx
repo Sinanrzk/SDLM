@@ -20,6 +20,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
 import usePresence from '../hooks/usePresence';
+import { ALL_PROJECT_ROLES, getRoleColor, getRoleLabel, isManagementRole } from '../constants/roles';
 
 interface User {
     id: string;
@@ -51,12 +52,6 @@ interface ProjectMember {
     };
 }
 
-const roleColors: Record<string, string> = {
-    PROJECT_MANAGER: '#667eea',
-    DEVELOPER: '#11998e',
-    TESTER: '#f59e0b',
-};
-
 const statusColor: Record<string, string> = { online: 'success.main', away: 'warning.main', offline: 'text.disabled' };
 const statusLabel: Record<string, string> = { online: 'Online', away: 'Away', offline: 'Offline' };
 
@@ -78,7 +73,7 @@ const Team: React.FC = () => {
     const { projectId: routeProjectId } = useParams<{ projectId: string }>();
     const { isOnline } = usePresence();
     const { user: currentUser } = useSelector((state: RootState) => state.auth);
-    const isPMorAdmin = currentUser?.globalRole === 'ADMIN' || currentUser?.globalRole === 'PROJECT_MANAGER';
+    const isPMorAdmin = isManagementRole(currentUser?.globalRole);
     const theme = useTheme();
     const isDark = theme.palette.mode === 'dark';
     const [timeLogMember, setTimeLogMember] = useState<ProjectMember | null>(null);
@@ -291,15 +286,15 @@ const Team: React.FC = () => {
 
             {/* Team Stats */}
             <Box display="flex" gap={2} mb={3} flexWrap="wrap">
-                {['PROJECT_MANAGER', 'DEVELOPER', 'TESTER'].map(role => {
+                {ALL_PROJECT_ROLES.map(role => {
                     const count = projectMembers.filter(m => m.role === role).length;
                     return (
                         <Card key={role} sx={{ flex: { xs: '1 1 calc(50% - 8px)', sm: '1 1 150px' }, minWidth: { xs: 120, sm: 150 } }}>
                             <CardContent sx={{ py: 2, px: { xs: 1.5, sm: 2 } }}>
                                 <Typography variant="body2" color="text.secondary" gutterBottom sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
-                                    {role.replace('_', ' ')}
+                                    {getRoleLabel(role)}
                                 </Typography>
-                                <Typography variant="h4" fontWeight="bold" color={roleColors[role]} sx={{ fontSize: { xs: '1.75rem', sm: '2.125rem' } }}>
+                                <Typography variant="h4" fontWeight="bold" color={getRoleColor(role)} sx={{ fontSize: { xs: '1.75rem', sm: '2.125rem' } }}>
                                     {count}
                                 </Typography>
                             </CardContent>
@@ -336,7 +331,7 @@ const Team: React.FC = () => {
                                     <TableRow key={member.id} hover>
                                         <TableCell>
                                             <Box display="flex" alignItems="center" gap={1}>
-                                                <Avatar sx={{ bgcolor: roleColors[member.role], width: 32, height: 32 }}>
+                                                <Avatar sx={{ bgcolor: getRoleColor(member.role), width: 32, height: 32 }}>
                                                     {member.user.firstName[0]}{member.user.lastName[0]}
                                                 </Avatar>
                                                 <Box>
@@ -375,10 +370,10 @@ const Team: React.FC = () => {
                                         <TableCell>{member.user.email}</TableCell>
                                         <TableCell>
                                             <Chip
-                                                label={member.role.replace('_', ' ')}
+                                                label={getRoleLabel(member.role)}
                                                 size="small"
                                                 sx={{
-                                                    bgcolor: roleColors[member.role] || 'grey.500',
+                                                    bgcolor: getRoleColor(member.role),
                                                     color: 'white',
                                                     fontWeight: 500,
                                                 }}
@@ -455,7 +450,7 @@ const Team: React.FC = () => {
                                         </ListItemIcon>
                                         <ListItemText
                                             primary={`${u.firstName} ${u.lastName}`}
-                                            secondary={`${u.globalRole.replace('_', ' ')} — ${u.email}`}
+                                            secondary={`${getRoleLabel(u.globalRole)} — ${u.email}`}
                                         />
                                     </ListItemButton>
                                 </ListItem>
@@ -494,9 +489,9 @@ const Team: React.FC = () => {
                                     {removeDialog.member.user.firstName} {removeDialog.member.user.lastName}
                                 </Typography>
                                 <Chip
-                                    label={removeDialog.member.role.replace('_', ' ')}
+                                    label={getRoleLabel(removeDialog.member.role)}
                                     size="small"
-                                    sx={{ mt: 0.5, bgcolor: roleColors[removeDialog.member.role], color: 'white' }}
+                                    sx={{ mt: 0.5, bgcolor: getRoleColor(removeDialog.member.role), color: 'white' }}
                                 />
                             </Box>
                         )}
@@ -515,7 +510,7 @@ const Team: React.FC = () => {
                                     .filter(m => m.id !== removeDialog.member?.id)
                                     .map(m => (
                                         <MenuItem key={m.userId} value={m.userId}>
-                                            {m.user.firstName} {m.user.lastName} ({m.role.replace('_', ' ')})
+                                            {m.user.firstName} {m.user.lastName} ({getRoleLabel(m.role)})
                                         </MenuItem>
                                     ))}
                             </Select>

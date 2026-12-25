@@ -19,6 +19,7 @@ import api from '../services/api';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
 import { useParams } from 'react-router-dom';
+import { getRoleLabel, isManagementRole, isProjectManagerRole } from '../constants/roles';
 
 
 interface Task {
@@ -119,7 +120,7 @@ const Tasks: React.FC = () => {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const user = useSelector((state: RootState) => state.auth.user);
     const userRole = user?.globalRole || '';
-    const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
+    const isPMOrAdmin = isManagementRole(userRole);
 
     // Count overdue tasks
     const overdueTaskCount = tasks.filter(isTaskOverdue).length;
@@ -631,10 +632,10 @@ const Tasks: React.FC = () => {
                                     >
                                         <MenuItem value="">Unassigned</MenuItem>
                                         {teamMembers
-                                            .filter(m => !(userRole === 'PROJECT_MANAGER' && m.id === user?.id))
+                                            .filter(m => !(isProjectManagerRole(userRole) && m.id === user?.id))
                                             .map((m) => (
                                                 <MenuItem key={m.id} value={m.id}>
-                                                    {m.firstName} {m.lastName} ({m.globalRole.replace('_', ' ')})
+                                                    {m.firstName} {m.lastName} ({getRoleLabel(m.globalRole)})
                                                 </MenuItem>
                                             ))}
                                     </Select>

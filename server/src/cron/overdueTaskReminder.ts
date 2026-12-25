@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import { prisma } from '../config/database';
 import { getIO } from '../websocket/socket';
+import { PROJECT_ROLES } from '../constants/roles';
 
 export const startOverdueTaskReminder = () => {
     // Run every 4 hours
@@ -21,7 +22,7 @@ export const startOverdueTaskReminder = () => {
                         select: {
                             name: true,
                             members: {
-                                where: { role: 'PROJECT_MANAGER' },
+                                where: { role: PROJECT_ROLES.PROJECT_MANAGER },
                                 select: { userId: true },
                             },
                         },

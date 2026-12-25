@@ -4,6 +4,13 @@ import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
 import { logActivity } from './activityController';
 import { autoStopTaskTimer } from './timerController';
+import {
+    PROJECT_ROLES,
+    isAdmin,
+    isContributorRole,
+    isManagementRole,
+    isProjectManagerRole,
+} from '../constants/roles';
 
 // Priority order for sorting
 const PRIORITY_ORDER: Record<string, number> = {
@@ -20,7 +27,7 @@ export const createTask = async (req: AuthRequest, res: Response) => {
         const userRole = req.user.role;
 
         // Only PM and Admin can create tasks
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+        if (!isManagementRole(userRole)) {
             res.status(403).json({ message: 'Only Project Managers and Admins can create tasks' });
             return;
         }
@@ -42,7 +49,7 @@ export const createTask = async (req: AuthRequest, res: Response) => {
         }
 
         // Prevent PM from self-assigning
-        if (assignedToId === userId && userRole === 'PROJECT_MANAGER') {
+        if (assignedToId === userId && isProjectManagerRole(userRole)) {
             res.status(400).json({ message: 'Project Managers cannot assign tasks to themselves' });
             return;
         }
@@ -129,16 +136,16 @@ export const getTasks = async (req: AuthRequest, res: Response) => {
         }
 
         // ADMIN sees everything
-        if (userRole === 'ADMIN') {
+        if (isAdmin(userRole)) {
             // no additional filter
         }
         // PM sees tasks from their projects
-        else if (userRole === 'PROJECT_MANAGER') {
+        else if (isProjectManagerRole(userRole)) {
             if (!projectId) {
                 whereClause.project = { members: { some: { userId } } };
             }
         }
-        // DEVELOPER / TESTER sees only tasks assigned to them
+        // Contributors see only tasks assigned to them
         else {
             whereClause.assignedToId = userId;
         }
@@ -178,23 +185,21 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
 
         let cleanData: any = {};
 
-        // Developers and Testers can only update the status
-        if (userRole === 'DEVELOPER' || userRole === 'TESTER') {
-            // Must be the assigned person
+        // Contributors can only update the status
+        if (isContributorRole(userRole)) {
             if (existingTask.assignedToId !== userId) {
                 res.status(403).json({ message: 'You can only update tasks assigned to you' });
                 return;
             }
-            // Only allow status update
             if (updateData.status !== undefined) {
                 cleanData.status = updateData.status;
             } else {
-                res.status(403).json({ message: 'Developers and Testers can only update task status' });
+                res.status(403).json({ message: 'Contributors can only update task status' });
                 return;
             }
         }
         // PM and Admin can update everything
-        else if (userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER') {
+        else if (isManagementRole(userRole)) {
             if (updateData.title !== undefined) cleanData.title = updateData.title;
             if (updateData.description !== undefined) cleanData.description = updateData.description;
             if (updateData.taskType !== undefined) cleanData.taskType = updateData.taskType;
@@ -208,7 +213,7 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
             if (updateData.priority !== undefined) cleanData.priority = updateData.priority;
             if (updateData.assignedToId !== undefined) {
                 // Prevent PM from self-assigning
-                if (updateData.assignedToId === userId && userRole === 'PROJECT_MANAGER') {
+                if (updateData.assignedToId === userId && isProjectManagerRole(userRole)) {
                     res.status(400).json({ message: 'Project Managers cannot assign tasks to themselves' });
                     return;
                 }
@@ -250,9 +255,9 @@ export const updateTask = async (req: AuthRequest, res: Response) => {
         }
 
         // If status was updated, notify the PM (project creator / members with PM role)
-        if (updateData.status !== undefined && (userRole === 'DEVELOPER' || userRole === 'TESTER')) {
+        if (updateData.status !== undefined && isContributorRole(userRole)) {
             const projectMembers = await prisma.projectMember.findMany({
-                where: { projectId: task.projectId, role: 'PROJECT_MANAGER' },
+                where: { projectId: task.projectId, role: PROJECT_ROLES.PROJECT_MANAGER },
             });
             for (const pm of projectMembers) {
                 await prisma.notification.create({
@@ -327,7 +332,7 @@ export const deleteTask = async (req: AuthRequest, res: Response) => {
         const userRole = req.user.role;
 
         // Only PM and Admin can delete tasks
-        if (userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER') {
+        if (!isManagementRole(userRole)) {
             res.status(403).json({ message: 'Only Project Managers and Admins can delete tasks' });
             return;
         }

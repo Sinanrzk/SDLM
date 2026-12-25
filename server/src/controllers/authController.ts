@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../config/database';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/environment';
+import { USER_PUBLIC_SELECT, formatPublicUser, normalizeEmail } from '../services/employee';
 
 export const generateTokens = (user: any) => {
     const accessToken = jwt.sign(
@@ -31,7 +32,14 @@ export const login = async (req: Request, res: Response) => {
             return;
         }
 
-        const user = await prisma.user.findUnique({ where: { email } });
+        const normalizedEmail = normalizeEmail(email);
+        const user = await prisma.user.findUnique({
+            where: { email: normalizedEmail },
+            select: {
+                ...USER_PUBLIC_SELECT,
+                passwordHash: true,
+            },
+        });
 
         if (!user || !user.passwordHash) {
             res.status(401).json({ message: 'Invalid email or password' });
@@ -51,8 +59,8 @@ export const login = async (req: Request, res: Response) => {
             data: { lastLogin: new Date() },
         });
 
-        const { passwordHash: _passwordHash, ...safeUser } = user;
-        res.json({ user: safeUser, ...tokens, isNewUser: false });
+        const safeUser = formatPublicUser(user);
+        res.json({ user: safeUser, ...tokens, isNewUser: !safeUser.isOnboarded });
     } catch (error) {
         console.error('Login error:', error);
         res.status(500).json({ message: 'Login failed' });
@@ -68,7 +76,11 @@ export const register = async (req: Request, res: Response) => {
             return;
         }
 
-        const existing = await prisma.user.findUnique({ where: { email } });
+        const normalizedEmail = normalizeEmail(email);
+        const existing = await prisma.user.findUnique({
+            where: { email: normalizedEmail },
+            select: { id: true },
+        });
         if (existing) {
             res.status(409).json({ message: 'A user with this email already exists' });
             return;
@@ -78,11 +90,12 @@ export const register = async (req: Request, res: Response) => {
 
         const user = await prisma.user.create({
             data: {
-                email,
+                email: normalizedEmail,
                 passwordHash,
-                firstName,
-                lastName,
+                firstName: String(firstName).trim(),
+                lastName: String(lastName).trim(),
             },
+            select: USER_PUBLIC_SELECT,
         });
 
         const tokens = generateTokens(user);
@@ -92,8 +105,8 @@ export const register = async (req: Request, res: Response) => {
             data: { lastLogin: new Date() },
         });
 
-        const { passwordHash: _passwordHash, ...safeUser } = user;
-        res.status(201).json({ user: safeUser, ...tokens, isNewUser: true });
+        const safeUser = formatPublicUser(user);
+        res.status(201).json({ user: safeUser, ...tokens, isNewUser: !safeUser.isOnboarded });
     } catch (error) {
         console.error('Register error:', error);
         res.status(500).json({ message: 'Registration failed' });

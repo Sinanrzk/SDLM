@@ -4,11 +4,11 @@ import {
     getTeamPerformance,
     getMemberPerformance,
 } from '../controllers/performanceController';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, requireOnboarded);
 
 router.get('/personal', getPersonalPerformance);
 router.get('/team', getTeamPerformance);

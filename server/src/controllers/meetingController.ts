@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
+import { isAdmin as checkIsAdmin, isProjectManagerRole } from '../constants/roles';
 
 // Get all meetings for the current user
 export const getMeetings = async (req: AuthRequest, res: Response) => {
@@ -89,8 +90,8 @@ export const createMeeting = async (req: AuthRequest, res: Response) => {
             where: { projectId, userId, isActive: true },
         });
 
-        const isAdmin = req.user.role === 'ADMIN';
-        const isPM = membership?.role === 'PROJECT_MANAGER';
+        const isAdmin = checkIsAdmin(req.user.role);
+        const isPM = isProjectManagerRole(membership?.role);
 
         if (!isAdmin && !isPM) {
             res.status(403).json({ message: 'Only Project Managers or Admins can schedule meetings' });
@@ -187,7 +188,7 @@ export const updateMeeting = async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        if (existing.scheduledById !== userId && req.user.role !== 'ADMIN') {
+        if (existing.scheduledById !== userId && !checkIsAdmin(req.user.role)) {
             res.status(403).json({ message: 'Only the meeting creator or an Admin can update this meeting' });
             return;
         }
@@ -245,7 +246,7 @@ export const deleteMeeting = async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        if (existing.scheduledById !== userId && req.user.role !== 'ADMIN') {
+        if (existing.scheduledById !== userId && !checkIsAdmin(req.user.role)) {
             res.status(403).json({ message: 'Only the meeting creator or an Admin can delete this meeting' });
             return;
         }

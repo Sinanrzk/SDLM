@@ -1,13 +1,20 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 
-interface User {
+export interface User {
     id: string;
     firstName: string;
     lastName: string;
     email: string;
     globalRole: string;
-    avatarUrl?: string;
+    roleLabel?: string;
+    avatarUrl?: string | null;
+    createdAt?: string;
+    employeeId?: string | null;
+    employeeRecordId?: string | null;
+    roleCode?: string | null;
+    isOnboarded?: boolean;
+    isActive?: boolean;
 }
 
 interface AuthState {
@@ -60,7 +67,6 @@ const authSlice = createSlice({
         clearError: (state) => {
             state.error = null;
         },
-
     },
 });
 

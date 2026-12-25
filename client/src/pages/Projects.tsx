@@ -17,6 +17,7 @@ import api from '../services/api';
 import { formatDate } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { isManagementRole } from '../constants/roles';
 
 interface Project {
     id: string;
@@ -55,7 +56,7 @@ const Projects: React.FC = () => {
         name: '',
         description: '',
         projectCode: '',
-        status: 'PLANNING',
+        status: 'ACTIVE',
         priority: 'MEDIUM',
         startDate: '',
         endDate: '',
@@ -94,7 +95,7 @@ const Projects: React.FC = () => {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const navigate = useNavigate();
     const { user } = useSelector((state: RootState) => state.auth);
-    const canEdit = user?.globalRole === 'ADMIN' || user?.globalRole === 'PROJECT_MANAGER';
+    const canEdit = isManagementRole(user?.globalRole);
 
     const fetchProjects = useCallback(async () => {
         try {
@@ -137,7 +138,7 @@ const Projects: React.FC = () => {
                 name: '',
                 description: '',
                 projectCode: '',
-                status: 'PLANNING',
+                status: 'ACTIVE',
                 priority: 'MEDIUM',
                 startDate: '',
                 endDate: '',
@@ -166,9 +167,12 @@ const Projects: React.FC = () => {
         try {
             const submitData = {
                 ...formData,
+                status: editingProject ? formData.status : 'ACTIVE',
                 startDate: formData.startDate || null,
                 endDate: formData.endDate || null,
-                progressPercent: formData.status === 'COMPLETED' ? 100 : formData.progressPercent,
+                progressPercent: editingProject
+                    ? (formData.status === 'COMPLETED' ? 100 : formData.progressPercent)
+                    : 0,
             };
 
             if (editingProject) {
@@ -392,20 +396,22 @@ const Projects: React.FC = () => {
                             fullWidth
                         />
                         <Box display="flex" gap={2} flexWrap="wrap">
-                            <FormControl sx={{ flex: '1 1 150px' }}>
-                                <InputLabel>Status</InputLabel>
-                                <Select
-                                    value={formData.status}
-                                    onChange={(e) => handleStatusChange(e.target.value)}
-                                    label="Status"
-                                >
-                                    <MenuItem value="PLANNING">Planning</MenuItem>
-                                    <MenuItem value="ACTIVE">Active</MenuItem>
-                                    <MenuItem value="ON_HOLD">On Hold</MenuItem>
-                                    <MenuItem value="COMPLETED">Completed</MenuItem>
-                                    <MenuItem value="CANCELLED">Cancelled</MenuItem>
-                                </Select>
-                            </FormControl>
+                            {editingProject && (
+                                <FormControl sx={{ flex: '1 1 150px' }}>
+                                    <InputLabel>Status</InputLabel>
+                                    <Select
+                                        value={formData.status}
+                                        onChange={(e) => handleStatusChange(e.target.value)}
+                                        label="Status"
+                                    >
+                                        <MenuItem value="PLANNING">Planning</MenuItem>
+                                        <MenuItem value="ACTIVE">Active</MenuItem>
+                                        <MenuItem value="ON_HOLD">On Hold</MenuItem>
+                                        <MenuItem value="COMPLETED">Completed</MenuItem>
+                                        <MenuItem value="CANCELLED">Cancelled</MenuItem>
+                                    </Select>
+                                </FormControl>
+                            )}
                             <FormControl sx={{ flex: '1 1 150px' }}>
                                 <InputLabel>Priority</InputLabel>
                                 <Select
@@ -421,29 +427,31 @@ const Projects: React.FC = () => {
                             </FormControl>
                         </Box>
 
-                        {/* Progress Slider */}
-                        <Box>
-                            <Typography variant="body2" gutterBottom>
-                                Progress: {formData.progressPercent}%
-                            </Typography>
-                            <Slider
-                                value={formData.progressPercent}
-                                onChange={(_, value) => setFormData({ ...formData, progressPercent: value as number })}
-                                disabled={formData.status !== 'ACTIVE'}
-                                marks={[
-                                    { value: 0, label: '0%' },
-                                    { value: 25, label: '25%' },
-                                    { value: 50, label: '50%' },
-                                    { value: 75, label: '75%' },
-                                    { value: 100, label: '100%' },
-                                ]}
-                            />
-                            {formData.status === 'COMPLETED' && (
-                                <Typography variant="caption" color="text.secondary">
-                                    Progress is set to 100% for completed projects
+                        {/* Progress Slider (only visible when editing an existing project) */}
+                        {editingProject && (
+                            <Box>
+                                <Typography variant="body2" gutterBottom>
+                                    Progress: {formData.progressPercent}%
                                 </Typography>
-                            )}
-                        </Box>
+                                <Slider
+                                    value={formData.progressPercent}
+                                    onChange={(_, value) => setFormData({ ...formData, progressPercent: value as number })}
+                                    disabled={formData.status !== 'ACTIVE'}
+                                    marks={[
+                                        { value: 0, label: '0%' },
+                                        { value: 25, label: '25%' },
+                                        { value: 50, label: '50%' },
+                                        { value: 75, label: '75%' },
+                                        { value: 100, label: '100%' },
+                                    ]}
+                                />
+                                {formData.status === 'COMPLETED' && (
+                                    <Typography variant="caption" color="text.secondary">
+                                        Progress is set to 100% for completed projects
+                                    </Typography>
+                                )}
+                            </Box>
+                        )}
 
                         <Box display="flex" gap={2} flexWrap="wrap">
                             <TextField

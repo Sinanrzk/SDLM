@@ -9,6 +9,7 @@ import StopIcon from '@mui/icons-material/Stop';
 import api from '../../services/api';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../store/store';
+import { isContributorRole } from '../../constants/roles';
 
 interface WorkLog {
     id: string;
@@ -171,7 +172,7 @@ const WorkTimerPanel: React.FC<WorkTimerPanelProps> = ({ taskId, bugId, assigned
     );
     const isTimerRunningForAnother = activeTimer && !isTimerRunningForThisEntity;
     const isAssignedToMe = assignedToId === user?.id;
-    const canTrackTime = user?.globalRole === 'DEVELOPER' || user?.globalRole === 'TESTER';
+    const canTrackTime = isContributorRole(user?.globalRole);
 
     return (
         <Box mt={2}>

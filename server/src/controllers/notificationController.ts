@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { getIO } from '../websocket/socket';
+import { PROJECT_ROLES } from '../constants/roles';
 
 // Get notifications for the current user
 export const getNotifications = async (req: AuthRequest, res: Response) => {
@@ -105,7 +106,7 @@ export const checkOverdueTasks = async (req: AuthRequest, res: Response) => {
                     select: {
                         name: true,
                         members: {
-                            where: { role: 'PROJECT_MANAGER' },
+                            where: { role: PROJECT_ROLES.PROJECT_MANAGER },
                             select: { userId: true },
                         },
                     },

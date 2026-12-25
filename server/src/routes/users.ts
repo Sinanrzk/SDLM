@@ -2,6 +2,10 @@ import { Router } from 'express';
 import {
     getAllUsers,
     getProfile,
+    getEmployees,
+    createEmployee,
+    updateEmployeeRole,
+    deleteEmployee,
     updateUserRole,
     toggleUserStatus,
     deleteUser,
@@ -10,29 +14,38 @@ import {
     addProjectMembersBulk,
     updateProjectMemberRole,
     removeProjectMember,
-    completeOnboarding,
+    submitOnboarding,
     deleteMyAccount,
     getMemberWorkLogs,
-    getMyPerformance
+    getMyPerformance,
 } from '../controllers/userController';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 import { adminOnly } from '../middleware/rbac';
 
 const router = Router();
 
 router.use(authenticate);
 
-// Current user profile
+// Reachable before onboarding
 router.get('/profile', getProfile);
-router.put('/profile/role', completeOnboarding);
+router.post('/onboarding', submitOnboarding);
+
+// Everything below requires completed Employee ID + Role ID onboarding
+router.use(requireOnboarded);
+
 router.delete('/profile', deleteMyAccount);
 
-// All users (for team member selection)
+// All users (for team member selection / Admin & PM listing)
 router.get('/', getAllUsers);
 
-// Admin-only routes
-// Role management (Admin or PM - logic handled in controller)
-router.put('/:id/role', updateUserRole);
+// Admin-only Employee & Role ID management
+router.get('/employees', adminOnly, getEmployees);
+router.post('/employees', adminOnly, createEmployee);
+router.put('/employees/:employeeId/role', adminOnly, updateEmployeeRole);
+router.delete('/employees/:employeeId', adminOnly, deleteEmployee);
+
+// Admin-only user management routes
+router.put('/:id/role', adminOnly, updateUserRole);
 router.put('/:id/toggle-status', adminOnly, toggleUserStatus);
 router.delete('/:id', adminOnly, deleteUser);
 

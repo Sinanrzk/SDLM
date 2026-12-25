@@ -20,6 +20,7 @@ import {
 } from 'recharts';
 import api from '../../services/api';
 import axios from 'axios';
+import { isQARole } from '../../constants/roles';
 
 interface PerformanceData {
     summary: {
@@ -130,36 +131,42 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
 
     if (loading) {
         return (
-            <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
-                <Grid container spacing={2} mb={5}>
+            <Box sx={{ width: '100%', pb: 4 }}>
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gap: 2.5,
+                        mb: 3,
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            sm: 'repeat(2, minmax(0, 1fr))',
+                            md: 'repeat(3, minmax(0, 1fr))',
+                            lg: 'repeat(5, minmax(0, 1fr))',
+                        },
+                    }}
+                >
                     {[1, 2, 3, 4, 5].map((i) => (
-                        <Grid size={{ xs: 6, sm: 4, md: 'auto' }} sx={{ flexGrow: 1 }} key={i}>
-                            <Skeleton variant="rectangular" height={100} sx={{ borderRadius: 2 }} />
-                        </Grid>
+                        <Skeleton key={i} variant="rectangular" height={124} sx={{ borderRadius: 4 }} />
                     ))}
-                </Grid>
-                <Grid container spacing={3} mb={4}>
-                    <Grid size={{ xs: 12, md: 8 }}>
-                        <Skeleton variant="rectangular" height={320} sx={{ borderRadius: 4 }} />
+                </Box>
+                <Grid container spacing={3} mb={3}>
+                    <Grid size={{ xs: 12, lg: 8 }}>
+                        <Skeleton variant="rectangular" height={340} sx={{ borderRadius: 4 }} />
                     </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
+                    <Grid size={{ xs: 12, lg: 4 }}>
                         <Box display="flex" flexDirection="column" gap={2} height="100%">
-                            {[1, 2, 3, 4].map((i) => (
-                                <Box key={i}>
-                                    <Skeleton variant="rectangular" height={48} sx={{ mb: 1, borderRadius: 2 }} />
-                                    <Skeleton variant="rectangular" height={48} sx={{ borderRadius: 2 }} />
-                                </Box>
+                            {[1, 2, 3].map((i) => (
+                                <Skeleton key={i} variant="rectangular" height={100} sx={{ borderRadius: 4, flex: 1 }} />
                             ))}
                         </Box>
                     </Grid>
                 </Grid>
-                <Grid container spacing={3} alignItems="flex-start">
-                    <Grid size={{ xs: 12, md: 8 }}>
-                        <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 4, mb: 3 }} />
+                <Grid container spacing={3} mb={3}>
+                    <Grid size={{ xs: 12, lg: 6 }}>
                         <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 4 }} />
                     </Grid>
-                    <Grid size={{ xs: 12, md: 4 }}>
-                        <Skeleton variant="rectangular" height={280} sx={{ borderRadius: 4 }} />
+                    <Grid size={{ xs: 12, lg: 6 }}>
+                        <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 4 }} />
                     </Grid>
                 </Grid>
             </Box>
@@ -175,11 +182,11 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
     }
 
     const { summary, projectData, taskData, bugData, workHoursData, weekTotalHours, productivity, recentActivity } = data;
-    const isTester = summary.role === 'TESTER';
+    const isTester = isQARole(summary.role);
 
     return (
         <Fade in timeout={500}>
-            <Box sx={{ maxWidth: 1400, mx: 'auto', pb: 6 }}>
+            <Box sx={{ width: '100%', pb: 4 }}>
                 {error && (
                     <Alert severity="error" sx={{ mb: 3 }}>
                         {error}
@@ -187,7 +194,7 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                 )}
                 {/* Header */}
                 {!userId && (
-                    <Box mb={4} textAlign="center">
+                    <Box mb={3}>
                         <Typography
                             variant="h4"
                             fontWeight="800"
@@ -208,7 +215,19 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                 )}
 
                 {/* SECTION 1: SUMMARY METRICS */}
-                <Grid container spacing={2} mb={5}>
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gap: 2.5,
+                        mb: 3,
+                        gridTemplateColumns: {
+                            xs: '1fr',
+                            sm: 'repeat(2, minmax(0, 1fr))',
+                            md: 'repeat(3, minmax(0, 1fr))',
+                            lg: 'repeat(5, minmax(0, 1fr))',
+                        },
+                    }}
+                >
                     {(isTester
                         ? [
                             { label: 'Total Tasks Assigned', value: String(summary.totalTasksAssigned), icon: <AssignmentIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
@@ -225,52 +244,50 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                             { label: 'Total Work Time', value: summary.totalWorkTime, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
                         ]
                     ).map((metric, i) => (
-                        <Grid size={{ xs: 6, sm: 4, md: 'auto' }} sx={{ flexGrow: 1 }} key={i}>
-                            <Fade in timeout={520 + i * 60}>
-                                <Card sx={cardStyle}>
-                                    <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
-                                        <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={2}>
-                                            <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 40, height: 40, boxShadow: `0 4px 12px ${alpha(metric.color, 0.3)}` }}>
-                                                {metric.icon}
-                                            </Avatar>
-                                        </Box>
-                                        <Typography variant="h4" fontWeight="800" mb={1} sx={{ letterSpacing: '-0.5px' }}>
-                                            {metric.value}
-                                        </Typography>
-                                        <Typography variant="body2" color="text.secondary" fontWeight={600}>
-                                            {metric.label}
-                                        </Typography>
-                                    </CardContent>
-                                </Card>
-                            </Fade>
-                        </Grid>
+                        <Fade in timeout={520 + i * 60} key={i}>
+                            <Card sx={{ ...cardStyle, minWidth: 0 }}>
+                                <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
+                                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={2}>
+                                        <Avatar sx={{ bgcolor: metric.bg, color: metric.color, width: 40, height: 40, boxShadow: `0 4px 12px ${alpha(metric.color, 0.3)}` }}>
+                                            {metric.icon}
+                                        </Avatar>
+                                    </Box>
+                                    <Typography variant="h4" fontWeight="800" mb={1} sx={{ letterSpacing: '-0.5px' }}>
+                                        {metric.value}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary" fontWeight={600} noWrap>
+                                        {metric.label}
+                                    </Typography>
+                                </CardContent>
+                            </Card>
+                        </Fade>
                     ))}
-                </Grid>
+                </Box>
 
-                {/* Middle Row: Projects & Activity */}
-                <Grid container spacing={3} mb={4}>
+                {/* Middle Row: Projects & Productivity Metrics */}
+                <Grid container spacing={3} mb={3} alignItems="stretch">
                     {/* SECTION 2: PROJECT CONTRIBUTION */}
-                    <Grid size={{ xs: 12, md: 8 }}>
+                    <Grid size={{ xs: 12, lg: 8 }} sx={{ minWidth: 0 }}>
                         <Fade in timeout={650}>
                             <Card sx={cardStyle}>
                                 <CardContent sx={{ p: 3 }}>
                                     <Typography variant="h6" fontWeight="bold" mb={3}>Project Contribution</Typography>
-                                    <Grid container spacing={4}>
-                                        <Grid size={{ xs: 12, md: 5 }}>
-                                            <Box height={320} sx={{ overflow: 'visible' }}>
+                                    <Grid container spacing={3}>
+                                        <Grid size={{ xs: 12, md: 5 }} sx={{ minWidth: 0 }}>
+                                            <Box height={300}>
                                                 <ResponsiveContainer width="100%" height="100%">
-                                                    <BarChart data={projectData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                                                    <BarChart data={projectData} layout="vertical" margin={{ top: 5, right: 24, left: 10, bottom: 5 }}>
                                                         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={isDark ? '#333' : '#eee'} />
                                                         <XAxis type="number" stroke={isDark ? '#888' : '#666'} />
-                                                        <YAxis dataKey="name" type="category" width={130} stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 12 }} />
+                                                        <YAxis dataKey="name" type="category" width={110} stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 12 }} />
                                                         <RechartsTooltip cursor={{ fill: isDark ? '#333' : '#f5f5f5' }} contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
                                                         <Bar dataKey="time" name="Hours Spent" fill={theme.palette.primary.main} radius={[0, 4, 4, 0]} barSize={20} />
                                                     </BarChart>
                                                 </ResponsiveContainer>
                                             </Box>
                                         </Grid>
-                                        <Grid size={{ xs: 12, md: 7 }}>
-                                            <TableContainer>
+                                        <Grid size={{ xs: 12, md: 7 }} sx={{ minWidth: 0 }}>
+                                            <TableContainer sx={{ overflowX: 'auto' }}>
                                                 <Table size="small">
                                                     <TableHead>
                                                         <TableRow>
@@ -305,8 +322,8 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                     </Grid>
 
                     {/* SECTION 6: PRODUCTIVITY METRICS */}
-                    <Grid size={{ xs: 12, md: 4 }}>
-                        <Box display="flex" flexDirection="column" gap={2} height="100%">
+                    <Grid size={{ xs: 12, lg: 4 }} sx={{ minWidth: 0 }}>
+                        <Box display="flex" flexDirection="column" gap={2.5} height="100%">
                             {[
                                 { title: 'Task Completion Rate', value: productivity.completionRate, desc: summary.tasksCompleted > 0 ? `${summary.tasksCompleted} of ${summary.totalTasksAssigned} tasks` : 'No tasks yet', icon: <TrendingUpIcon />, color: 'success' },
                                 { title: 'Avg Task Time', value: productivity.avgTaskTime, desc: 'Per completed task', icon: <SpeedIcon />, color: 'primary' },
@@ -315,7 +332,7 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                 <Box key={i} sx={{ display: 'flex', flex: 1 }}>
                                     <Fade in timeout={700 + i * 80}>
                                         <Card sx={{ ...cardStyle, width: '100%' }}>
-                                            <CardContent sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2 }}>
+                                            <CardContent sx={{ p: 2.5, height: '100%', display: 'flex', alignItems: 'center', gap: 2 }}>
                                                 <Avatar sx={{
                                                     bgcolor: alpha((theme.palette as unknown as Record<string, { main: string }>)[metric.color].main, 0.1),
                                                     color: `${metric.color}.main`,
@@ -326,7 +343,7 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                                 </Avatar>
                                                 <Box>
                                                     <Typography variant="body2" color="text.secondary" fontWeight="bold" sx={{ display: 'block', mb: 0.5 }}>{metric.title}</Typography>
-                                                    <Box display="flex" alignItems="baseline" gap={1}>
+                                                    <Box display="flex" alignItems="baseline" gap={1} flexWrap="wrap">
                                                         <Typography variant="h5" fontWeight="800" color={`${metric.color}.main`} sx={{ letterSpacing: '-0.5px' }}>{metric.value}</Typography>
                                                         <Typography variant="caption" color="text.secondary" fontWeight="500">{metric.desc}</Typography>
                                                     </Box>
@@ -340,13 +357,11 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                     </Grid>
                 </Grid>
 
-                {/* Bottom Row: Tables & Chart */}
-                <Grid container spacing={3} alignItems="flex-start">
-                    {/* For layout alignment, when missing Bug Section we want the grids to stay proportioned elegantly */}
-                    <Grid size={{ xs: 12, md: 8 }}>
-                        {/* SECTION 3: TASK PERFORMANCE */}
+                {/* Row 3: Task & Bug Performance evenly side by side */}
+                <Grid container spacing={3} mb={3} alignItems="stretch">
+                    <Grid size={{ xs: 12, lg: isTester ? 12 : 6 }} sx={{ minWidth: 0 }}>
                         <Fade in timeout={750}>
-                            <Card sx={{ ...cardStyle, mb: isTester ? 0 : 3 }}>
+                            <Card sx={cardStyle}>
                                 <CardContent sx={{ p: 3 }}>
                                     <Typography variant="subtitle1" fontWeight="bold" mb={2} display="flex" alignItems="center" gap={1.5}>
                                         <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary.main, width: 32, height: 32 }}>
@@ -354,7 +369,7 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                         </Avatar>
                                         Task Performance
                                     </Typography>
-                                    <TableContainer>
+                                    <TableContainer sx={{ overflowX: 'auto' }}>
                                         <Table size="small" sx={{ '& .MuiTableCell-root': { py: 1.5, borderBottom: `1px solid ${isDark ? alpha('#fff', 0.05) : alpha('#000', 0.05)}` } }}>
                                             <TableHead>
                                                 <TableRow sx={{ bgcolor: isDark ? alpha(theme.palette.background.default, 0.4) : alpha(theme.palette.primary.light, 0.1) }}>
@@ -391,9 +406,10 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                 </CardContent>
                             </Card>
                         </Fade>
+                    </Grid>
 
-                        {/* SECTION 4: BUG PERFORMANCE (HIDDEN FOR TESTERS) */}
-                        {!isTester && (
+                    {!isTester && (
+                        <Grid size={{ xs: 12, lg: 6 }} sx={{ minWidth: 0 }}>
                             <Fade in timeout={820}>
                                 <Card sx={cardStyle}>
                                     <CardContent sx={{ p: 3 }}>
@@ -403,7 +419,7 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                             </Avatar>
                                             Bug Performance
                                         </Typography>
-                                        <TableContainer>
+                                        <TableContainer sx={{ overflowX: 'auto' }}>
                                             <Table size="small" sx={{ '& .MuiTableCell-root': { py: 1.5, borderBottom: `1px solid ${isDark ? alpha('#fff', 0.05) : alpha('#000', 0.05)}` } }}>
                                                 <TableHead>
                                                     <TableRow sx={{ bgcolor: isDark ? alpha(theme.palette.background.default, 0.4) : alpha(theme.palette.error.light, 0.1) }}>
@@ -440,17 +456,19 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                     </CardContent>
                                 </Card>
                             </Fade>
-                        )}
-                    </Grid>
+                        </Grid>
+                    )}
+                </Grid>
 
-                    <Grid size={{ xs: 12, md: 4 }}>
-                        {/* SECTION 5: WORK TIME ANALYTICS */}
+                {/* Row 4: Work Hours Over Time & Recent Activity evenly side by side */}
+                <Grid container spacing={3} alignItems="stretch">
+                    <Grid size={{ xs: 12, lg: 6 }} sx={{ minWidth: 0 }}>
                         <Fade in timeout={780}>
-                            <Card sx={{ ...cardStyle, mb: 3 }}>
+                            <Card sx={cardStyle}>
                                 <CardContent sx={{ p: 3 }}>
-                                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={2}>
+                                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" gap={1.5} mb={2}>
                                         <Box>
-                                            <Typography variant="h6" fontWeight="bold" mb={1}>Work Hours Over Time</Typography>
+                                            <Typography variant="h6" fontWeight="bold" mb={0.5}>Work Hours Over Time</Typography>
                                             <Typography variant="body2" color="text.secondary">Total hours logged this {timeRange}: <strong>{timeRange === 'week' ? weekTotalHours : 0}h</strong></Typography>
                                         </Box>
                                         <ToggleButtonGroup
@@ -470,18 +488,18 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                             </Box>
                                         ) : (
                                             <ResponsiveContainer width="100%" height="100%">
-                                                <AreaChart data={workHoursData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
-                                                <defs>
-                                                    <linearGradient id="colorHours" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
-                                                        <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
-                                                    </linearGradient>
-                                                </defs>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#333' : '#eee'} />
-                                                <XAxis dataKey="day" stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                                <YAxis stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                                <RechartsTooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                                <Area type="monotone" dataKey="hours" stroke={theme.palette.primary.main} strokeWidth={3} fillOpacity={1} fill="url(#colorHours)" />
+                                                <AreaChart data={workHoursData} margin={{ top: 5, right: 8, left: -16, bottom: 0 }}>
+                                                    <defs>
+                                                        <linearGradient id="colorHours" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
+                                                            <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#333' : '#eee'} />
+                                                    <XAxis dataKey="day" stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                                                    <YAxis stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                                                    <RechartsTooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                                                    <Area type="monotone" dataKey="hours" stroke={theme.palette.primary.main} strokeWidth={3} fillOpacity={1} fill="url(#colorHours)" />
                                                 </AreaChart>
                                             </ResponsiveContainer>
                                         )}
@@ -489,8 +507,9 @@ const PersonalPerformance: React.FC<PersonalPerformanceProps> = ({ userId }) => 
                                 </CardContent>
                             </Card>
                         </Fade>
+                    </Grid>
 
-                        {/* SECTION 7: RECENT WORK ACTIVITY */}
+                    <Grid size={{ xs: 12, lg: 6 }} sx={{ minWidth: 0 }}>
                         <Fade in timeout={840}>
                             <Card sx={cardStyle}>
                                 <CardContent sx={{ p: 3 }}>

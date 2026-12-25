@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
+import { CONTRIBUTOR_ROLES, getRoleLabel, isAdmin, isQARole } from '../constants/roles';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -72,7 +73,7 @@ export const getPersonalPerformance = async (req: AuthRequest, res: Response) =>
         let bugsReported = 0;
         let bugsVerified = 0;
 
-        if (targetRole === 'TESTER') {
+        if (isQARole(targetRole)) {
             [bugsReported, bugsVerified] = await Promise.all([
                 prisma.bug.count({ where: { reportedById: userId } }),
                 prisma.bug.count({
@@ -280,22 +281,22 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
         const projectId = req.query.projectId as string | undefined;
 
         // Determine accessible projects
-        let projectFilter: any = role === 'ADMIN' ? {} : { members: { some: { userId } } };
+        let projectFilter: any = isAdmin(role) ? {} : { members: { some: { userId } } };
         
         // If a specific project is requested, add it to the filter
         if (projectId) {
-            if (role === 'ADMIN') {
+            if (isAdmin(role)) {
                 projectFilter = { id: projectId };
             } else {
                 projectFilter = { id: projectId, members: { some: { userId } } };
             }
         }
 
-        // Get distinct team members across accessible projects (DEV + TESTER only)
+        // Get distinct team members across accessible projects (contributors only)
         const members = await prisma.projectMember.findMany({
             where: {
                 project: projectFilter,
-                user: { globalRole: { in: ['DEVELOPER', 'TESTER'] } },
+                user: { globalRole: { in: CONTRIBUTOR_ROLES } },
             },
             select: {
                 userId: true,
@@ -325,7 +326,7 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
                 return {
                     id: uid,
                     name: `${m.user.firstName} ${m.user.lastName}`,
-                    role: m.user.globalRole.charAt(0) + m.user.globalRole.slice(1).toLowerCase(),
+                    role: getRoleLabel(m.user.globalRole),
                     tasksCompleted,
                     bugsFixed,
                     timeLogged: Number((totalMinutes / 60).toFixed(1)),
@@ -389,7 +390,7 @@ export const getMemberPerformance = async (req: AuthRequest, res: Response) => {
         res.json({
             profile: {
                 name: `${user.firstName} ${user.lastName}`,
-                role: user.globalRole.charAt(0) + user.globalRole.slice(1).toLowerCase(),
+                role: getRoleLabel(user.globalRole),
                 projects,
             },
         });

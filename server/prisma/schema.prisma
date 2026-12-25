@@ -36,6 +36,7 @@ model User {
   bugWorkLogs       BugWorkLog[]
   meetingsScheduled  Meeting[]            @relation("MeetingScheduler")
   meetingParticipations MeetingParticipant[]
+  employee          Employee?
 
   @@map("users")
 }
@@ -44,7 +45,44 @@ enum Role {
   ADMIN
   PROJECT_MANAGER
   DEVELOPER
-  TESTER
+  QA_ENGINEER
+  UI_UX_DEVELOPER
+}
+
+model Employee {
+  id          String     @id @default(uuid())
+  employeeId  String     @unique @map("employee_id")
+  email       String     @unique
+  userId      String?    @unique @map("user_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  user        User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  roleCodes   RoleCode[]
+
+  @@map("employees")
+}
+
+model RoleCode {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  role        Role
+  isActive    Boolean   @default(true) @map("is_active")
+  assignedAt  DateTime  @default(now()) @map("assigned_at")
+  employeeId  String    @map("employee_id")
+
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, isActive])
+  @@unique([employeeId, role])
+  @@map("role_codes")
+}
+
+model IdSequence {
+  key       String @id
+  nextValue Int    @default(1) @map("next_value")
+
+  @@map("id_sequences")
 }
 
 model Project {
@@ -111,7 +149,8 @@ model ProjectMember {
 enum ProjectRole {
   PROJECT_MANAGER
   DEVELOPER
-  TESTER
+  QA_ENGINEER
+  UI_UX_DEVELOPER
 }
 
 model Task {

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import api from '../../services/api';
 import type { RootState } from '../../store/store';
+import { isContributorRole } from '../../constants/roles';
 
 // A subtle pulse animation for the running indicator
 const pulse = keyframes`
@@ -44,8 +45,8 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const [activeTimer, setActiveTimer] = useState<ActiveTimer | null>(null);
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-    // Only Developers and Testers have timers
-    const canHaveTimer = user?.globalRole === 'DEVELOPER' || user?.globalRole === 'TESTER';
+    // Developers, UI/UX Developers, and QA Engineers have timers
+    const canHaveTimer = isContributorRole(user?.globalRole);
 
     const fetchActiveTimer = useCallback(async () => {
         if (!canHaveTimer) return;

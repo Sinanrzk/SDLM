@@ -15,6 +15,7 @@ import ChatIcon from '@mui/icons-material/Chat';
 import api from '../../services/api';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../store/store';
+import { isManagementRole } from '../../constants/roles';
 
 interface ProjectInfo {
     id: string;
@@ -55,7 +56,7 @@ const ProjectLayout: React.FC = () => {
     const [unreadChatCount, setUnreadChatCount] = useState(0);
 
     const { user } = useSelector((state: RootState) => state.auth);
-    const isPMOrAdmin = user?.globalRole === 'PROJECT_MANAGER' || user?.globalRole === 'ADMIN';
+    const isPMOrAdmin = isManagementRole(user?.globalRole);
 
     // Filter tabs based on role
     const visibleTabs = tabConfig.filter(tab => !tab.pmOnly || isPMOrAdmin);

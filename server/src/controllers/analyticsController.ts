@@ -1,10 +1,11 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
+import { CONTRIBUTOR_ROLES, isAdmin, isManagementRole } from '../constants/roles';
 
 // Helper: build project filter based on user role
 const getProjectFilter = (userId: string, role: string) => {
-    if (role === 'ADMIN') return {};
+    if (isAdmin(role)) return {};
     return { members: { some: { userId } } };
 };
 
@@ -16,18 +17,18 @@ const getScopedFilters = (userId: string, role: string, projectId?: string) => {
         // When projectId is provided, scope everything to that single project
         return {
             projectWhere: { id: projectId, ...projectFilter },
-            taskWhere: { projectId, ...(role === 'ADMIN' ? {} : { project: projectFilter }) },
-            bugWhere: { projectId, ...(role === 'ADMIN' ? {} : { project: projectFilter }) },
-            memberWhere: { projectId, ...(role === 'ADMIN' ? {} : { project: projectFilter }) },
+            taskWhere: { projectId, ...(isAdmin(role) ? {} : { project: projectFilter }) },
+            bugWhere: { projectId, ...(isAdmin(role) ? {} : { project: projectFilter }) },
+            memberWhere: { projectId, ...(isAdmin(role) ? {} : { project: projectFilter }) },
         };
     }
 
     // Global scope
     return {
         projectWhere: projectFilter,
-        taskWhere: role === 'ADMIN' ? {} : { project: projectFilter },
-        bugWhere: role === 'ADMIN' ? {} : { project: projectFilter },
-        memberWhere: role === 'ADMIN' ? {} : { project: projectFilter },
+        taskWhere: isAdmin(role) ? {} : { project: projectFilter },
+        bugWhere: isAdmin(role) ? {} : { project: projectFilter },
+        memberWhere: isAdmin(role) ? {} : { project: projectFilter },
     };
 };
 
@@ -171,7 +172,7 @@ export const getWorkSummary = async (req: AuthRequest, res: Response) => {
         const role = req.user.role;
         const projectId = req.query.projectId as string | undefined;
 
-        if (role !== 'ADMIN' && role !== 'PROJECT_MANAGER') {
+        if (!isManagementRole(role)) {
             res.status(403).json({ message: 'Only Managers and Admins can view work summary analytics' });
             return;
         }
@@ -187,19 +188,19 @@ export const getWorkSummary = async (req: AuthRequest, res: Response) => {
 
         const assignedUserIds = Array.from(new Set(tasks.map(t => t.assignedToId).filter(id => id !== null) as string[]));
 
-        // Let's find devs/testers assigned to at least one task
-        const assignedDevelopersAndTesters = await prisma.user.findMany({
+        // Find contributors (developers, UI/UX developers, QA engineers) assigned to at least one task
+        const assignedContributors = await prisma.user.findMany({
             where: {
                 id: { in: assignedUserIds },
-                globalRole: { in: ['DEVELOPER', 'TESTER'] }
+                globalRole: { in: CONTRIBUTOR_ROLES }
             },
             select: { id: true, firstName: true, lastName: true }
         });
 
-        const validUserIds = new Set(assignedDevelopersAndTesters.map(u => u.id));
+        const validUserIds = new Set(assignedContributors.map(u => u.id));
         const userHours: Record<string, number> = {};
 
-        assignedDevelopersAndTesters.forEach(u => {
+        assignedContributors.forEach(u => {
             userHours[`${u.firstName} ${u.lastName}`] = 0;
         });
 
@@ -301,7 +302,7 @@ export const getDeveloperWorkload = async (req: AuthRequest, res: Response) => {
         const members = await prisma.projectMember.findMany({
             where: {
                 ...memberWhere,
-                user: { globalRole: { in: ['DEVELOPER', 'TESTER'] } }
+                user: { globalRole: { in: CONTRIBUTOR_ROLES } }
             },
             select: {
                 userId: true,
@@ -317,7 +318,7 @@ export const getDeveloperWorkload = async (req: AuthRequest, res: Response) => {
                 const baseFilter: any = { assignedToId: member.userId };
                 if (projectId) {
                     baseFilter.projectId = projectId;
-                } else if (role !== 'ADMIN') {
+                } else if (!isAdmin(role)) {
                     baseFilter.project = getProjectFilter(userId, role);
                 }
 

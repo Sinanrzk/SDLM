@@ -16,6 +16,7 @@ import api from '../services/api';
 import { formatDateTime } from '../utils/formatDate';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { getRoleLabel, isAdmin, isContributorRole, isDeveloperRole, isManagementRole, isProjectManagerRole, isQARole } from '../constants/roles';
 import { useParams } from 'react-router-dom';
 
 interface Bug {
@@ -95,10 +96,9 @@ const Bugs: React.FC = () => {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const user = useSelector((state: RootState) => state.auth.user);
     const userRole = user?.globalRole || '';
-    const isPMOrAdmin = userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER';
-    // Only Tester and Admin can report bugs (PM removed)
-    const canReportBugs = userRole === 'ADMIN' || userRole === 'TESTER';
-    const canDeleteBugs = isPMOrAdmin || userRole === 'TESTER';
+    const isPMOrAdmin = isManagementRole(userRole);
+    const canReportBugs = isAdmin(userRole) || isQARole(userRole);
+    const canDeleteBugs = isPMOrAdmin || isQARole(userRole);
 
     const fetchBugs = useCallback(async () => {
         try {
@@ -184,8 +184,8 @@ const Bugs: React.FC = () => {
                 assignedToId: formData.assignedToId || null,
             };
 
-            // Developers can only submit status updates
-            if (userRole === 'DEVELOPER' && editingBug) {
+            // Developers and UI/UX Developers can only submit status updates
+            if (isDeveloperRole(userRole) && editingBug) {
                 await api.put(`/bugs/${editingBug.id}`, { status: formData.status });
             } else if (editingBug) {
                 await api.put(`/bugs/${editingBug.id}`, submitData);
@@ -228,9 +228,8 @@ const Bugs: React.FC = () => {
 
     const getProjectName = (pId: string) => projects.find((p) => p.id === pId)?.name || 'Unknown';
 
-    // Developers editing: only show status field
-    const isDevEditing = userRole === 'DEVELOPER' && editingBug;
-    const isTesterEditing = userRole === 'TESTER' && editingBug;
+    const isDevEditing = isDeveloperRole(userRole) && editingBug;
+    const isQAEditing = isQARole(userRole) && editingBug;
 
     const filteredBugs = bugs.filter(bug => showClosed ? bug.status === 'CLOSED' : bug.status !== 'CLOSED');
 
@@ -352,7 +351,7 @@ const Bugs: React.FC = () => {
                                             />
                                         </TableCell>
                                         <TableCell>
-                                            {(userRole === 'DEVELOPER' || userRole === 'TESTER') && bug.status !== 'CLOSED' ? (
+                                            {isContributorRole(userRole) && bug.status !== 'CLOSED' ? (
                                                 <FormControl size="small" sx={{ minWidth: 120 }}>
                                                     <Select
                                                         value={bug.status}
@@ -370,10 +369,10 @@ const Bugs: React.FC = () => {
                                                         <MenuItem value="OPEN">Open</MenuItem>
                                                         <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
                                                         <MenuItem value="RESOLVED">Resolved</MenuItem>
-                                                        {userRole === 'TESTER' && <MenuItem value="VERIFIED">Verified</MenuItem>}
-                                                        {userRole === 'TESTER' && <MenuItem value="CLOSED">Closed</MenuItem>}
-                                                        {userRole === 'TESTER' && <MenuItem value="UNRESOLVED">Unresolved</MenuItem>}
-                                                        {userRole === 'DEVELOPER' && <MenuItem value="WONT_FIX">Won't Fix</MenuItem>}
+                                                        {isQARole(userRole) && <MenuItem value="VERIFIED">Verified</MenuItem>}
+                                                        {isQARole(userRole) && <MenuItem value="CLOSED">Closed</MenuItem>}
+                                                        {isQARole(userRole) && <MenuItem value="UNRESOLVED">Unresolved</MenuItem>}
+                                                        {isDeveloperRole(userRole) && <MenuItem value="WONT_FIX">Won't Fix</MenuItem>}
                                                     </Select>
                                                 </FormControl>
                                             ) : (
@@ -385,7 +384,7 @@ const Bugs: React.FC = () => {
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            {(userRole === 'PROJECT_MANAGER' || userRole === 'ADMIN') && !bug.assignedTo ? (
+                                            {isPMOrAdmin && !bug.assignedTo ? (
                                                 <Select
                                                     value=""
                                                     displayEmpty
@@ -400,8 +399,8 @@ const Bugs: React.FC = () => {
                                                     {teamMembers
                                                         .filter(m =>
                                                             projectId
-                                                                ? m.projectRole === 'DEVELOPER'
-                                                                : m.globalRole === 'DEVELOPER'
+                                                                ? isDeveloperRole(m.projectRole)
+                                                                : isDeveloperRole(m.globalRole)
                                                         )
                                                         .map(m => (
                                                             <MenuItem key={m.id} value={m.id} sx={{ fontSize: '0.875rem' }}>
@@ -485,7 +484,7 @@ const Bugs: React.FC = () => {
                                     <MenuItem value="WONT_FIX">Won't Fix</MenuItem>
                                 </Select>
                             </FormControl>
-                        ) : userRole === 'PROJECT_MANAGER' && editingBug ? (
+                        ) : isProjectManagerRole(userRole) && editingBug ? (
                             // PM Restricted View: Read-only details, only Assignment allowed
                             <>
                                 <TextField
@@ -521,18 +520,18 @@ const Bugs: React.FC = () => {
                                         {teamMembers
                                             .filter(m =>
                                                 projectId
-                                                    ? m.projectRole === 'DEVELOPER'
-                                                    : m.globalRole === 'DEVELOPER'
+                                                    ? isDeveloperRole(m.projectRole)
+                                                    : isDeveloperRole(m.globalRole)
                                             )
                                             .map((m) => (
                                                 <MenuItem key={m.id} value={m.id}>
-                                                    {m.firstName} {m.lastName} ({m.globalRole})
+                                                    {m.firstName} {m.lastName} ({getRoleLabel(m.globalRole)})
                                                 </MenuItem>
                                             ))}
                                     </Select>
                                 </FormControl>
                             </>
-                        ) : isTesterEditing ? (
+                        ) : isQAEditing ? (
                             <>
                                 <TextField
                                     label="Bug Title"
@@ -632,7 +631,7 @@ const Bugs: React.FC = () => {
                                     fullWidth
                                     required
                                 />
-                                {userRole === 'TESTER' && (
+                                {isQARole(userRole) && (
                                     <>
                                         <TextField
                                             label="Expected Behavior"
@@ -686,13 +685,13 @@ const Bugs: React.FC = () => {
                                             value={formData.status}
                                             onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                                             label="Status"
-                                            disabled={userRole === 'TESTER'} // Testers reporting new bugs -> Fixed to OPEN
+                                            disabled={isQARole(userRole)} // QA reporting new bugs -> Fixed to OPEN
                                         >
                                             <MenuItem value="OPEN">Open</MenuItem>
                                         </Select>
                                     </FormControl>
                                 </Box>
-                                {userRole === 'ADMIN' && (
+                                {isAdmin(userRole) && (
                                     <FormControl fullWidth>
                                         <InputLabel>Assign To</InputLabel>
                                         <Select
@@ -703,7 +702,7 @@ const Bugs: React.FC = () => {
                                             <MenuItem value="">Unassigned</MenuItem>
                                             {teamMembers.map((m) => (
                                                 <MenuItem key={m.id} value={m.id}>
-                                                    {m.firstName} {m.lastName} ({m.globalRole})
+                                                    {m.firstName} {m.lastName} ({getRoleLabel(m.globalRole)})
                                                 </MenuItem>
                                             ))}
                                         </Select>

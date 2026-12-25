@@ -55,8 +55,8 @@ const Login: React.FC = () => {
             });
             dispatch(loginSuccess(response.data));
 
-            const isNew = response.data.isNewUser;
-            navigate(isNew ? '/select-role' : '/');
+            const isOnboarded = response.data.user?.isOnboarded;
+            navigate(isOnboarded === false ? '/onboarding' : '/');
         } catch (err: unknown) {
             const msg = (err as AxiosError<{ message?: string }>)?.response?.data?.message || 'Sign in failed';
             dispatch(loginFailure(msg));
@@ -90,7 +90,7 @@ const Login: React.FC = () => {
                 password: regPassword,
             });
             dispatch(loginSuccess(response.data));
-            navigate('/select-role');
+            navigate('/onboarding');
         } catch (err: unknown) {
             const msg = (err as AxiosError<{ message?: string }>)?.response?.data?.message || 'Sign up failed';
             dispatch(loginFailure(msg));

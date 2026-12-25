@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { getChannels, getMessages, createChannel, deleteChannel, getChannelMembers, removeChannelMember, getUnreadMessages } from '../controllers/chatController';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, requireOnboarded);
 
 router.get('/channels', getChannels);
 router.get('/channels/:channelId/messages', getMessages);

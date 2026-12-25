@@ -14,6 +14,7 @@ import api from '../services/api';
 import GitHubSettings from '../components/project/GitHubSettings';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { isAdmin, isProjectManagerRole } from '../constants/roles';
 
 interface TaskSummary {
     status: string;
@@ -181,7 +182,7 @@ const ProjectDashboard: React.FC = () => {
     const openBugs = recentBugs.filter(b => b.status === 'OPEN' || b.status === 'IN_PROGRESS').length;
 
     const currentMember = members.find(m => m.userId === currentUser?.id || m.user?.id === currentUser?.id || m.id === currentUser?.id);
-    const isManager = currentUser?.globalRole === 'ADMIN' || currentMember?.role === 'PROJECT_MANAGER' || currentMember?.projectRole === 'PROJECT_MANAGER';
+    const isManager = isAdmin(currentUser?.globalRole) || isProjectManagerRole(currentMember?.role) || isProjectManagerRole(currentMember?.projectRole);
 
     const cardSx = {
         borderRadius: 3,

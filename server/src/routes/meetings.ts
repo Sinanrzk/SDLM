@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 import {
     getMeetings,
     getMeeting,
@@ -10,10 +10,12 @@ import {
 
 const router = Router();
 
-router.get('/', authenticate, getMeetings);
-router.get('/:id', authenticate, getMeeting);
-router.post('/', authenticate, createMeeting);
-router.put('/:id', authenticate, updateMeeting);
-router.delete('/:id', authenticate, deleteMeeting);
+router.use(authenticate, requireOnboarded);
+
+router.get('/', getMeetings);
+router.get('/:id', getMeeting);
+router.post('/', createMeeting);
+router.put('/:id', updateMeeting);
+router.delete('/:id', deleteMeeting);
 
 export default router;

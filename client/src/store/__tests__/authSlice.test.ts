@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { ROLES } from '../../constants/roles';
 import reducer, {
     loginStart,
     loginSuccess,
@@ -44,7 +45,7 @@ describe('authSlice', () => {
                 firstName: 'John',
                 lastName: 'Doe',
                 email: 'john@test.com',
-                globalRole: 'MEMBER',
+                globalRole: ROLES.DEVELOPER,
             };
             const state = reducer(
                 initialState,
@@ -63,7 +64,7 @@ describe('authSlice', () => {
                 firstName: 'John',
                 lastName: 'Doe',
                 email: 'john@test.com',
-                globalRole: 'MEMBER',
+                globalRole: ROLES.DEVELOPER,
             };
             reducer(initialState, loginSuccess({ user, accessToken: 'token-abc' }));
 

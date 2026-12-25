@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { generateTokens } from '../../controllers/authController';
+import { ROLES } from '../../constants/roles';
 
 // Mock the config module
 jest.mock('../../config/environment', () => ({
@@ -13,7 +14,7 @@ describe('generateTokens', () => {
     const mockUser = {
         id: 'user-123',
         email: 'test@example.com',
-        globalRole: 'MEMBER',
+        globalRole: ROLES.DEVELOPER,
     };
 
     it('should return both accessToken and refreshToken', () => {
@@ -29,7 +30,7 @@ describe('generateTokens', () => {
         const decoded = jwt.verify(accessToken, 'test-jwt-secret') as any;
         expect(decoded.id).toBe('user-123');
         expect(decoded.email).toBe('test@example.com');
-        expect(decoded.role).toBe('MEMBER');
+        expect(decoded.role).toBe(ROLES.DEVELOPER);
     });
 
     it('should encode the user id in refreshToken', () => {

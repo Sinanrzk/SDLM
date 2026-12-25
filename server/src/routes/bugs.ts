@@ -1,23 +1,26 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 import { authorize } from '../middleware/rbac';
+import { BUG_DELETER_ROLES, BUG_REPORTER_ROLES } from '../constants/roles';
 import { createBug, getBugs, updateBug, deleteBug, getBugWorkLogs } from '../controllers/bugController';
 
 const router = Router();
 
-// Only Tester/PM/Admin can report bugs
-router.post('/', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER', 'TESTER']), createBug);
+router.use(authenticate, requireOnboarded);
 
-// All authenticated users can view bugs (filtered by role in controller)
-router.get('/', authenticate, getBugs);
+// Only QA Engineer and Admin can report bugs
+router.post('/', authorize(BUG_REPORTER_ROLES), createBug);
+
+// All onboarded users can view bugs (filtered by role in controller)
+router.get('/', getBugs);
 
 // Bug work logs
-router.get('/:id/worklogs', authenticate, getBugWorkLogs);
+router.get('/:id/worklogs', getBugWorkLogs);
 
-// All authenticated users can update bugs (role-based field restrictions in controller)
-router.put('/:id', authenticate, updateBug);
+// All onboarded users can update bugs (role-based field restrictions in controller)
+router.put('/:id', updateBug);
 
-// Only PM/Admin can delete bugs
-router.delete('/:id', authenticate, authorize(['ADMIN', 'PROJECT_MANAGER']), deleteBug);
+// Admin, PM, and QA Engineer can delete bugs
+router.delete('/:id', authorize(BUG_DELETER_ROLES), deleteBug);
 
 export default router;

@@ -264,72 +264,88 @@ const Analytics: React.FC = () => {
             </Typography>
 
             {/* ─── Summary Cards ─── */}
-            <Grid container spacing={2.5} sx={{ mb: 3 }}>
+            <Box
+                sx={{
+                    display: 'grid',
+                    gap: 2.5,
+                    mb: 3,
+                    gridTemplateColumns: {
+                        xs: '1fr',
+                        sm: 'repeat(2, minmax(0, 1fr))',
+                        md: 'repeat(3, minmax(0, 1fr))',
+                        xl: `repeat(${summaryCards.length}, minmax(0, 1fr))`,
+                    },
+                }}
+            >
                 {summaryCards.map((card, i) => (
-                    <Grid size={{ xs: 12, sm: 6, md: Math.max(2, 12 / summaryCards.length) }} key={card.label + i}>
-                        <Paper
-                            sx={{
-                                p: 2.5,
-                                borderRadius: 3,
-                                background: `linear-gradient(135deg, ${card.gradient[0]}22, ${card.gradient[1]}11)`,
-                                border: `1px solid ${card.gradient[0]}33`,
+                    <Paper
+                        key={card.label + i}
+                        sx={{
+                            p: 2.5,
+                            height: '100%',
+                            minWidth: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
+                            borderRadius: 3,
+                            background: `linear-gradient(135deg, ${card.gradient[0]}22, ${card.gradient[1]}11)`,
+                            border: `1px solid ${card.gradient[0]}33`,
+                            boxShadow: isDark
+                                ? `0 4px 20px ${card.gradient[0]}15`
+                                : `0 2px 12px ${card.gradient[0]}10`,
+                            transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
+                            '&:hover': {
+                                transform: 'translateY(-3px)',
                                 boxShadow: isDark
-                                    ? `0 4px 20px ${card.gradient[0]}15`
-                                    : `0 2px 12px ${card.gradient[0]}10`,
-                                transition: 'all 0.3s cubic-bezier(0.4,0,0.2,1)',
-                                '&:hover': {
-                                    transform: 'translateY(-3px)',
-                                    boxShadow: isDark
-                                        ? `0 8px 32px ${card.gradient[0]}25`
-                                        : `0 6px 24px ${card.gradient[0]}18`,
-                                },
-                            }}
-                        >
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                <Box>
-                                    <Typography variant="caption" sx={{ opacity: 0.7, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.65rem' }}>
-                                        {card.label}
-                                    </Typography>
-                                    <Typography variant="h4" sx={{ fontWeight: 700, color: card.gradient[0], my: 0.5 }}>
-                                        {typeof card.value === 'number' ? <AnimatedNumber value={card.value} suffix={card.suffix || ''} /> : card.value}
-                                    </Typography>
-                                    <Typography variant="caption" sx={{ opacity: 0.5, fontSize: '0.7rem' }}>
-                                        {card.sub}
-                                    </Typography>
-                                </Box>
-                                <Box
-                                    sx={{
-                                        color: card.gradient[0],
-                                        opacity: 0.25,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        width: 48,
-                                        height: 48,
-                                        borderRadius: '50%',
-                                        background: `${card.gradient[0]}10`,
-                                    }}
-                                >
-                                    {card.icon}
-                                </Box>
+                                    ? `0 8px 32px ${card.gradient[0]}25`
+                                    : `0 6px 24px ${card.gradient[0]}18`,
+                            },
+                        }}
+                    >
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+                            <Box sx={{ minWidth: 0 }}>
+                                <Typography variant="caption" sx={{ opacity: 0.7, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.68rem', display: 'block' }} noWrap>
+                                    {card.label}
+                                </Typography>
+                                <Typography variant="h4" sx={{ fontWeight: 700, color: card.gradient[0], my: 0.5, lineHeight: 1.15 }}>
+                                    {typeof card.value === 'number' ? <AnimatedNumber value={card.value} suffix={card.suffix || ''} /> : card.value}
+                                </Typography>
+                                <Typography variant="caption" sx={{ opacity: 0.6, fontSize: '0.72rem', display: 'block' }} noWrap>
+                                    {card.sub}
+                                </Typography>
                             </Box>
-                        </Paper>
-                    </Grid>
+                            <Box
+                                sx={{
+                                    color: card.gradient[0],
+                                    opacity: 0.3,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    flexShrink: 0,
+                                    width: 48,
+                                    height: 48,
+                                    borderRadius: '50%',
+                                    background: `${card.gradient[0]}14`,
+                                }}
+                            >
+                                {card.icon}
+                            </Box>
+                        </Box>
+                    </Paper>
                 ))}
-            </Grid>
+            </Box>
 
-            {/* ─── Charts Row 1: Area Chart ─── */}
+            {/* ─── Charts Row 1: Tasks Over Time + Bug Trend Side by Side ─── */}
             <Grid container spacing={3} sx={{ mb: 3 }}>
-                {/* Tasks Over Time – Gradient Area Chart */}
-                <Grid size={{ xs: 12 }}>
-                    <Paper sx={chartPaperSx}>
+                <Grid size={{ xs: 12, lg: 6 }} sx={{ minWidth: 0 }}>
+                    <Paper sx={{ ...chartPaperSx, minWidth: 0 }}>
                         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, letterSpacing: '-0.01em' }}>
                             Tasks Over Time
                             <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.5 }}>
                                 Last 12 weeks
                             </Typography>
                         </Typography>
-                        <Box sx={{ flexGrow: 1 }}>
+                        <Box sx={{ flexGrow: 1, minHeight: 0 }}>
                             <ResponsiveContainer width="100%" height="100%">
                                 <AreaChart data={tasksOverTime}>
                                     <defs>
@@ -354,37 +370,34 @@ const Analytics: React.FC = () => {
                         </Box>
                     </Paper>
                 </Grid>
-            </Grid>
 
-            {/* ─── Bug Trend Chart ─── */}
-            <Grid container spacing={3} sx={{ mb: 3 }}>
-                <Grid size={{ xs: 12 }}>
-                    <Paper sx={chartPaperSx}>
+                <Grid size={{ xs: 12, lg: 6 }} sx={{ minWidth: 0 }}>
+                    <Paper sx={{ ...chartPaperSx, minWidth: 0 }}>
                         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, letterSpacing: '-0.01em' }}>
                             Bug Trend Analysis
                             <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.5 }}>
                                 Reported vs Resolved
                             </Typography>
                         </Typography>
-                            <Box sx={{ flexGrow: 1 }}>
-                                {bugTrendData && bugTrendData.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <LineChart data={bugTrendData}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'} />
-                                            <XAxis dataKey="name" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
-                                            <YAxis tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} allowDecimals={false} tickLine={false} axisLine={false} />
-                                            <Tooltip contentStyle={tooltipStyle} />
-                                            <Legend wrapperStyle={{ paddingTop: 8 }} />
-                                            <Line type="monotone" dataKey="reported" stroke="#ef4444" strokeWidth={3} dot={{ r: 4 }} name="Reported" />
-                                            <Line type="monotone" dataKey="resolved" stroke="#22c55e" strokeWidth={3} dot={{ r: 4 }} name="Resolved" />
-                                        </LineChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary', typography: 'body2' }}>
-                                        Bug trend data will appear here once available.
-                                    </Box>
-                                )}
-                            </Box>
+                        <Box sx={{ flexGrow: 1, minHeight: 0 }}>
+                            {bugTrendData && bugTrendData.length > 0 ? (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={bugTrendData}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'} />
+                                        <XAxis dataKey="name" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
+                                        <YAxis tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} allowDecimals={false} tickLine={false} axisLine={false} />
+                                        <Tooltip contentStyle={tooltipStyle} />
+                                        <Legend wrapperStyle={{ paddingTop: 8 }} />
+                                        <Line type="monotone" dataKey="reported" stroke="#ef4444" strokeWidth={3} dot={{ r: 4 }} name="Reported" />
+                                        <Line type="monotone" dataKey="resolved" stroke="#22c55e" strokeWidth={3} dot={{ r: 4 }} name="Resolved" />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary', typography: 'body2' }}>
+                                    Bug trend data will appear here once available.
+                                </Box>
+                            )}
+                        </Box>
                     </Paper>
                 </Grid>
             </Grid>
@@ -472,13 +485,13 @@ const Analytics: React.FC = () => {
                 </Grid>
             </Grid>
 
-            {/* ─── Task Status Breakdown (chips) ─── */}
+            {/* ─── Task Status Breakdown (evenly distributed 4 tiles) ─── */}
             {overview?.statusBreakdown && Object.keys(overview.statusBreakdown).length > 0 && (
-                <Paper sx={{ ...cardSx, p: 3 }}>
+                <Paper sx={{ ...cardSx, p: 3, mb: 3 }}>
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
                         Task Status Distribution
                     </Typography>
-                    <Grid container spacing={2}>
+                    <Grid container spacing={2.5}>
                         {[
                             { key: 'TODO', label: 'To Do', color: '#64748b' },
                             { key: 'IN_PROGRESS', label: 'In Progress', color: '#3b82f6' },
@@ -488,10 +501,11 @@ const Analytics: React.FC = () => {
                             const count = overview.statusBreakdown[key] || 0;
                             const pct = overview.totalTasks > 0 ? Math.round((count / overview.totalTasks) * 100) : 0;
                             return (
-                                <Grid size={{ xs: 6, sm: 4, md: 2.4 }} key={key}>
+                                <Grid size={{ xs: 6, sm: 6, md: 3 }} key={key}>
                                     <Box sx={{
-                                        p: 2,
+                                        p: 2.5,
                                         borderRadius: 2,
+                                        height: '100%',
                                         background: `${color}08`,
                                         border: `1px solid ${color}22`,
                                         textAlign: 'center',
@@ -506,8 +520,8 @@ const Analytics: React.FC = () => {
                                             variant="determinate"
                                             value={pct}
                                             sx={{
-                                                mt: 1,
-                                                height: 4,
+                                                mt: 1.5,
+                                                height: 5,
                                                 borderRadius: 2,
                                                 bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
                                                 '& .MuiLinearProgress-bar': { borderRadius: 2, bgcolor: color },
@@ -523,7 +537,7 @@ const Analytics: React.FC = () => {
 
             {/* ─── Work Time Analytics ─── */}
             {workSummary && (
-                <Grid container spacing={3} sx={{ mt: 1, mb: 3 }}>
+                <Grid container spacing={3} sx={{ mb: 3 }}>
                     <Grid size={{ xs: 12, md: 6 }}>
                         <Paper sx={chartPaperSx}>
                             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>

@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { startTimer, stopTimer, getActiveTimer } from '../controllers/timerController';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireOnboarded } from '../middleware/auth';
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, requireOnboarded);
 
 router.post('/start', startTimer);
 router.post('/stop', stopTimer);

@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
+import { isAdmin } from '../constants/roles';
 
 // GET /api/chat/channels — list channels for user's projects
 export const getChannels = async (req: AuthRequest, res: Response) => {
@@ -9,7 +10,7 @@ export const getChannels = async (req: AuthRequest, res: Response) => {
         const role = req.user.role;
         const projectId = req.query.projectId as string | undefined;
 
-        let projectFilter: any = role === 'ADMIN'
+        let projectFilter: any = isAdmin(role)
             ? {}
             : { members: { some: { userId } } };
 
@@ -175,7 +176,7 @@ export const deleteChannel = async (req: AuthRequest, res: Response) => {
         }
 
         const isOwner = channel.members.some(m => m.userId === req.user.id && m.role === 'OWNER');
-        if (!isOwner && req.user.role !== 'ADMIN') {
+        if (!isOwner && !isAdmin(req.user.role)) {
             res.status(403).json({ message: 'Only the channel owner can delete it' });
             return;
         }
@@ -253,7 +254,7 @@ export const removeChannelMember = async (req: AuthRequest, res: Response) => {
         const isSelfLeave = req.user.id === userId;
         const isOwner = channel.members.some(m => m.userId === req.user.id && m.role === 'OWNER');
 
-        if (!isSelfLeave && !isOwner && req.user.role !== 'ADMIN') {
+        if (!isSelfLeave && !isOwner && !isAdmin(req.user.role)) {
             res.status(403).json({ message: 'Not authorized to remove this member' });
             return;
         }

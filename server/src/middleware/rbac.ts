@@ -1,13 +1,6 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from './auth';
-
-// Role hierarchy: ADMIN > PROJECT_MANAGER > DEVELOPER/TESTER
-const roleHierarchy: Record<string, number> = {
-    'ADMIN': 100,
-    'PROJECT_MANAGER': 50,
-    'DEVELOPER': 25,
-    'TESTER': 25,
-};
+import { getRoleHierarchyLevel, isAdmin } from '../constants/roles';
 
 // Check if user has one of the allowed roles
 export const authorize = (allowedRoles: string[]) => {
@@ -20,7 +13,7 @@ export const authorize = (allowedRoles: string[]) => {
         const userRole = req.user.role;
 
         // ADMIN always has access
-        if (userRole === 'ADMIN') {
+        if (isAdmin(userRole)) {
             next();
             return;
         }
@@ -41,7 +34,7 @@ export const adminOnly = (req: AuthRequest, res: Response, next: NextFunction) =
         return;
     }
 
-    if (req.user.role !== 'ADMIN') {
+    if (!isAdmin(req.user.role)) {
         res.status(403).json({ message: 'Admin access required' });
         return;
     }
@@ -57,8 +50,8 @@ export const minRole = (minimumRole: string) => {
             return;
         }
 
-        const userRoleLevel = roleHierarchy[req.user.role] || 0;
-        const requiredLevel = roleHierarchy[minimumRole] || 0;
+        const userRoleLevel = getRoleHierarchyLevel(req.user.role);
+        const requiredLevel = getRoleHierarchyLevel(minimumRole);
 
         if (userRoleLevel >= requiredLevel) {
             next();
