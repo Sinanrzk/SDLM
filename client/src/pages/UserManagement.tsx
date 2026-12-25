@@ -3,13 +3,14 @@ import {
     Box, Typography, Paper, Table, TableHead, TableBody, TableRow, TableCell,
     TableContainer, Chip, Alert, Snackbar, Button, Dialog, DialogTitle,
     DialogContent, DialogActions, TextField, FormControl, InputLabel, Select,
-    MenuItem, Stack, CircularProgress, IconButton, Tooltip
+    MenuItem, Stack, CircularProgress, IconButton, Tooltip, InputAdornment
 } from '@mui/material';
 import PersonIcon from '@mui/icons-material/Person';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import SearchIcon from '@mui/icons-material/Search';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useSelector } from 'react-redux';
 import type { AxiosError } from 'axios';
@@ -92,6 +93,10 @@ const UserManagement: React.FC = () => {
 
     // App Logged Hours Dialog
     const [hoursDialogEmployee, setHoursDialogEmployee] = useState<EmployeeRow | null>(null);
+
+    // Admin Search & Role Filter
+    const [searchQuery, setSearchQuery] = useState('');
+    const [roleFilter, setRoleFilter] = useState<string>('ALL');
 
     const fetchData = useCallback(async () => {
         try {
@@ -189,6 +194,20 @@ const UserManagement: React.FC = () => {
         }
     };
 
+    const filteredEmployees = employees.filter((emp) => {
+        const matchesRole = roleFilter === 'ALL' || emp.activeRole === roleFilter;
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return matchesRole;
+        const fullName = emp.user ? `${emp.user.firstName} ${emp.user.lastName}`.toLowerCase() : '';
+        return (
+            matchesRole &&
+            (fullName.includes(q) ||
+                emp.email.toLowerCase().includes(q) ||
+                emp.employeeId.toLowerCase().includes(q) ||
+                (emp.activeRoleCode || '').toLowerCase().includes(q))
+        );
+    });
+
     return (
         <Box>
             <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={2} mb={3}>
@@ -216,6 +235,43 @@ const UserManagement: React.FC = () => {
 
             {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
+            {userIsAdmin && (
+                <Paper sx={{ p: 2, mb: 2.5, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <TextField
+                        size="small"
+                        placeholder="Search by name, email, Employee ID, or Role ID..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        sx={{ flex: '1 1 280px' }}
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <SearchIcon fontSize="small" color="action" />
+                                </InputAdornment>
+                            ),
+                        }}
+                    />
+                    <FormControl size="small" sx={{ minWidth: 200 }}>
+                        <InputLabel>Filter by Role</InputLabel>
+                        <Select
+                            value={roleFilter}
+                            onChange={(e) => setRoleFilter(e.target.value)}
+                            label="Filter by Role"
+                        >
+                            <MenuItem value="ALL">All Roles</MenuItem>
+                            {ALL_ROLE_OPTIONS.map((opt) => (
+                                <MenuItem key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                    </FormControl>
+                    <Typography variant="body2" color="text.secondary" sx={{ ml: 'auto', whiteSpace: 'nowrap' }}>
+                        {filteredEmployees.length} of {employees.length} users
+                    </Typography>
+                </Paper>
+            )}
+
             {userIsAdmin ? (
                 <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
                     <Table sx={{ minWidth: 780 }}>
@@ -232,16 +288,18 @@ const UserManagement: React.FC = () => {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {employees.length === 0 ? (
+                            {filteredEmployees.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={8} align="center">
                                         <Typography color="text.secondary" py={3}>
-                                            No employees provisioned yet. Click &ldquo;Add Employee&rdquo; to generate IDs.
+                                            {employees.length === 0
+                                                ? 'No employees provisioned yet. Click “Add Employee” to generate IDs.'
+                                                : 'No users match your search or role filter.'}
                                         </Typography>
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                employees.map((emp) => (
+                                filteredEmployees.map((emp) => (
                                     <TableRow key={emp.id} hover>
                                         <TableCell>
                                             <Typography variant="body2" fontWeight={600}>
@@ -278,25 +336,15 @@ const UserManagement: React.FC = () => {
                                                     {emp.user?.lastLogin ? formatDateTime(emp.user.lastLogin) : 'Never'}
                                                 </Typography>
                                                 {emp.user && (
-                                                    <Tooltip title="Total logged hours on app (click for details)">
-                                                        <Button
+                                                    <Tooltip title={`Logged hours on app: ${formatAppHours(emp.user.totalAppMinutes)} (click for details)`}>
+                                                        <IconButton
                                                             size="small"
-                                                            variant="outlined"
-                                                            startIcon={<AccessTimeIcon sx={{ fontSize: 14 }} />}
+                                                            color="primary"
                                                             onClick={() => setHoursDialogEmployee(emp)}
-                                                            sx={{
-                                                                py: 0.2,
-                                                                px: 0.9,
-                                                                minWidth: 0,
-                                                                fontSize: '0.72rem',
-                                                                fontFamily: 'monospace',
-                                                                textTransform: 'none',
-                                                                borderRadius: 2,
-                                                                lineHeight: 1.5,
-                                                            }}
+                                                            aria-label="View logged hours"
                                                         >
-                                                            {formatAppHours(emp.user.totalAppMinutes)}
-                                                        </Button>
+                                                            <AccessTimeIcon fontSize="small" />
+                                                        </IconButton>
                                                     </Tooltip>
                                                 )}
                                             </Box>
