@@ -2,24 +2,24 @@ import { Response } from 'express';
 import { prisma } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { isAdmin } from '../constants/roles';
+import { getIO } from '../websocket/socket';
 
-// GET /api/chat/channels — list channels for user's projects
+// GET /api/chat/channels — list only channels the user is a member of
 export const getChannels = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user.id;
-        const role = req.user.role;
         const projectId = req.query.projectId as string | undefined;
 
-        let projectFilter: any = isAdmin(role)
-            ? {}
-            : { members: { some: { userId } } };
+        const whereClause: any = {
+            members: { some: { userId } },
+        };
 
         if (projectId) {
-            projectFilter = { ...projectFilter, id: projectId };
+            whereClause.projectId = projectId;
         }
 
         const channels = await prisma.chatChannel.findMany({
-            where: { project: projectFilter },
+            where: whereClause,
             include: {
                 project: { select: { name: true, projectCode: true } },
                 _count: { select: { messages: true } },
@@ -54,12 +54,23 @@ export const getChannels = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// GET /api/chat/channels/:channelId/messages — paginated messages
+// GET /api/chat/channels/:channelId/messages — paginated messages (members only)
 export const getMessages = async (req: AuthRequest, res: Response) => {
     try {
         const channelId = req.params.channelId as string;
+        const userId = req.user.id;
         const offset = parseInt(req.query.offset as string) || 0;
         const limit = parseInt(req.query.limit as string) || 50;
+
+        const membership = await prisma.chatChannelMember.findUnique({
+            where: { channelId_userId: { channelId, userId } },
+            select: { id: true },
+        });
+
+        if (!membership) {
+            res.status(403).json({ message: 'You are not a member of this channel' });
+            return;
+        }
 
         const messages = await prisma.chatMessage.findMany({
             where: { channelId },
@@ -100,6 +111,18 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
             return;
         }
 
+        // Only project members (or admins) can create a channel in the project
+        if (!isAdmin(req.user.role)) {
+            const projMembership = await prisma.projectMember.findUnique({
+                where: { projectId_userId: { projectId: String(projectId), userId } },
+                select: { id: true },
+            });
+            if (!projMembership) {
+                res.status(403).json({ message: 'You are not a member of this project' });
+                return;
+            }
+        }
+
         // Check duplicate
         const existing = await prisma.chatChannel.findUnique({
             where: { projectId_name: { projectId, name } },
@@ -109,13 +132,16 @@ export const createChannel = async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        // Build members data — always include the creator
-        const allMemberIds: string[] = [userId];
+        // Build unique members list — always include the creator
+        const memberIdSet = new Set<string>([userId]);
         if (Array.isArray(memberIds)) {
             for (const id of memberIds) {
-                if (id !== userId) allMemberIds.push(id);
+                if (typeof id === 'string' && id.trim()) {
+                    memberIdSet.add(id.trim());
+                }
             }
         }
+        const allMemberIds = Array.from(memberIdSet);
 
         const channel = await prisma.chatChannel.create({
             data: {
@@ -190,7 +216,7 @@ export const deleteChannel = async (req: AuthRequest, res: Response) => {
     }
 };
 
-// GET /api/chat/channels/:channelId/members — get channel members
+// GET /api/chat/channels/:channelId/members — get channel members (members only)
 export const getChannelMembers = async (req: AuthRequest, res: Response) => {
     try {
         const channelId = req.params.channelId as string;
@@ -210,6 +236,12 @@ export const getChannelMembers = async (req: AuthRequest, res: Response) => {
 
         if (!channel) {
             res.status(404).json({ message: 'Channel not found' });
+            return;
+        }
+
+        const isMember = channel.members.some((m) => m.userId === req.user.id);
+        if (!isMember) {
+            res.status(403).json({ message: 'You are not a member of this channel' });
             return;
         }
 
@@ -262,6 +294,15 @@ export const removeChannelMember = async (req: AuthRequest, res: Response) => {
         await prisma.chatChannelMember.delete({
             where: { channelId_userId: { channelId, userId } },
         });
+
+        // Immediately evict removed user from the socket room and notify them
+        try {
+            const io = getIO();
+            io.in(`user:${userId}`).socketsLeave(`channel:${channelId}`);
+            io.to(`user:${userId}`).emit('chat:removed', { channelId });
+        } catch {
+            // socket server may not be initialized in tests
+        }
 
         res.json({ message: 'Member removed from channel' });
     } catch (error) {

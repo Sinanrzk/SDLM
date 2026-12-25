@@ -28,6 +28,9 @@ export const initializeSocket = (server: HttpServer): Server => {
         socket.on('user:online', (userId: string) => {
             if (!userId) return;
 
+            // Track authenticated user id on this socket
+            socket.data.userId = userId;
+
             // Join user-specific room for targeted notifications
             socket.join(`user:${userId}`);
 
@@ -48,10 +51,30 @@ export const initializeSocket = (server: HttpServer): Server => {
 
         // ── Chat Events ──
 
-        // Join a chat channel room
-        socket.on('chat:join', (channelId: string) => {
-            if (!channelId) return;
-            socket.join(`channel:${channelId}`);
+        // Join a chat channel room (members only)
+        socket.on('chat:join', async (channelId: string) => {
+            const userId = socket.data.userId as string | undefined;
+            if (!channelId || !userId) {
+                socket.emit('chat:error', { message: 'Unauthorized to join channel' });
+                return;
+            }
+
+            try {
+                const membership = await prisma.chatChannelMember.findUnique({
+                    where: { channelId_userId: { channelId, userId } },
+                    select: { id: true },
+                });
+
+                if (!membership) {
+                    socket.emit('chat:error', { message: 'You are not a member of this channel' });
+                    return;
+                }
+
+                socket.join(`channel:${channelId}`);
+            } catch (error) {
+                console.error('Chat join error:', error);
+                socket.emit('chat:error', { message: 'Failed to join channel' });
+            }
         });
 
         // Leave a chat channel room
@@ -60,12 +83,28 @@ export const initializeSocket = (server: HttpServer): Server => {
             socket.leave(`channel:${channelId}`);
         });
 
-        // Send a chat message
+        // Send a chat message (members only)
         socket.on('chat:send', async (data: { channelId: string; senderId: string; content: string }) => {
-            const { channelId, senderId, content } = data;
+            const { channelId, content } = data;
+            const senderId = (socket.data.userId as string | undefined) || data.senderId;
             if (!channelId || !senderId || !content?.trim()) return;
 
+            if (socket.data.userId && data.senderId && data.senderId !== socket.data.userId) {
+                socket.emit('chat:error', { message: 'Sender identity mismatch' });
+                return;
+            }
+
             try {
+                const membership = await prisma.chatChannelMember.findUnique({
+                    where: { channelId_userId: { channelId, userId: senderId } },
+                    select: { id: true },
+                });
+
+                if (!membership) {
+                    socket.emit('chat:error', { message: 'You are not a member of this channel' });
+                    return;
+                }
+
                 const message = await prisma.chatMessage.create({
                     data: {
                         channelId,

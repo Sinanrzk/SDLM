@@ -70,6 +70,11 @@ const ProjectDiscussion: React.FC = () => {
     const socketRef = useRef<Socket | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const prevChannelRef = useRef<string | null>(null);
+    const selectedChannelRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        selectedChannelRef.current = selectedChannel;
+    }, [selectedChannel]);
 
     // Scroll to bottom
     const scrollToBottom = useCallback(() => {
@@ -89,8 +94,21 @@ const ProjectDiscussion: React.FC = () => {
         socket.emit('user:online', user.id);
 
         socket.on('chat:message', (msg: Message) => {
+            if (msg.channelId !== selectedChannelRef.current) return;
             setMessages((prev) => [...prev, msg]);
             setTimeout(scrollToBottom, 100);
+        });
+
+        socket.on('chat:removed', ({ channelId }: { channelId: string }) => {
+            setChannels((prev) => {
+                const remaining = prev.filter((c) => c.id !== channelId);
+                if (selectedChannelRef.current === channelId) {
+                    setMessages([]);
+                    setMembersDialogOpen(false);
+                    setSelectedChannel(remaining.length > 0 ? remaining[0].id : null);
+                }
+                return remaining;
+            });
         });
 
         return () => {
@@ -151,6 +169,7 @@ const ProjectDiscussion: React.FC = () => {
                 setTimeout(scrollToBottom, 200);
             } catch (err) {
                 console.error('Fetch messages error:', err);
+                setMessages([]);
             } finally {
                 setMessagesLoading(false);
             }
