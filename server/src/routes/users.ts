@@ -18,6 +18,7 @@ import {
     deleteMyAccount,
     getMemberWorkLogs,
     getMyPerformance,
+    recordAppHeartbeat,
 } from '../controllers/userController';
 import { authenticate, requireOnboarded } from '../middleware/auth';
 import { adminOnly } from '../middleware/rbac';
@@ -34,6 +35,9 @@ router.post('/onboarding', submitOnboarding);
 router.use(requireOnboarded);
 
 router.delete('/profile', deleteMyAccount);
+
+// Active app time heartbeat (tracks total time user spends on the app)
+router.post('/heartbeat', recordAppHeartbeat);
 
 // All users (for team member selection / Admin & PM listing)
 router.get('/', getAllUsers);

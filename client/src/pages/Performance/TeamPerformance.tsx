@@ -6,13 +6,9 @@ import {
 } from '@mui/material';
 import PeopleIcon from '@mui/icons-material/People';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import BugReportIcon from '@mui/icons-material/BugReport';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useNavigate } from 'react-router-dom';
-import {
-    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer
-} from 'recharts';
 import api from '../../services/api';
 
 interface TeamMember {
@@ -20,7 +16,6 @@ interface TeamMember {
     name: string;
     role: string;
     tasksCompleted: number;
-    bugsFixed: number;
     timeLogged: number;
     score: number;
 }
@@ -29,11 +24,9 @@ interface TeamData {
     summary: {
         totalTeamMembers: number;
         totalTasksCompleted: number;
-        totalBugsFixed: number;
         totalWorkHours: string;
     };
     teamData: TeamMember[];
-    workDistributionData: { name: string; hours: number }[];
 }
 
 const TeamPerformance: React.FC = () => {
@@ -104,7 +97,7 @@ const TeamPerformance: React.FC = () => {
         );
     }
 
-    const { summary, teamData, workDistributionData } = data;
+    const { summary, teamData } = data;
 
     return (
         <Fade in timeout={500}>
@@ -125,19 +118,18 @@ const TeamPerformance: React.FC = () => {
                         Team Performance Insights
                     </Typography>
                     <Typography variant="body1" color="text.secondary" fontWeight="400">
-                        Monitor productivity and contributions of all team members.
+                        Monitor productivity and contributions of all team members. (Resolved bugs are counted as completed tasks.)
                     </Typography>
                 </Box>
 
                 {/* SECTION 1: TEAM SUMMARY METRICS */}
                 <Grid container spacing={2.5} mb={3}>
                     {[
-                    { label: 'Total Team Members', value: String(summary.totalTeamMembers), icon: <PeopleIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
-                    { label: 'Total Tasks Completed', value: String(summary.totalTasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
-                    { label: 'Total Bugs Fixed', value: String(summary.totalBugsFixed), icon: <BugReportIcon />, color: theme.palette.error.main, bg: alpha(theme.palette.error.main, 0.1) },
-                    { label: 'Total Work Hours', value: summary.totalWorkHours, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
+                        { label: 'Total Team Members', value: String(summary.totalTeamMembers), icon: <PeopleIcon />, color: theme.palette.primary.main, bg: alpha(theme.palette.primary.main, 0.1) },
+                        { label: 'Total Tasks Completed', value: String(summary.totalTasksCompleted), icon: <CheckCircleIcon />, color: theme.palette.success.main, bg: alpha(theme.palette.success.main, 0.1) },
+                        { label: 'Total Work Hours', value: summary.totalWorkHours, icon: <AccessTimeIcon />, color: theme.palette.info.main, bg: alpha(theme.palette.info.main, 0.1) },
                     ].map((metric, i) => (
-                        <Grid size={{ xs: 12, sm: 6, md: 3 }} key={i}>
+                        <Grid size={{ xs: 12, sm: 4 }} key={i}>
                             <Fade in timeout={500 + i * 80}>
                                 <Card sx={cardStyle}>
                                     <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
@@ -159,32 +151,8 @@ const TeamPerformance: React.FC = () => {
                     ))}
                 </Grid>
 
-                {/* SECTION 2: TEAM PRODUCTIVITY CHART */}
+                {/* SECTION 2: MEMBER PRODUCTIVITY TABLE */}
                 <Fade in timeout={650}>
-                    <Card sx={{ ...cardStyle, mb: 3 }}>
-                        <CardContent sx={{ p: 3 }}>
-                    <Typography variant="subtitle1" fontWeight="bold" mb={3}>Team Work Distribution</Typography>
-                    {workDistributionData.length > 0 ? (
-                        <Box height={300}>
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={workDistributionData} margin={{ top: 10, right: 30, left: 0, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#333' : '#eee'} />
-                                    <XAxis dataKey="name" stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 13 }} axisLine={false} tickLine={false} />
-                                    <YAxis stroke={isDark ? '#888' : '#666'} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                                    <RechartsTooltip cursor={{ fill: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }} contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderRadius: 8, border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                    <Bar dataKey="hours" name="Hours Logged" fill={theme.palette.primary.main} radius={[4, 4, 0, 0]} maxBarSize={60} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </Box>
-                    ) : (
-                        <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>No work hours logged yet</Typography>
-                    )}
-                        </CardContent>
-                    </Card>
-                </Fade>
-
-                {/* SECTION 3: MEMBER PRODUCTIVITY TABLE */}
-                <Fade in timeout={750}>
                     <Card sx={cardStyle}>
                         <CardContent sx={{ p: 3 }}>
                     <Typography variant="subtitle1" fontWeight="bold" mb={3} display="flex" alignItems="center" gap={1.5}>
@@ -193,14 +161,13 @@ const TeamPerformance: React.FC = () => {
                         </Avatar>
                         Team Member Performance
                     </Typography>
-                    <TableContainer>
+                    <TableContainer sx={{ overflowX: 'auto' }}>
                         <Table size="medium" sx={{ '& .MuiTableCell-root': { borderBottom: `1px solid ${isDark ? alpha('#fff', 0.05) : alpha('#000', 0.05)}` } }}>
                             <TableHead>
                                 <TableRow sx={{ bgcolor: isDark ? alpha(theme.palette.background.default, 0.4) : alpha(theme.palette.primary.light, 0.1) }}>
                                     <TableCell sx={{ fontWeight: 'bold', borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }}>Member Name</TableCell>
                                     <TableCell sx={{ fontWeight: 'bold' }}>Role</TableCell>
                                     <TableCell align="center" sx={{ fontWeight: 'bold' }}>Tasks Completed</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 'bold' }}>Bugs Fixed</TableCell>
                                     <TableCell align="right" sx={{ fontWeight: 'bold' }}>Total Work Hours</TableCell>
                                     <TableCell align="center" sx={{ fontWeight: 'bold' }}>Score</TableCell>
                                     <TableCell align="center" sx={{ fontWeight: 'bold', borderTopRightRadius: 8, borderBottomRightRadius: 8 }}>Actions</TableCell>
@@ -225,7 +192,6 @@ const TeamPerformance: React.FC = () => {
                                         </TableCell>
                                         <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem', fontWeight: 500 }}>{member.role}</TableCell>
                                         <TableCell align="center" sx={{ fontWeight: 600 }}>{member.tasksCompleted}</TableCell>
-                                        <TableCell align="center" sx={{ fontWeight: 600 }}>{member.bugsFixed}</TableCell>
                                         <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 'bold', fontSize: '1rem', color: theme.palette.primary.main }}>{member.timeLogged}h</TableCell>
                                         <TableCell align="center">
                                             <Box display="inline-block" px={1.5} py={0.5} borderRadius={2} sx={{ 
@@ -258,7 +224,7 @@ const TeamPerformance: React.FC = () => {
                                 ))}
                                 {teamData.length === 0 && (
                                     <TableRow>
-                                        <TableCell colSpan={7} align="center" sx={{ color: 'text.secondary', py: 5 }}>No team members found</TableCell>
+                                        <TableCell colSpan={6} align="center" sx={{ color: 'text.secondary', py: 5 }}>No team members found</TableCell>
                                     </TableRow>
                                 )}
                             </TableBody>

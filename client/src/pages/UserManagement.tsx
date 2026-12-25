@@ -9,11 +9,12 @@ import PersonIcon from '@mui/icons-material/Person';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import DeleteIcon from '@mui/icons-material/Delete';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useSelector } from 'react-redux';
 import type { AxiosError } from 'axios';
 import api from '../services/api';
-import { formatDate } from '../utils/formatDate';
+import { formatDate, formatDateTime } from '../utils/formatDate';
 import type { RootState } from '../store/store';
 import {
     ALL_ROLE_OPTIONS,
@@ -55,8 +56,15 @@ interface EmployeeRow {
         roleLabel: string;
         isActive: boolean;
         lastLogin: string | null;
+        totalAppMinutes?: number;
     } | null;
 }
+
+const formatAppHours = (minutes: number = 0): string => {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return `${h}h ${String(m).padStart(2, '0')}m`;
+};
 
 const UserManagement: React.FC = () => {
     const currentUser = useSelector((state: RootState) => state.auth.user);
@@ -81,6 +89,9 @@ const UserManagement: React.FC = () => {
 
     // Delete Employee/User Dialog
     const [employeeToDelete, setEmployeeToDelete] = useState<EmployeeRow | null>(null);
+
+    // App Logged Hours Dialog
+    const [hoursDialogEmployee, setHoursDialogEmployee] = useState<EmployeeRow | null>(null);
 
     const fetchData = useCallback(async () => {
         try {
@@ -261,8 +272,34 @@ const UserManagement: React.FC = () => {
                                                 variant="outlined"
                                             />
                                         </TableCell>
-                                        <TableCell>
-                                            {emp.user?.lastLogin ? formatDate(emp.user.lastLogin) : 'Never'}
+                                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                            <Box display="inline-flex" alignItems="center" gap={1}>
+                                                <Typography variant="body2">
+                                                    {emp.user?.lastLogin ? formatDateTime(emp.user.lastLogin) : 'Never'}
+                                                </Typography>
+                                                {emp.user && (
+                                                    <Tooltip title="Total logged hours on app (click for details)">
+                                                        <Button
+                                                            size="small"
+                                                            variant="outlined"
+                                                            startIcon={<AccessTimeIcon sx={{ fontSize: 14 }} />}
+                                                            onClick={() => setHoursDialogEmployee(emp)}
+                                                            sx={{
+                                                                py: 0.2,
+                                                                px: 0.9,
+                                                                minWidth: 0,
+                                                                fontSize: '0.72rem',
+                                                                fontFamily: 'monospace',
+                                                                textTransform: 'none',
+                                                                borderRadius: 2,
+                                                                lineHeight: 1.5,
+                                                            }}
+                                                        >
+                                                            {formatAppHours(emp.user.totalAppMinutes)}
+                                                        </Button>
+                                                    </Tooltip>
+                                                )}
+                                            </Box>
                                         </TableCell>
                                         <TableCell align="right">
                                             <Box display="inline-flex" alignItems="center" gap={1}>
@@ -427,6 +464,43 @@ const UserManagement: React.FC = () => {
                     <Button onClick={handleChangeRole} variant="contained" disabled={saving}>
                         {saving ? <CircularProgress size={20} color="inherit" /> : 'Save Role'}
                     </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* App Logged Hours Dialog */}
+            <Dialog open={!!hoursDialogEmployee} onClose={() => setHoursDialogEmployee(null)} maxWidth="xs" fullWidth>
+                <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white' }}>
+                    App Activity — {hoursDialogEmployee?.user
+                        ? `${hoursDialogEmployee.user.firstName} ${hoursDialogEmployee.user.lastName}`
+                        : hoursDialogEmployee?.email}
+                </DialogTitle>
+                <DialogContent sx={{ mt: 2 }}>
+                    <Stack spacing={1.5}>
+                        <Box>
+                            <Typography variant="caption" color="text.secondary">
+                                Last Login
+                            </Typography>
+                            <Typography variant="body1" fontWeight={600}>
+                                {hoursDialogEmployee?.user?.lastLogin
+                                    ? formatDateTime(hoursDialogEmployee.user.lastLogin)
+                                    : 'Never'}
+                            </Typography>
+                        </Box>
+                        <Box>
+                            <Typography variant="caption" color="text.secondary">
+                                Total Time Spent on App
+                            </Typography>
+                            <Typography variant="h5" fontWeight={700} color="primary" sx={{ fontFamily: 'monospace' }}>
+                                {formatAppHours(hoursDialogEmployee?.user?.totalAppMinutes)}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                                Tracks active time spent logged in to the application (separate from task work logs).
+                            </Typography>
+                        </Box>
+                    </Stack>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2 }}>
+                    <Button onClick={() => setHoursDialogEmployee(null)}>Close</Button>
                 </DialogActions>
             </Dialog>
 

@@ -306,29 +306,33 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
         });
 
         // Use the same project filter to get accurate team summary counts
-        const [totalTasksCompleted, totalBugsFixed] = await Promise.all([
+        // Fixing a bug counts as a completed task across all roles
+        const [rawTotalTasksCompleted, totalBugsFixed] = await Promise.all([
             prisma.task.count({ where: { status: 'COMPLETED', project: projectFilter } }),
             prisma.bug.count({ where: { status: { in: ['RESOLVED', 'VERIFIED', 'CLOSED'] }, project: projectFilter } })
         ]);
+        const totalTasksCompleted = rawTotalTasksCompleted + totalBugsFixed;
 
         // For each member compute stats
         const teamData = await Promise.all(
             members.map(async (m) => {
                 const uid = m.user.id;
-                const [tasksCompleted, bugsFixed] = await Promise.all([
+                const [rawTasksCompleted, bugsFixed, totalMinutes, totalTasks, totalBugs] = await Promise.all([
                     prisma.task.count({ where: { assignedToId: uid, status: 'COMPLETED', project: projectFilter } }),
                     prisma.bug.count({ where: { assignedToId: uid, status: { in: ['RESOLVED', 'VERIFIED', 'CLOSED'] }, project: projectFilter } }),
+                    getUserTotalMinutes(uid, projectId),
+                    prisma.task.count({ where: { assignedToId: uid, project: projectFilter } }),
+                    prisma.bug.count({ where: { assignedToId: uid, project: projectFilter } }),
                 ]);
-                const totalMinutes = await getUserTotalMinutes(uid, projectId);
-                const totalTasks = await prisma.task.count({ where: { assignedToId: uid, project: projectFilter } });
-                const completionRate = totalTasks > 0 ? Math.round((tasksCompleted / totalTasks) * 100) : 0;
+                const tasksCompleted = rawTasksCompleted + bugsFixed;
+                const totalItems = totalTasks + totalBugs;
+                const completionRate = totalItems > 0 ? Math.round((tasksCompleted / totalItems) * 100) : 0;
 
                 return {
                     id: uid,
                     name: `${m.user.firstName} ${m.user.lastName}`,
                     role: getRoleLabel(m.user.globalRole),
                     tasksCompleted,
-                    bugsFixed,
                     timeLogged: Number((totalMinutes / 60).toFixed(1)),
                     score: completionRate,
                 };
@@ -338,24 +342,13 @@ export const getTeamPerformance = async (req: AuthRequest, res: Response) => {
         // Summary metrics
         const totalWorkHours = Number(teamData.reduce((s, m) => s + m.timeLogged, 0).toFixed(1));
 
-        // Work distribution chart data: "FirstInitial. LastInitial."
-        const workDistributionData = teamData.map(m => {
-            const parts = m.name.trim().split(' ');
-            const shortName = parts.length >= 2
-                ? `${parts[0].substring(0, Math.min(parts[0].length, 6))} ${parts[parts.length - 1].charAt(0)}.`
-                : m.name;
-            return { name: shortName, hours: m.timeLogged };
-        });
-
         res.json({
             summary: {
                 totalTeamMembers: teamData.length,
                 totalTasksCompleted,
-                totalBugsFixed,
                 totalWorkHours: `${totalWorkHours}h`,
             },
             teamData,
-            workDistributionData,
         });
     } catch (error) {
         console.error('Team performance error:', error);

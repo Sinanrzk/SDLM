@@ -4,6 +4,7 @@ import MainLayout from './components/layout/MainLayout';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from './store/store';
 import { setUser } from './store/slices/authSlice';
+import { isAdmin } from './constants/roles';
 import api from './services/api';
 import { CircularProgress, Box, Typography } from '@mui/material';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -74,6 +75,25 @@ const OnboardedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
   return children;
 };
 
+// Admin-only Route Wrapper
+const AdminRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user && user.isOnboarded === false) {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  if (!isAdmin(user?.globalRole)) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+};
+
 const App: React.FC = () => {
   const dispatch = useDispatch();
   const { isAuthenticated, token } = useSelector((state: RootState) => state.auth);
@@ -133,7 +153,7 @@ const App: React.FC = () => {
               <Route path="analytics" element={<Analytics />} />
               <Route path="discussion" element={<ProjectDiscussion />} />
             </Route>
-            <Route path="users" element={<OnboardedRoute><UserManagement /></OnboardedRoute>} />
+            <Route path="users" element={<AdminRoute><UserManagement /></AdminRoute>} />
             <Route path="profile" element={<Profile />} />
             <Route path="notifications" element={<OnboardedRoute><Notifications /></OnboardedRoute>} />
             <Route path="calendar" element={<OnboardedRoute><CalendarPage /></OnboardedRoute>} />

@@ -30,6 +30,34 @@ const handleServiceError = (res: Response, error: unknown) => {
     res.status(500).json({ message: 'Server error' });
 };
 
+// Rate-limit map for app-usage heartbeat (userId -> last recorded timestamp in ms)
+const lastHeartbeatMap = new Map<string, number>();
+
+// Record 1 minute of active app usage (separate from task work logs)
+export const recordAppHeartbeat = async (req: AuthRequest, res: Response) => {
+    try {
+        const userId = req.user!.id;
+        const now = Date.now();
+        const last = lastHeartbeatMap.get(userId) ?? 0;
+
+        if (now - last < 50_000) {
+            res.status(200).json({ recorded: false });
+            return;
+        }
+
+        lastHeartbeatMap.set(userId, now);
+
+        await prisma.user.update({
+            where: { id: userId },
+            data: { totalAppMinutes: { increment: 1 } },
+        });
+
+        res.json({ recorded: true });
+    } catch (error) {
+        handleServiceError(res, error);
+    }
+};
+
 // Get all users (Admin and PM only)
 export const getAllUsers = async (req: AuthRequest, res: Response) => {
     try {

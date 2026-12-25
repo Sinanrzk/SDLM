@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "total_app_minutes" INTEGER NOT NULL DEFAULT 0;

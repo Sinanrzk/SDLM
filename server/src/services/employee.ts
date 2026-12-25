@@ -36,6 +36,7 @@ export const USER_PUBLIC_SELECT = {
     createdAt: true,
     updatedAt: true,
     lastLogin: true,
+    totalAppMinutes: true,
     employee: {
         select: {
             id: true,
@@ -77,6 +78,7 @@ export interface PublicUser {
     createdAt: Date;
     updatedAt: Date;
     lastLogin: Date | null;
+    totalAppMinutes?: number;
     employeeId: string | null;
     employeeRecordId: string | null;
     roleCode: string | null;
@@ -99,6 +101,7 @@ export const formatPublicUser = (user: any): PublicUser => {
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
         lastLogin: user.lastLogin ?? null,
+        totalAppMinutes: user.totalAppMinutes ?? 0,
         employeeId: user.employee?.employeeId ?? null,
         employeeRecordId: user.employee?.id ?? null,
         roleCode: activeRoleCode?.code ?? null,
@@ -138,6 +141,7 @@ export const formatEmployeeRecord = (employee: any) => {
                   roleLabel: getRoleLabel(employee.user.globalRole),
                   isActive: employee.user.isActive,
                   lastLogin: employee.user.lastLogin ?? null,
+                  totalAppMinutes: employee.user.totalAppMinutes ?? 0,
                   createdAt: employee.user.createdAt,
               }
             : null,
@@ -219,6 +223,7 @@ export const listEmployees = async () => {
                     globalRole: true,
                     isActive: true,
                     lastLogin: true,
+                    totalAppMinutes: true,
                     createdAt: true,
                 },
             },

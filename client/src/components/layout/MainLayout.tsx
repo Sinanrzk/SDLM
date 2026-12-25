@@ -36,7 +36,7 @@ import api from '../../services/api';
 import GlobalSearch from '../GlobalSearch';
 import { TimerContext } from './GlobalTimer';
 import { getSocket } from '../../hooks/usePresence';
-import { getRoleColor, getRoleLabel, isContributorRole, isManagementRole } from '../../constants/roles';
+import { getRoleColor, getRoleLabel, isAdmin, isContributorRole, isManagementRole } from '../../constants/roles';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 
@@ -58,6 +58,7 @@ const MainLayout: React.FC = () => {
     const userRole = user?.globalRole || '';
     const isOnboarded = user?.isOnboarded !== false;
     const isAdminOrPM = isManagementRole(userRole);
+    const userIsAdmin = isAdmin(userRole);
 
     const fetchUnreadCount = useCallback(async () => {
         try {
@@ -83,6 +84,19 @@ const MainLayout: React.FC = () => {
             socket.off('notification:new', handleNotificationNew);
         };
     }, [fetchUnreadCount, user?.id]);
+
+    // App usage heartbeat (tracks total time spent in the app, separate from task work logs)
+    useEffect(() => {
+        if (!user?.id || !isOnboarded) return;
+        const interval = setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                api.post('/users/heartbeat').catch(() => {
+                    // ignore transient errors
+                });
+            }
+        }, 60_000);
+        return () => clearInterval(interval);
+    }, [user?.id, isOnboarded]);
 
     // Timer Reminder
     useEffect(() => {
@@ -134,7 +148,7 @@ const MainLayout: React.FC = () => {
         { path: '/', label: 'Dashboard', icon: <DashboardIcon />, show: isOnboarded },
         { path: '/projects', label: 'Projects', icon: <LayersIcon />, show: isOnboarded },
         { path: '/performance', label: 'Performance', icon: <AssessmentIcon />, show: isOnboarded && (isContributorRole(userRole) || isAdminOrPM) },
-        { path: '/users', label: 'Users', icon: <PersonIcon />, show: isOnboarded && isAdminOrPM },
+        { path: '/users', label: 'Users', icon: <PersonIcon />, show: isOnboarded && userIsAdmin },
         { path: '/notifications', label: 'Notifications', icon: <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsIcon /></Badge>, show: isOnboarded },
         { path: '/calendar', label: 'Calendar', icon: <CalendarTodayIcon />, show: isOnboarded },
         { path: '/meetings', label: 'Meetings', icon: <VideocamIcon />, show: isOnboarded },
